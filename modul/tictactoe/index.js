@@ -73,6 +73,19 @@ module.exports = (api) => {
   }
   function cancel(s) { refundAll(s); drop(s) }
 
+  // Mode privat mengabaikan semua pesan non-owner, jadi giliran *.ttt <1-9>* tidak bisa dikirim dan
+  // permainan akan hangus. Batalkan + kembalikan taruhan (dipanggil virgobot.js).
+  function abortPrivate() {
+    let n = 0
+    for (const s of [...sessions.values()]) {
+      cancel(s)
+      n++
+      api.log(`⭕ ttt ${s.id} dibatalkan (mode privat)`)
+      groupSend(s, '❎ Mode privat diaktifkan. Tic-tac-toe dibatalkan' + (s.bet ? ' dan taruhan dikembalikan.' : '.'))
+    }
+    return n
+  }
+
   function arm(s, ms, fn) {
     clearTimeout(s.timer)
     s.timer = setTimeout(fn, ms)
@@ -134,6 +147,14 @@ module.exports = (api) => {
 
   function onTurnTimeout(s) {
     if (sessions.get(s.id) !== s || s.phase !== 'play') return
+    // Jaring pengaman: mode privat bisa menyala tanpa lewat .privatebot (mis. config.json diedit langsung).
+    // Pemain yang tidak jalan memang tidak bisa mengirim langkah, jadi jangan anggap dia kalah.
+    if (api.privateMode?.()) {
+      cancel(s)
+      api.log(`⭕ ttt ${s.id} dibatalkan (mode privat)`)
+      groupSend(s, '⌛ Mode privat aktif sehingga langkah tidak bisa dikirim. Tic-tac-toe dibatalkan' + (s.bet ? ' dan taruhan dikembalikan.' : '.'))
+      return
+    }
     const loser = s.turn
     const loserName = loser === 'X' ? s.nameA : s.nameB
     const winKey = loser === 'X' ? s.b : s.a
@@ -351,6 +372,7 @@ module.exports = (api) => {
     },
     cmds: ['.ttt', '.tictactoe'],
     run,
+    abortPrivate,
     flush: () => { for (const s of [...sessions.values()]) cancel(s) },
     _sim: { winner, forcedDraw, draw, applyMove, LINES, sessions, byUser, cancel, startPlay },
   }

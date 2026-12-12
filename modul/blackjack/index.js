@@ -57,6 +57,15 @@ module.exports = (api) => {
       if (hands.get(h.key) !== h) return
       const bet = h.bet
       const hold = h.hold
+      // Jaring pengaman: selama mode privat pemain tidak bisa mengirim *.bj hit/stand*, jadi
+      // taruhannya jangan dihanguskan. Batalkan dan kembalikan.
+      if (api.privateMode?.()) {
+        clearHand(h, true)
+        api.log(`🃏 bj ${h.key} dibatalkan (mode privat)`)
+        const sock = api.getSock()
+        if (sock && h.jid) sock.sendMessage(h.jid, { text: `⌛ Mode privat aktif sehingga pilihan tidak bisa dikirim. Blackjack dibatalkan dan taruhan ${api.rp(bet)} dikembalikan.` }).catch(() => {})
+        return
+      }
       clearHand(h, false)
       if (hold) api.wager.pay(hold, 0) // timeout = kalah, taruhan tidak kembali
       api.log(`🃏 bj ${h.key} timeout, taruhan hangus`)
@@ -66,6 +75,22 @@ module.exports = (api) => {
     if (h.timer.unref) h.timer.unref()
   }
   function deal(h) { return h.deck.pop() }
+
+  // Mode privat mengabaikan semua pesan non-owner, sehingga *.bj hit/stand* tidak bisa dikirim dan
+  // tangan berjalan akan hangus. Batalkan + kembalikan taruhan (dipanggil virgobot.js).
+  function abortPrivate() {
+    let n = 0
+    for (const h of [...hands.values()]) {
+      const bet = h.bet
+      const jid = h.jid
+      clearHand(h, true)
+      n++
+      api.log(`🃏 bj ${h.key} dibatalkan (mode privat)`)
+      const sock = api.getSock()
+      if (sock && jid) sock.sendMessage(jid, { text: `❎ Mode privat diaktifkan. Blackjack dibatalkan dan taruhan ${api.rp(bet)} dikembalikan.` }).catch(() => {})
+    }
+    return n
+  }
 
   function finish(h) {
     h.done = true
@@ -161,6 +186,7 @@ module.exports = (api) => {
     },
     cmds: ['.bj', '.blackjack'],
     run,
+    abortPrivate,
     flush: () => { for (const h of [...hands.values()]) clearHand(h, true) },
     _sim: { handValue, isBlackjack, payoutOf, freshDeck },
   }

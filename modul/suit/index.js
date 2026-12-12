@@ -54,6 +54,19 @@ module.exports = (api) => {
   }
   function cancel(s) { refundAll(s); drop(s) }
 
+  // Mode privat mengabaikan semua pesan non-owner, termasuk pilihan lewat chat pribadi, jadi permainan
+  // yang sedang berjalan tidak bisa diselesaikan. Batalkan + kembalikan taruhan (dipanggil virgobot.js).
+  function abortPrivate() {
+    let n = 0
+    for (const s of [...sessions.values()]) {
+      cancel(s)
+      n++
+      api.log(`✊ suit ${s.id} dibatalkan (mode privat)`)
+      groupSend(s, '❎ Mode privat diaktifkan. Suit dibatalkan' + (s.bet ? ' dan taruhan dikembalikan.' : '.'))
+    }
+    return n
+  }
+
   function arm(s, ms, fn) {
     clearTimeout(s.timer)
     s.timer = setTimeout(fn, ms)
@@ -155,6 +168,14 @@ module.exports = (api) => {
 
   function onPickTimeout(s) {
     if (sessions.get(s.id) !== s || s.phase !== 'pick') return
+    // Jaring pengaman: mode privat bisa menyala tanpa lewat .privatebot (mis. config.json diedit langsung).
+    // Yang tidak memilih bukan berarti kalah — dia memang tidak bisa mengirim pilihan.
+    if (api.privateMode?.()) {
+      cancel(s)
+      api.log(`✊ suit ${s.id} dibatalkan (mode privat)`)
+      groupSend(s, '⌛ Mode privat aktif sehingga pilihan tidak bisa dikirim. Suit dibatalkan' + (s.bet ? ' dan taruhan dikembalikan.' : '.'))
+      return
+    }
     const missA = !s.picks.a
     const missB = !s.picks.b
     if (missA && missB) {
@@ -418,6 +439,7 @@ module.exports = (api) => {
     cmds: ['.suit'],
     run,
     onText,
+    abortPrivate,
     expose: { dmPick },
     flush: () => { for (const s of [...sessions.values()]) cancel(s) },
     _sim: { beats, sessions, byUser, settle, cancel, startPlay, PICKS },

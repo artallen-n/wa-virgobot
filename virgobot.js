@@ -528,13 +528,15 @@ const PLAYER_CMDS = new Set() // diisi loader modul
 
 
 // ===== Sistem modul (folder modul/) =====
-// Tiap modul = file modul/<nama>.js atau folder modul/<nama>/index.js (nama berawalan "_" diabaikan) yang mengekspor (api) => ({ name, cmds, menu, menuOwner?, run(c), onText?(c), onAny?(c), flush?(), expose? }).
+// Tiap modul = file modul/<nama>.js atau folder modul/<nama>/index.js (nama berawalan "_" diabaikan) yang mengekspor (api) => ({ name, cmds, menu, menuOwner?, run(c), onText?(c), onAny?(c), flush?(), abortPrivate?(), expose? }).
 //  - cmds otomatis masuk PLAYER_CMDS dan dilayani lewat playerCommand (error ditangkap di sana)
 //  - direct: true (modul fitur di folder): cmds dilayani langsung oleh handle() dengan konteks lengkap (+ submit, react, cutNotice), galat naik seperti perintah inti
 //  - api.core: fungsi/variabel inti yang boleh dipakai modul (dibaca saat perintah jalan, jadi selalu nilai terbaru)
 //  - onAny(c): setiap pesan (termasuk perintah) di grup aktif / chat pribadi, dipakai untuk XP
 //  - onText(c): pesan BUKAN perintah di grup aktif / chat pribadi; kembalikan true kalau pesan sudah dipakai (tidak diproses lagi)
 //  - flush(): dipanggil saat shutdown. expose: objek yang bisa dipakai modul lain lewat api.<name>
+//  - abortPrivate(): dipanggil saat mode privat dinyalakan. Modul yang punya taruhan berjalan membatalkan
+//    permainannya dan mengembalikan taruhan (jumlah yang dibatalkan dikembalikan sebagai angka).
 // Modul rusak hanya dilewati (dicatat di log), bot tidak crash. Modul TIDAK boleh require file utama.
 const MOD_DIR = path.join(__dirname, 'modul')
 const MODS = []
@@ -550,6 +552,8 @@ const modApi = {
   loadConf, makeJsonStore, parseAmount, fmtAfkDur, DEAD_TEXT, NEED_DAFTAR, OWNER_IDS, OWNER_LID, rawArg, senderNums,
   getSock: () => currentSock, // socket aktif terbaru (berganti saat reconnect)
   isShuttingDown: () => shuttingDown,
+  privateMode: () => loadConf().privateBot === true, // game memakai ini di timeout: pemain tidak bisa membalas selama mode privat
+  abortPrivateGames,
   onUserSave: (fn) => { userSaveHooks.push(fn) },
   onUserDelete: (fn) => { userDeleteHooks.push(fn) },
 }
@@ -902,6 +906,22 @@ async function modHooks(c) {
     try { if (await mod.onText(c)) return true } catch (e) { log(`⚠️ Modul ${mod.name} (onText): ${String(e.message).split('\n')[0]}`) }
   }
   return false
+}
+
+
+// Mode privat mengabaikan SEMUA pesan non-owner (grup maupun pribadi). Permainan yang sedang menunggu
+// giliran atau pilihan pemain jadi tidak bisa dilanjutkan dan bisa hangus (taruhan hilang). Modul yang
+// punya taruhan berjalan menyediakan abortPrivate() untuk membatalkan + mengembalikan taruhan.
+// Dipanggil .privatebot saat dinyalakan (modul/keamanan) dan dijaga lagi di timeout tiap game.
+function abortPrivateGames(why = 'mode privat') {
+  let total = 0
+  for (const mod of MODS) {
+    if (typeof mod.abortPrivate !== 'function') continue
+    try { total += Number(mod.abortPrivate(why)) || 0 }
+    catch (e) { log(`⚠️ Modul ${mod.name} (abortPrivate): ${String(e.message).split('\n')[0]}`) }
+  }
+  if (total) log(`🔒 ${total} permainan dibatalkan karena ${why}`)
+  return total
 }
 
 

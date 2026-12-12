@@ -30,6 +30,7 @@ Dokumen ini adalah lanjutan dari [`AGENTS.md`](AGENTS.md) §9. Isinya mencatat *
 - [9.12 Ekonomi & game lain](#912-ekonomi--game-lain-inves-fx-tebakangka)
 - [9.13 Catatan baru (belum dikelompokkan)](#913-catatan-baru-belum-dikelompokkan)
 - [9.14 Whitelist chat pribadi (`.whitelist`)](#914-whitelist-chat-pribadi-whitelist)
+- [9.15 Mode privat vs permainan berjalan](#915-mode-privat-vs-permainan-berjalan)
 
 ---
 
@@ -173,3 +174,15 @@ _(belum ada catatan baru)_
 - **`loadConf()` tidak mengisi kunci ini** (sama seperti `smixMode`): `whitelistOn`/`whitelist` baru muncul di `config.json` setelah perintah pertama dijalankan. Keduanya dibaca sekali saat `_inti/keamanan.js` dimuat.
 
 **Tes lapangan (WhatsApp):** (1) `.whitelist on`, lalu chat pribadi dari nomor lain → diam, log muncul sekali. (2) `.whitelist <nomor>` → nomor itu dibalas; restart bot, tetap terdaftar. (3) Grup yang sudah `.aktif` tetap dibalas walau pengirim tidak di-whitelist. (4) `.blacklist` nomor yang di-whitelist → dilewati; sebaliknya juga. (5) `.privatebot on` → whitelist tidak berpengaruh. (6) Tantang `.suit` di grup, lalu pilih dari chat pribadi sebagai non-terdaftar → pilihan diterima; kirim teks lain → diam. (7) `.listwhitelist` dan `.whitelist` tanpa argumen menampilkan status.
+
+## 9.15 Mode privat vs permainan berjalan
+
+- **Gejala:** `.privatebot on` dinyalakan saat permainan bertaruhan sedang berjalan → pemain yang belum mengirim pilihan/giliran tidak bisa melakukannya lagi (langkah 1 `handle()` membuang **semua** pesan non-owner, grup maupun pribadi), lalu timer habis dan dia dihukum **kalah**; taruhannya hilang tanpa pernah main. Ini efek samping `.privatebot`, bukan `.whitelist` (whitelist hanya menyentuh chat pribadi dan dicek setelah `privateBot`).
+- **Perbaikan (dua lapis):**
+  1. **Saat dinyalakan:** `cmd_privatebot` (`modul/keamanan/index.js`) memanggil `api.abortPrivateGames('mode privat diaktifkan')` (`virgobot.js`) setelah menyimpan config. Fungsi itu memanggil `abortPrivate()` di setiap modul yang menyediakannya, menjumlahkan yang dibatalkan, dan mencatat `🔒 N permainan dibatalkan karena …`. `.privatebot off` tidak memanggilnya.
+  2. **Saat timeout:** timeout tiap game memeriksa `api.privateMode?.()`. Bila mode privat menyala (termasuk lewat edit `config.json` langsung, tanpa perintah), sesi **dibatalkan + taruhan dikembalikan**, bukan dihitung kalah. Ini jaring pengaman kalau pembatalan saat `on` terlewat.
+- **Yang punya `abortPrivate`:** `suit` (`cancel` + `refundAll` untuk semua sesi), `tictactoe` (idem), `blackjack` (`clearHand(h, true)` = refund penuh, bukan setengah seperti `.bj batal`). Semuanya mengumumkan pembatalan ke chat asal (`❎ Mode privat diaktifkan…`) dan mengembalikan jumlah sesi yang dibatalkan.
+- **`blackjack` sengaja beda dari perilaku normal:** tanpa mode privat, timeout tetap menghanguskan taruhan (`api.wager.pay(hold, 0)`) karena itu aturan permainannya. Refund hanya terjadi karena mode privat atau shutdown (`flush`).
+- **Game tanpa timer / tidak terdampak:** `.balap` (taruhan hanya di jendela 60 dtk, hasil ditentukan `closeRace`, bukan dari pesan pemain), `.slot`, `.gacha` (tanpa giliran), kuis `tebak*`/`math`/`family100`/`deretangka`/`.tebakangka` (hadiah kuis, bukan taruhan terkunci). Kalau nanti ada game baru yang menunggu pesan pemain **dan** mengunci taruhan, wajib menambah `abortPrivate` + cek `api.privateMode?.()` di timeout-nya.
+- **Celah yang tersisa (diketahui):** peringatan judi (`warnJudi`/`gameAsk`) yang sedang menunggu jawaban **angka** tidak ikut dibatalkan — pemain tidak bisa menjawab selama mode privat, tetapi `armWarnTimeout` hanya berjalan untuk sesi `suit`/`tictactoe` (dan di sana sudah ikut dibatalkan), sedangkan `.slot`/`.gacha`/`.pinjol` memakai `gamePending` yang hangus sendiri tanpa memotong saldo. Tidak ada taruhan yang hilang di jalur ini.
+- **Verifikasi:** uji otomatis (di luar repo) memuat modul asli dengan `api` tiruan dan `setTimeout` yang bisa dipicu manual: `.suit` fase `pick` dengan satu pemain sudah memilih → `abortPrivate()` mengembalikan saldo kedua pemain utuh dan `holds` kosong; `.ttt` fase `play` idem; `.bj` idem; timeout saat `privateMode()` true = batal/refund; tanpa mode privat timeout tetap dihitung kalah (regresi). Di WhatsApp: nyalakan `.privatebot on` saat suit bertaruhan menunggu pilihan → grup menerima `❎ Mode privat diaktifkan. Suit dibatalkan dan taruhan dikembalikan.` dan `.wallet` kedua pemain tidak berubah.

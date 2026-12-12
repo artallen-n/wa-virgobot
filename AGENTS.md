@@ -118,7 +118,7 @@ Hulu: `sock.ev 'messages.upsert'` di `start()` → `handle(sock, msg, isOwner)`.
 
 Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (mis. `.ytmp4` → `.yt`), jadi semua langkah di bawah melihat nama perintah asli.
 
-1. Mode privat (`conf.privateBot`): non-owner diabaikan.
+1. Mode privat (`conf.privateBot`): non-owner diabaikan — **grup maupun chat pribadi**. Karena permainan yang menunggu pilihan/giliran pemain tidak bisa dilanjutkan, `.privatebot on` membatalkan permainan bertaruhan yang sedang berjalan (`abortPrivateGames()` → `abortPrivate()` tiap game) dan timeout tiap game juga membatalkan alih-alih menghukum kalah bila `privateMode()` true (§9.15).
 2. Bangun konteks `ctx`: `sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd, send, reply, react, submit (antrean), cutNotice`. Sesudahnya **`.whitelist`** (`whitelist.allowed`, hanya chat pribadi non-owner): saat aktif, nomor yang tidak terdaftar **didiamkan** (tanpa balasan, log 1×/60 dtk) dan grup tidak terpengaruh (grup tetap diatur `.aktif`). Karena langkah 1 sudah memuat `privateBot`, whitelist tidak berpengaruh saat mode privat aktif. Pengecualian: pilihan/nyerah `.suit` grup lewat chat pribadi (`modApi.suit.dmPick`); fitur grup lain yang meminta balasan lewat chat pribadi harus ditambahkan sebagai pengecualian di sini. Rincian di §9.14.
 3. **AFK:** `rememberPushName` + `afkOnMessage` (dilewati untuk perintah `.afk`; tidak menghalangi perintah).
 4. **Grup:** `.aktif`/`.nonaktif` diproses sebelum cek grup aktif. Grup belum aktif → berhenti. Lalu **`antilinkGuard`** (hapus link dari member biasa; bila terhapus → berhenti). Chat pribadi: `.aktif`/`.nonaktif` dibalas "hanya di grup".
@@ -148,18 +148,18 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (mis. `.ytmp4` → `.
   module.exports = (api) => ({
     name, cmds: ['.x'], run(mctx),
     menus: { kategori: string | (cf) => string }, menuOrder,   // kecil = lebih atas
-    direct?, onAny?, onText?, flush?, expose?,
+    direct?, onAny?, onText?, flush?, abortPrivate?, expose?,
   })
   ```
 
 - **`direct: true`** (stiker, unduh, grup, hd, rembg, dst.): dilayani `handle()` langkah 8 dengan konteks lengkap, galat naik. **Non-direct** (judi, wallet, game, ekonomi, `ai`, dst.): lewat `playerCommand`.
 - **Bentrok:** perintah yang sudah terdaftar → `⚠️ Modul X: perintah .y bentrok/tidak valid, dilewati`.
 - **Dua pintu ke inti:**
-  - `api.*` (`modApi`): daftar kecil untuk modul ekonomi/game: `userData/userLoad/userSave/userFind`, `playerSelf`, `judolGet/Ensure`, `rp`, `THIN`, `log/sleep/rand/num`, `wager`, `quiz`, `warnJudi`, `findPlayerTarget`, `parseAmount`, `parseTargetAmount`, `playerMention`, `pinjolSettle/Tail`, `pinjolAktif`, `makeJsonStore`, `loadConf`, `onUserSave/onUserDelete`, `getSock()`, `isShuttingDown()`, `DEAD_TEXT`, `NEED_DAFTAR`, `WALLET_MAX`, `OWNER_IDS`, `OWNER_LID`, `fmtAfkDur`, `rawArg`, `senderNums`.
+  - `api.*` (`modApi`): daftar kecil untuk modul ekonomi/game: `userData/userLoad/userSave/userFind`, `playerSelf`, `judolGet/Ensure`, `rp`, `THIN`, `log/sleep/rand/num`, `wager`, `quiz`, `warnJudi`, `findPlayerTarget`, `parseAmount`, `parseTargetAmount`, `playerMention`, `pinjolSettle/Tail`, `pinjolAktif`, `makeJsonStore`, `loadConf`, `onUserSave/onUserDelete`, `getSock()`, `isShuttingDown()`, `privateMode()`, `abortPrivateGames()`, `DEAD_TEXT`, `NEED_DAFTAR`, `WALLET_MAX`, `OWNER_IDS`, `OWNER_LID`, `fmtAfkDur`, `rawArg`, `senderNums`.
   - `api.core.*` (`modApi.core`): ratusan getter ke mesin inti, dipakai modul folder (stiker, unduh, grup, dst.). Dibaca saat dipakai, jadi selalu terbaru.
   - Modul ekonomi/game murni (`inves`, `fx`, `tebak*`, dst.) hanya memakai `api.*`. Pengecualian yang ada: `ai` membaca `api.core.PENGATURAN`, dan `gacha` memakai `api.core.gameAsk`.
 - **`expose`:** `level` → `api.level.levelUpText`/`addXp`/`levelOf`/`xpFor`/`rewardFor`; `gacha` → `profileLine`/`go`; `unduh` → `modApi.unduh.pending`; `stiker` → `modApi.stiker.pending`; `status` → `modApi.status.onStatus`.
-- **Hook:** `onAny(c)` (semua pesan), `onText(c)` (teks non-perintah; `true` = pesan terpakai, hentikan pemrosesan), `flush()` dipanggil `shutdown()` (game menyimpan/refund state, timer dibersihkan).
+- **Hook:** `onAny(c)` (semua pesan), `onText(c)` (teks non-perintah; `true` = pesan terpakai, hentikan pemrosesan), `flush()` dipanggil `shutdown()` (game menyimpan/refund state, timer dibersihkan), `abortPrivate()` dipanggil `abortPrivateGames()` saat `.privatebot on` (dan saat timeout tiap game) — membatalkan permainan berjalan + mengembalikan taruhan, jumlah yang dibatalkan dikembalikan sebagai angka (§9.15).
 - **Menu:** tiap modul membawa teks menunya. Bagian: `stiker efek audio unduh alatgambar carigambar akun ekonomi game hiburan grup pengaturan lainnya` + tersembunyi `rahasia`, `status`. Kategori kosong disembunyikan. Builder (`buildMenu*`, `MENU_ALIASES`) ada di `virgobot.js`.
 - **Alias perintah (`CMD_ALIASES`):** satu `Map` di bawah `loadModules()`. `handle()` menghitung `cmd = CMD_ALIASES.get(cmd0) || cmd0` sebelum routing, jadi alias berlaku di semua jalur. `text`/`first`/`arg` tidak diubah. Alias aktif: `.ytmp4`→`.yt` · `.lowres`→`.burikin` · `.tf`→`.transferwallet` · `.stiker`→`.s` · `.pinterest`→`.pin` · `.unduh`→`.dl`. Alias bentrok/menunjuk perintah tak ada dilewati dengan `⚠️ Alias ...`. Alias yang didaftarkan langsung oleh modul (mis. `.profil`, `.balapkuda`, `.remini`) tidak perlu dipindah.
 - **Shutdown:** `shutdown()` memanggil `flush()` tiap modul, lalu backup auth.
@@ -199,9 +199,9 @@ Kolom "Jenis & catatan" yang berisi `§9.x` menunjuk ke bagian di [`CATATAN-FITU
 | `fx/` | .fx .forex .cekfx .cekforex .tarikfx .tarikforex | ekonomi | non-direct; `fx.json`; §9.12 |
 | `balap/` | .balap .balapkuda .balapuma | game | non-direct; hanya grup; `api.wager`; §9.11 |
 | `gacha/` | .gacha .koleksi .pajang .copot | game | non-direct; `fumo.json`; §9.11 |
-| `blackjack/` | .bj .blackjack | game | non-direct; `api.wager` |
-| `suit/` | .suit | game | non-direct; `api.wager`; `expose.dmPick` = pengecualian whitelist untuk pilihan lewat chat pribadi (§9.14) |
-| `tictactoe/` | .ttt .tictactoe | game | non-direct; `api.wager` |
+| `blackjack/` | .bj .blackjack | game | non-direct; `api.wager`; `abortPrivate` (§9.15) |
+| `suit/` | .suit | game | non-direct; `api.wager`; `expose.dmPick` = pengecualian whitelist untuk pilihan lewat chat pribadi (§9.14); `abortPrivate` (§9.15) |
+| `tictactoe/` | .ttt .tictactoe | game | non-direct; `api.wager`; `abortPrivate` (§9.15) |
 | `tebakangka/` | .tebakangka | game | non-direct; `api.quiz` + `api.level`; §9.12 |
 | `tebakkata/` `tebakbendera/` `tebaktokoh/` `tebakunsur/` | .tebakkata .tebakbendera .tebaktokoh .tebakunsur | game | non-direct; `api.quiz` + `api.level` |
 | `math/` `family100/` `deretangka/` | .math .family100 .deretangka | game | non-direct; `api.quiz` + `api.level` (`deretangka` = soal TIU CPNS) |
@@ -282,6 +282,7 @@ infra.js  ◄─ hampir semua (antrean `submit`, cache hasil, tmp)
 grup.js   ◄─ keamanan (isAdminP, getMeta), afk, kick/hidetag, sambutan
 apicadangan.js + cariprogram.js ◄─ hd, rembg, ai (langsung, bukan lewat core)
 keamanan.js (whitelist) ◄─ virgobot.js `handle()` (gerbang chat pribadi)  ·  suit (expose `dmPick`) ◄─ virgobot.js `handle()`
+virgobot.js `abortPrivateGames()` ──► `abortPrivate()` di suit, tictactoe, blackjack (dipanggil `.privatebot on`, §9.15)
 ```
 
 Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
@@ -370,8 +371,9 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | Sambutan member baru | `_inti/grup.js` (`welcomeMembers`); event di `start()`; `.sambutmember` di `grup/index.js`; `sambutmember.png` |
 | `.antilink` tidak menghapus | `_inti/keamanan.js` (`antilinkGuard`, `hasLink`); `handle()` langkah 4; bot harus admin grup. Deteksi ketat: semua domain ber-TLD (`j.co`, `bit.ly/abc`), skema apa pun, `www.`, penyamaran `[dot]`/`(.)`; nama file umum (`data.json`, `sticker.webp`) dikecualikan |
 | `.antitlp` tidak menolak telepon | `antiTeleponOnCall`; event `call` di `start()`; `config.json: antiTelepon` |
-| Blacklist / whitelist / mode privat | `isBlacklisted` (dicek di `start()`, paling awal); `privateBot` dicek di awal `handle()` (whitelist tidak berpengaruh saat aktif); `.whitelist` lewat `whitelist.allowed` (`_inti/keamanan.js`) setelah `ctx` dibangun, hanya chat pribadi non-owner; §9.14 |
+| Blacklist / whitelist / mode privat | `isBlacklisted` (dicek di `start()`, paling awal); `privateBot` dicek di awal `handle()` (whitelist tidak berpengaruh saat aktif); `.whitelist` lewat `whitelist.allowed` (`_inti/keamanan.js`) setelah `ctx` dibangun, hanya chat pribadi non-owner; kedua daftar saling mengunci (`.unwhitelist` sebelum `.blacklist`, `.unblacklist` sebelum `.whitelist`); §9.14 |
 | Chat pribadi tidak dibalas padahal bot hidup | cek `.listwhitelist`: kalau status **aktif**, hanya owner + nomor terdaftar yang dibalas (non-terdaftar sengaja didiamkan). Matikan dengan `.whitelist off`, atau cek `.privatebot` |
+| Taruhan hilang setelah `.privatebot on` / saat mode privat menyala | seharusnya tidak terjadi lagi: `.privatebot on` memanggil `abortPrivateGames()` → `abortPrivate()` tiap game (`.suit`, `.ttt`, `.bj`) membatalkan dan me-refund, dan timeout tiap game juga membatalkan (bukan menghukum kalah) bila `privateMode()` true. Kalau masih hangus, cek game itu punya `abortPrivate` dan memakai `api.privateMode?.()` di timeout-nya; §9.15 |
 | Bot lambat / "antrean ke-N" / "penyimpanan penuh" | `submit` di `handle()`; `_inti/infra.js` (`queue`, `runQueue`, `ensureDiskRoom`); batas `antrean_maks`, `proses_bersamaan_maks`, `tmp_maks_gb` |
 | Mengubah batas tapi bot tidak berubah / `⚠️ pengaturan.ini ...` | matikan lalu jalankan ulang; baca peringatan di terminal; cek baris `⚙️ pengaturan.ini dimuat`; RAM/CPU hanya lewat `batas-ram.ps1` |
 | `pengaturan.ini` hilang / baru clone | normal: disalin otomatis dari `pengaturan.contoh.ini`; kalau contoh juga hilang, memakai `DEFS` |
@@ -421,7 +423,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 
 ### 8.3 Pola log
 
-`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 38 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 6) · `📩 .cmd dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush)` galat hook · `❌ … gagal` galat perintah.
+`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 38 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 6) · `📩 .cmd dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
 
 ---
 
@@ -492,6 +494,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 | mengubah urutan pemrosesan di `handle()` | §3 |
 | menemukan jebakan baru | `CATATAN-FITUR.md` (bagian `§9.x` yang sesuai; tulis di §9.13 bila belum ada) atau §8.2 (galat umum) |
 | membuat bagian catatan fitur baru | daftar isi `CATATAN-FITUR.md`, plus rujukan `§9.x` di §5/§8.1 |
+| menambah game bertaruhan / timer giliran | `abortPrivate` di modul itu (batalkan + refund) dan cek `api.privateMode?.()` di timeout; `CATATAN-FITUR.md` §9.15 |
 | menambah file data | §2, §7.3, `.gitignore` |
 | menambah/mengubah kredit atau lisensi pihak ketiga | `THIRD_PARTY_NOTICES.md`, bagian "Terima kasih" di `README.md`, `CATATAN-FITUR.md` §9 / §11 bila menyangkut fungsi tertentu |
 | mengubah cara instalasi/pemakaian untuk pengguna | `README.md` (bukan dokumen ini) |

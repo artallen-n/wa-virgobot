@@ -59,10 +59,14 @@ module.exports = (api) => {
       }
       c.privateBot = want
       saveConf(c)
+      // Taruhan yang sedang berjalan dibatalkan & dikembalikan: selama mode privat, pemain tidak bisa
+      // mengirim pilihan/giliran sehingga permainan akan hangus dan salah satu pihak kalah tanpa main.
+      const dibatalkan = want ? (api.abortPrivateGames?.('mode privat diaktifkan') || 0) : 0
       log(`🔒 .privatebot ${v} oleh ${from}`)
-      return reply(v === 'on'
+      return reply((v === 'on'
         ? '✅ Mode privat aktif. Selain owner (termasuk owner sementara), semua chat diabaikan.'
-        : '✅ Mode privat dimatikan. Bot membalas seperti biasa.')
+        : '✅ Mode privat dimatikan. Bot membalas seperti biasa.') +
+        (dibatalkan ? `\n❎ ${dibatalkan} permainan berjalan dibatalkan dan taruhannya dikembalikan.` : ''))
     }
     return reply(`Status .privatebot: *${c.privateBot ? 'aktif' : 'nonaktif'}*\nGunakan: *.privatebot on* atau *.privatebot off*`)
   }

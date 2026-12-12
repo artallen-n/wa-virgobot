@@ -153,6 +153,7 @@ Sesi login disimpan di folder `auth/`. **Jangan di-commit atau dibagikan.** Siap
    - **Owner** dan **admin grup** boleh menghapus pesan apa pun di grup itu. Untuk pesan orang lain, **bot harus admin grup**.
    - **Peminta** hasil unduhan, `.play`, `.spotify`, `.pin`, `.pixiv`, `.sauce`, `.crop`, `.hd`, atau `.rembg` boleh menghapus hasil miliknya sendiri.
    - Di chat pribadi hanya pesan bot yang bisa dihapus. Catatan peminta hanya disimpan di memori, jadi hilang saat bot restart.
+7. **Mode privat (`.privatebot on`)** membuat bot hanya membalas owner, di grup maupun chat pribadi. Karena permainan yang sedang berjalan butuh jawaban pemain, `.suit`, `.ttt`, dan `.bj` yang belum selesai **dibatalkan dan taruhannya dikembalikan** saat mode privat dinyalakan.
 
 ---
 
@@ -317,6 +318,7 @@ Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.m
 |---|---|
 | Bot tidak membalas di grup | Owner belum mengetik `.aktif` di grup itu. Cek juga apakah mode privat (`.privatebot`) sedang menyala |
 | Bot tidak membalas chat pribadi | Cek `.listwhitelist`: bila statusnya **aktif**, hanya owner dan nomor terdaftar yang dibalas (nomor lain sengaja didiamkan). Matikan dengan `.whitelist off`, atau pastikan `.privatebot` tidak menyala |
+| Permainan tiba-tiba batal | Mode privat (`.privatebot`) baru dinyalakan, atau `config.json` mengaktifkannya. Permainan bertaruhan yang berjalan dibatalkan dan taruhannya dikembalikan, bukan dihitung kalah |
 | Unduhan gagal, galat `Command failed` | `yt-dlp`, `gallery-dl`, atau `ffmpeg` belum ada di `PATH` atau sudah kedaluwarsa. Coba `yt-dlp -U` |
 | IG/FB/X/Niconico minta login | Isi `cookies.txt` dan env `GDL_COOKIES`, lalu cek dengan `node cek-cookies.js` |
 | `Bot sudah berjalan (PID …)` | Ada instance lain. Kalau yakin tidak ada, hapus file `bot.lock` |
