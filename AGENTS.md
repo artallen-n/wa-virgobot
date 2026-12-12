@@ -85,7 +85,7 @@ wa-virgobot/
 │  ├─ <fitur>/index.js    38 modul fitur, dimuat otomatis (unduh/ juga punya kit.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
 │  └─ README.md           ringkasan singkat folder modul
-├─ menu.jpg  sambutmember.jpg  meme.ttf     aset opsional
+├─ menu.png  sambutmember.png  meme.ttf     aset opsional
 │
 │  — dibuat otomatis saat pertama dibutuhkan/diubah, bukan semuanya saat start (semuanya di .gitignore) —
 ├─ config.json            runtime: grup aktif, blacklist, antiLink, antiTelepon, privateBot, pack/author, mode slot, dst.
@@ -366,7 +366,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | `.hd` / `.rembg` gagal atau "belum tersedia" | `hd/index.js`, `rembg/index.js`; program lokal tidak ditemukan (`cariProgram`) **dan** API cadangan kosong; cek `tools/waifu2x/` (butuh `waifu2x-ncnn-vulkan.exe` + folder model), `pip install "rembg[cli]" onnxruntime`, kunci `[gambar]` |
 | `.ai` gagal / tidak membalas | `ai/index.js`; Ollama harus hidup di `127.0.0.1:11434` atau isi `[ai]`; hanya 1 proses AI global; biaya di-refund bila gagal |
 | AFK tidak muncul/tidak dicabut | `_inti/afk.js` (`afkOnMessage`), `handle()` langkah 3; `afk.json` |
-| Sambutan member baru | `_inti/grup.js` (`welcomeMembers`); event di `start()`; `.sambutmember` di `grup/index.js`; `sambutmember.jpg` |
+| Sambutan member baru | `_inti/grup.js` (`welcomeMembers`); event di `start()`; `.sambutmember` di `grup/index.js`; `sambutmember.png` |
 | `.antilink` tidak menghapus | `_inti/keamanan.js` (`antilinkGuard`, `hasLink`); `handle()` langkah 4; bot harus admin grup. Deteksi ketat: semua domain ber-TLD (`j.co`, `bit.ly/abc`), skema apa pun, `www.`, penyamaran `[dot]`/`(.)`; nama file umum (`data.json`, `sticker.webp`) dikecualikan |
 | `.antitlp` tidak menolak telepon | `antiTeleponOnCall`; event `call` di `start()`; `config.json: antiTelepon` |
 | Blacklist / mode privat | `isBlacklisted` (dicek di `start()`); `privateBot` dicek di awal `handle()` |
