@@ -1,0 +1,160 @@
+# CATATAN-FITUR.md — Catatan per fitur VirgoBot
+
+Dokumen ini adalah lanjutan dari [`AGENTS.md`](AGENTS.md) §9. Isinya mencatat **keputusan** dan **jebakan** yang sudah ditemukan per fitur, supaya agen berikutnya tidak mengulang kesalahan yang sama.
+
+- **Penomoran §9.x di seluruh `AGENTS.md` merujuk ke file ini.** Contoh: "§9.2" = bagian 9.2 di sini.
+- Baca bagian yang relevan **sebelum** mengubah fitur tersebut.
+- Peta umum bot, alur pesan, konfigurasi, dan troubleshooting tetap di `AGENTS.md` (§1–§8, §10–§12). Kalau sebuah temuan hanya berguna saat membaca galat umum, taruh di `AGENTS.md` §8.2, bukan di sini.
+
+**Cara menambah catatan baru**
+
+1. Sudah ada bagian untuk fitur itu? Tambahkan butir di bagian itu (format: satu baris tebal pengawal + penjelasan, seperti butir yang sudah ada).
+2. Belum ada? Tulis dulu di **§9.13 Catatan baru** dengan kepala `### <nama fitur/file>`, lalu buat bagian tetap saat isinya sudah cukup banyak.
+3. Sertakan: gejala/gejala salah, penyebab, nama fungsi/berkas tempat masalahnya, dan cara memverifikasi. Sebut nama fungsi, **jangan** nomor baris.
+4. Jangan menyalin isi kode panjang; cukup penunjuk. Jangan pernah menulis rahasia (cookie, API key, nomor bot/owner).
+5. Perbarui juga tabel fitur di `AGENTS.md` §5 (kolom catatan) bila bagian baru perlu ditautkan, dan §12 "Merawat dokumen ini".
+
+**Isi**
+
+- [9.1 `.smix` / `.smixd`](#91-smix--smixd)
+- [9.2 `.smeme` / `.smemed` dan konversi WebP](#92-smeme--smemed-dan-konversi-webp)
+- [9.3 EXIF stiker, kompresi, RAM](#93-exif-stiker-kompresi-ram)
+- [9.4 Unduhan video platform dan Pinterest](#94-unduhan-video-platform-dl-ig-tt-fb-x-dan-pinterest)
+- [9.5 `.del`](#95-del)
+- [9.6 `.crop`](#96-crop)
+- [9.7 `hiburan/` (Omke Gams)](#97-hiburan-omke-gams)
+- [9.8 `status/` (VirgoBot Status)](#98-status-virgobot-status)
+- [9.9 `.hd`, `.rembg`, `.ai`](#99-hd-rembg-ai-lokal-dulu-api-cadangan-kedua)
+- [9.10 `judi/` (slot)](#910-judi-slot)
+- [9.11 `balap/` dan `gacha/`](#911-balap-dan-gacha)
+- [9.12 Ekonomi & game lain](#912-ekonomi--game-lain-inves-fx-tebakangka)
+- [9.13 Catatan baru (belum dikelompokkan)](#913-catatan-baru-belum-dikelompokkan)
+
+---
+
+## 9.1 `.smix` / `.smixd`
+
+- **Alur:** kirim/balas gambar, video, GIF, atau **stiker** (termasuk bersuara) dengan `.smix`/`.smixd` → bot minta audio → pemakai yang sama **me-reply pesan bot** dengan voice note, file audio, atau dokumen audio. Balasan orang lain dan audio tanpa reply diabaikan. Satu pemakai satu `.smix` menunggu per chat; batas tunggu `tunggu_audio_smix_detik`. Pending hanya di memori (hilang saat restart).
+- **Mode audio:** `timpa` (bawaan) = audio asli video/stiker **dicampur** dengan audio reply (`makeMixOgg`: `loudnorm` + `amix`; fungsinya ada di `modul/stiker/index.js`, **bukan** di `_inti/stiker.js`); `hapus` = hanya audio reply (`makeOgg`). Sekali pakai: `.smix timpa` / `.smix hapus` (boleh digabung pack di urutan mana pun: `.smix timpa Lucu|Budi`). Mode hanya dikenali bila berdiri sendiri. Bawaan global: `.setsmix` (`config.json: smixMode`).
+- **Stiker sebagai sumber:** `findStickerSource`/`loadSticker` (sama dengan `.smeme`/`.smemed`, termasuk `incomingStickers`/`sentCache`). WebP animasi dibaca lewat `animatedWebpToGif(..., { alpha: true })`. Stiker statis di-loop seperti gambar (1 fps; 4 fps bila < 3 detik). Stiker bersuara tetap meminta audio reply. Stiker Lottie ditolak dengan pesan jelas.
+- **Durasi:** yang terpendek dari `.setlimitsa`, panjang sumber bergerak, dan panjang audio reply (audio dipotong dari awal, pengirim diberi tahu). Stiker diam mengikuti panjang audio reply.
+- **Fps:** `.smix` otomatis seperti `.sa`; `.smixd` fokus-fps (`.setfps`) seperti `.sad`.
+- **Pack:** `.smix Lucu|Budi`; tanpa `|` dipakai `.setpack`/`.setauthor`.
+
+**Tes lapangan (WhatsApp):** (1) mode `timpa`: video keras + VN pelan lalu sebaliknya, tidak boleh pecah; ulangi `hapus`. (2) Gambar diam/PNG transparan, audio ±1 dtk dan panjang. (3) Video tanpa audio dan GIF. (4) Audio lebih panjang/pendek dari video. (5) Orang lain me-reply dengan audio: diabaikan, pemakai asli masih bisa. (6) VN, mp3/m4a, dokumen audio, dan biarkan timeout. (7) Balas stiker diam/animasi: transparansi dan animasi tetap. (8) Balas stiker bersuara: tetap minta audio; `timpa` = tercampur, `hapus` = audio baru saja. (9) `.setlimitsa` lebih pendek: hasil terpotong. (10) Balas dokumen `.webp`. (11) Stiker Lottie ditolak.
+
+## 9.2 `.smeme` / `.smemed` dan konversi WebP
+
+- ffmpeg **tidak bisa** membaca WebP animasi langsung (`image data not found`). Karena itu `cmd_smeme` memakai `animatedWebpToGif(..., { alpha: true })` (pembaca frame sendiri), lalu `burnMemeAlpha` (transparansi terjaga) dan `makeAnimatedWebp`. Durasi mengikuti `.setlimitsa`; audio stiker diteruskan lewat `relayExistingSound`. Kunci cache `stiker-suara-v2` (animasi tanpa suara: `stiker-anim-v1`).
+- **`webpToPng`** (`.smeme` stiker diam, `.toimg`, cadangan stiker bersuara): urutan ffmpeg → frame pertama lewat pembaca sendiri (`animatedWebpFirstFramePng`) → cadangan `node-webpmux`, yang di v3.x **wajib** didahului `Image.initLib()` (dipanggil lewat `initWebpmuxLib`).
+- **Rasio ganjil** (mis. 3:2 → 512×341): `burnMemeVideo` membulatkan sisi ke bawah ke genap karena `libx264 -pix_fmt yuv420p` menolak sisi ganjil. Berlaku juga untuk `.smemed`.
+- Animasi gagal total → stiker tetap dikirim sebagai meme diam + `⚠️ Animasi stiker gagal diproses...`.
+- Stiker punya `sound-sha256` di EXIF tetapi audionya tak terbaca → berhenti dengan pesan "audio stiker ini tidak terbaca. Kirim ulang stikernya" (tidak diam-diam membuang suara).
+
+## 9.3 EXIF stiker, kompresi, RAM
+
+- **`parseStickerExif`**: JSON dicari lewat `{`…`}`, bukan offset tetap 22 byte (EXIF yang dibaca balik bisa punya karakter tak terlihat). JSON rusak → `sound-sha256` diselamatkan via regex; EXIF tanpa JSON dianggap "tanpa suara" tanpa log galat.
+- **`compressSticker`**: tiap percobaan men-decode ulang sumber. Bila percobaan pertama gagal dan > 2,5 dtk, dibuat salinan sementara 512 px (`*.proxy.mov`, dihapus otomatis); dilewati bila perkiraan > 250 MB.
+- **`animatedWebpToGif`**: bila animasi tak perlu diulang, frame dialirkan ke ffmpeg satu per satu (RAM tidak sebanding panjang stiker). Hanya animasi pendek yang diulang disimpan di memori.
+- **`.swm` pada dokumen `.webp`**: WebP animasi dipertahankan (hanya EXIF diganti); statis dinormalkan ke 512×512. Bukan WebP atau > 990 KB ditolak.
+
+## 9.4 Unduhan video platform (`.dl .ig .tt .fb .x`) dan Pinterest
+
+- **Kualitas:** batas tinggi per platform dari `pengaturan.ini` (YouTube/Niconico 720, lainnya 1080), prioritas H.264/AAC.
+- **Kompatibilitas WhatsApp:** WhatsApp menolak video yang bukan H.264+AAC, bukan 8-bit yuv420p, berdimensi ganjil, atau `moov` tidak di awal. `ensureWhatsAppVideo` (`_inti/unduh.js`) memeriksa semua video unduhan (termasuk hasil gallery-dl) dan hanya mengubah yang perlu: remux cepat, encode audio, atau encode H.264 ulang. Video aman tidak disentuh. Cache kunci `video_wa_hq`.
+- **`.pin <kata kunci>`** cari gambar; **`.pin <link pin>`** kirim gambar, atau **video** bila pin video. Link `pin.it/...`, domain regional, dan slug `/pin/judul--<id>/` diterima.
+- **`.dl <link pin video>`**: Pinterest hanya untuk `.dl` (bukan `.dla`, bukan `ALLOWED_HOSTS` global; pakai `isAllowedUrl(url, PINTEREST_HOSTS)`). Board/profil/pencarian ditolak `listUrlMsg`.
+- **Urutan pengambilan video Pinterest** (`downloadVideo`): (1) `yt-dlp`; (2) gagal → `downloadPinterestVideoDirect` (mp4 atau HLS via ffmpeg dari halaman pin); (3) di handler `tryGalleryFallback` (`pinterest.com` ada di `GDL_HOSTS`). Bila (2) gagal, galat asli yt-dlp dilempar.
+- **`normalizePinterestPinUrl`** mengubah semua bentuk link menjadi `https://www.pinterest.com/pin/<id>/` (yt-dlp tak mengenal `pin.it`), jadi cache sama.
+- **Deteksi video** (`fetchPinterestPinPage`): meta `og:video`/`twitter:player:stream`, lalu JSON pin sendiri (`video_list`, termasuk story pin), bukan "pin terkait". Bila hanya tebakan (`weak: true`) dan unduhan gagal, `.pin` mengirim gambarnya. Tidak butuh cookie.
+
+## 9.5 `.del`
+
+- Balas pesan lalu `.del`. **Owner** dan **admin grup** boleh menghapus pesan apa pun di grup itu (pesan orang lain: **bot harus admin grup**, kalau bukan bot menjelaskan). Tanpa perlindungan khusus.
+- **Peminta** hasil unduhan/`.play`/`.spotify`/`.pin`/`.pixiv`/`.sauce`/`.crop`/`.hd`/`.rembg` boleh menghapus hasil miliknya (lewat `delRecords`, hanya memori, maks 2.000 catatan). Member lain dijawab `❌ Hanya yang meminta, admin grup, atau owner...`.
+- Non-admin memakai `.del` pada pesan biasa: diam. Admin/owner tanpa reply: dibalas petunjuk.
+- Chat pribadi: hanya pesan bot yang bisa dihapus. Bila WhatsApp tak mengirim `participant`, pesan dianggap milik bot dan penghapusan dicoba.
+- Hasil cek admin "bukan admin" disimpan 20 detik per pengirim per grup (anti-spam ke WhatsApp); admin baru bisa menunggu sampai 20 detik.
+- Catatan ada tapi chat beda → log `⚠️ .del: catatan ada tapi chat berbeda` (diagnosa kasus LID/nomor campur).
+- Kunci hapus: pesan bot `{ remoteJid, fromMe:true, id }`; pesan orang lain `{ remoteJid, fromMe:false, id, participant }` (dari `contextInfo` pesan yang di-reply). Kode: `unduh/index.js` `cmd_del`.
+
+## 9.6 `.crop`
+
+Rasio sah antara 1:5 dan 5:1; angka tiap sisi boleh besar (`1920:1080`, maks 100.000); sisi hasil dibulatkan ke genap (selisih maks 1 px). Potong tengah via `ffmpeg`, hasil dikirim sebagai gambar dan dicatat `recordResult` (bisa `.del`). Hanya gambar; stiker 1:1 tetap `.sc`.
+
+## 9.7 `hiburan/` (Omke Gams)
+
+- **`.omkegams <kata>`**: (1) akhiran `nya` → `.x`; (2) sisip `m` setelah vokal (kecuali vokal terakhir dan sebelum `m` alami); (3) `b/p/f` → `v`; (4) akhiran khas: kata kecil berakhiran `i`/`k` → `ers`, kata kapital berakhiran `i` → `m`. Beberapa kata dari teks contoh punya bentuk khusus.
+- **`.omkegamstl <kata>`**: kebalikannya. Karena `b/p/f` jadi `v` (tak bisa dibedakan), hasil `.omkegams` disimpan di memo per kata (memori, maks 1.000 entri). Tanpa memo, `v` ditebak jadi `b` lalu `m` sisipan dan akhiran dilepas coba-coba sampai cocok.
+- Keduanya menerima teks dari argumen atau pesan yang di-reply, maks 2.000 karakter.
+
+## 9.8 `status/` (VirgoBot Status)
+
+- **Semua bawaan NONAKTIF.** Tersembunyi: tidak ada di `.menu`, `.menu semua`, `.menu rahasia`, `.info`, `.ping`. Hanya owner yang bisa membuka `.menu status`.
+- **Yang boleh mengubah on/off:** hanya **nomor bot sendiri** dan **owner asli** (`realOwner`). Owner sementara (`.testowner`) hanya melihat; mencoba mengubah dibalas `❌ Khusus owner asli atau nomor bot`.
+- **Perintah:** `.statusview on/off` (lihat status kontak otomatis) · `.statusdl on/off` (unduh foto/video status → dikirim ke nomor bot sendiri; teks/audio tidak diunduh; batas `video_maks_mb`/`foto_maks_mb`) · `.statusaman on/off` (jeda acak `status_aman_jeda_min/maks_detik` sebelum melihat).
+- **Reaksi status DIHAPUS:** reaksi ke status lewat Baileys 7 tidak berfungsi (issue Baileys #2790/#2794). `.statusreact`/`.statusemoji` tetap ada di `.menu status` (ditandai "belum tersedia"); dibalas `⚠️ Fitur reaksi status masih belum bisa digunakan untuk saat ini.` Mengaktifkan kembali = tulis ulang `bereaksi()` di `status/index.js` + tambah kunci ke `DEFS` dan `pengaturan.contoh.ini`.
+- **Alur:** `messages.upsert` di `virgobot.js` untuk `status@broadcast` memanggil `modApi.status.onStatus(sock, msg)` (tidak masuk `handle()`). `onStatus` menyaring (semua fitur mati = keluar; status sendiri, reaksi/protokol, > 24 jam, id ganda dibuang) lalu mengantre. Antrean **serial** (maks 200); setelan dibaca ulang saat diproses. Hitungan kumulatif di `status.json`.
+- **Nomor pengirim:** status kontak sering datang dengan `participant` berformat LID tanpa `participantAlt`. `phoneOf` mencari lewat `sock.signalRepository.lidMapping.getPNForLID`, lalu penyimpanan `lid-mapping` di `authState`; bila tidak ada → `nomor tidak diketahui`.
+- **Syarat WhatsApp:** privasi *Read receipts* nomor bot harus aktif; kalau mati Baileys mengirim `read-self` dan pemilik status tidak melihat bot di daftar penonton.
+
+## 9.9 `.hd`, `.rembg`, `.ai` (lokal dulu, API cadangan kedua)
+
+- **Aturan:** lokal tidak terpasang/gagal/dimatikan (`hd_lokal`/`rembg_lokal`/`ai_lokal` = `tidak`) → otomatis ke API (bila diisi). Keduanya kosong → bot membalas "belum tersedia".
+- **`.hd`** (alias `.remini .upscale .waifu2x`): skala `hd_skala` 2/3/4 (bawaan 2); mesin `hd_mesin` = `waifu2x` atau `realcugan` (hanya satu dipakai); waifu2x mendukung 2 dan 4 langsung, skala 3 = 2× lalu dirapikan ffmpeg. Input maks `hd_input_maks_px` (bawaan 2560). Hasil dikirim sebagai `dokumen` (kualitas utuh) atau `gambar`. Program dicari `cariProgram`: nilai ini → `tools/waifu2x/` atau `tools/realcugan/` → PATH.
+- **`.rembg`** (alias `.removebg .nobg`): `rembg` Python; model diunduh otomatis saat pemakaian pertama (~170 MB untuk `u2net`).
+- **`.ai`**: Ollama dulu (host `127.0.0.1:11434`, model bawaan kode `gemma3:1b`, `ai_config.json`), cadangan API (`ai_api_provider` = `openai` memakai `ai_api_url` + `/chat/completions`; `gemini` memakai API resmi Google, cukup `ai_api_key`). Tanpa ingatan; **GLOBAL hanya 1 proses AI**; biaya wallet per tanya (bawaan Rp1.000, `.aiharga`) dipotong lewat `wager.lock` dan **di-refund** bila gagal/timeout (crash dipulihkan `taruhan.json`). Pemain harus terdaftar dan hidup.
+- **Gemini:** thinking otomatis dibuat serendah mungkin per model (`2.5-flash`/`flash-lite` `thinkingBudget: 0`; `2.5-pro` 128; Gemini 3+ `minimal`/`low`); bila API menolak, bot mencoba level berikutnya.
+- **API gambar:** POST multipart; hasil boleh gambar langsung atau JSON berisi link/base64 (otomatis, atau tunjuk `*_api_hasil`). API yang harus polling (async) belum didukung. Key tidak pernah dicetak.
+
+## 9.10 `judi/` (slot)
+
+- **`.settingslot` (owner, hanya di `.menu rahasia`):** `adaptif` (alias `off`) · `normal` (`on`; di `config.json` tetap `slotMode: "on"`) · `gacor` · `rtp <0-321>` atau preset (`pelit`=70, `normal`=95, `adil`=100, `gacor`=120, `maks`=321) · tanpa argumen = status. Satu mode aktif sekali waktu; `slotRtp` tetap tersimpan saat pindah mode.
+- **Mesin (`_inti/slot.js`):** `adaptif` = mode "umpan lalu jerat" lama (**jangan diubah**); `normal` = tabel RTP 95; `gacor` = RTP 120; `rtp` = `slotRtpTable(conf.slotRtp)`. Di atas ~276,4 peluang kalah sudah 0 dan di ~320,51 seri juga 0, jadi setiap spin menang (jackpot 1,7%, besar 12,8%, menang 85,5%); nilai di atasnya dijepit ke tabel itu. Ambang yang dipakai kode perintah `.settingslot` adalah `SLOT_RTP_FULLWIN = 320.6` (`judi/index.js`); lihat `AGENTS.md` §11 soal angka yang tidak seragam. `slotExecute` tetap **sinkron** (cek saldo, potong, simpan hasil sekaligus).
+- **Animasi (`slotPlay`):** hasil final tersimpan sebelum animasi. Delay awal 0,4–1,0 dtk → `send` → 3 frame putar lewat **edit pesan** (`sendMessage(jid, { text, edit: key })`) → hasil akhir. Jumlah frame/jeda tidak bergantung hasil/mode. Edit gagal → hasil akhir dikirim sebagai balasan baru; saat shutdown jeda frame terakhir dilewati.
+- **Pengaman race:** `slotBusy` (Set per pemain) mengabaikan `.slot` kedua selama animasi; maks 4 animasi serentak (`SLOT_ANIM_MAX_PARALLEL`), selebihnya langsung hasil akhir.
+- **Belum teranimasi:** spin pertama setelah memilih bansos (jalur `gameAsk` → `balasan.js`) masih instan. **Efek samping:** saldo dipotong sebelum animasi selesai, jadi `.wallet` bisa membocorkan hasil lebih dulu.
+
+## 9.11 `balap/` dan `gacha/`
+
+**`balap/` (balap kuda)**
+
+- `.balap` membuka balapan + jendela taruhan 60 dtk (hanya grup). `.balap` saat terbuka = status. Taruhan `.balap <nominal> <no 1-6>` (min Rp1.000, satu per pemain; `parseAmount` menerima `10k`/`10rb`/`1jt`, `all` tidak). State hanya di memori (`races`, per grup).
+- **Kuda:** tiap balapan 6 dari 33 kuda (`HORSE_POOL`, `pickRaceHorses`). Bila `Cahaya Musim Semi` (`haru: true`) ikut, peluangnya 1% (`HARU_WIN_PCT`) dan ia finis terakhir bila kalah; sisanya rata. Tanpa dia, keenam kuda sama.
+- **Pembayaran (`settleRace`):** pot = semua taruhan; potongan rumah 5% (`HOUSE_PCT`, dibulatkan ke atas) **hilang dari peredaran**; sisanya dibagi ke penebak benar sebanding taruhan (sisa pembulatan ke taruhan terbesar). **Refund penuh (tanpa potongan)** bila < 2 pemain atau tak ada yang menebak benar. Bila *semua* menebak benar, potongan 5% tetap berlaku.
+- **Pola suit:** `warnJudi`; pemain `sudahmati` ditolak (`DEAD_TEXT.taruhan`); `flush()` me-refund taruhan terbuka saat shutdown; crash dipulihkan `wager.recover()`. Satu pemain = satu game taruhan (`wager.enter`). Auto-debet pinjol jalan sebelum cek saldo; pemain berutang **tidak** diblokir (beda dengan `.suit`).
+- **Animasi:** hasil ditentukan dan dibayar lebih dulu (`closeRace`); animasi 1 pesan + 3 edit + 1 edit akhir (jeda 0,9–1,4 dtk), posisi kuda tak pernah mundur. Selama animasi `.balap` baru di grup itu ditolak (fase `run`).
+
+**`gacha/` (gacha fumo, Touhou)**
+
+- **Harga:** 1x Rp5.000; 10x Rp45.000 (min. 1 Rare+; tarikan ke-10 dipaksa Rare+ bila 9 sebelumnya Biasa, rasio Rare 22 : Legendaris 3). `.gacha 1`/`.gacha 10` tampil konfirmasi harga dulu. Saldo dipotong sinkron setelah konfirmasi, tanpa refund. Pemain terdaftar & hidup; auto-debet pinjol seperti `.slot`.
+- **Peluang:** Biasa 75% · Rare 22% · Legendaris 3%. **Pity** 50 (`PITY_MAX`): tarikan berikutnya pasti Legendaris, lalu reset; pity per pemain, lanjut antar paket.
+- **Karakter (31):** daftar di `POOL` (`gacha/index.js`); tiap tingkat dipilih rata. Menambah nama = tambah ke `POOL`; menghapus nama = entri lama di `fumo.json` dibuang saat dimuat.
+- **Animasi:** hasil final & saldo disimpan dulu; 1 pesan + 3 edit + 1 edit akhir (jeda 0,7–1,1 dtk); maks 4 animasi serentak; satu pemain tak bisa gacha ganda.
+- **`fumo.json`:** `{ "<pemain>": { koleksi: { "<fumo>": jumlah }, pity, tarik, pajang: [nama|null ×3] } }`. Dimuat dengan validasi. `.deluser` ikut menghapus koleksi (`api.onUserDelete`).
+- **Profil:** `akun/index.js` (`profileText`) menambah baris `🧸 Plushie: ...` lewat `api.gacha.profileLine(key)`. Modul gacha gagal dimuat → baris hilang, `.profile` tetap jalan.
+
+## 9.12 Ekonomi & game lain (`inves/`, `fx/`, `tebakangka/`)
+
+- **`inves` (model harga v2):** harga koin deterministik dari `seed + waktu` (tanpa timer), 1 langkah/menit, tanpa batas 24 jam. Harga = `0,1 + 0,9×S`, S martingale (tak bias, tak di bawah 0,1x); koin baru lebih liar. Cache harga hanya memori. `inves.json`: `{ coins: { "<koin>": { seed, start, v: 2 } }, pos: { "<pemain>": { "<koin>": { shares, modal } } } }`. Koin tanpa `v` dimigrasi otomatis saat dimuat. `.cekkoin` hanya membaca.
+- **`fx`:** pasar tutup **Sabtu–Minggu WIB** (`.cekfx` tetap bisa). `setInterval` 60 dtk (`unref`, dibersihkan di `flush()`) untuk notifikasi SL/TP/likuidasi lewat `api.getSock()`. Data `fx.json` (`salt` + `pos`).
+- **`tebakangka`:** hanya grup, state memori, `flush()` membatalkan timer. Maks 12 tebakan; 5 salah pertama bebas, mulai ke-6 hadiah menyusut dan yang salah kena jeda. Hadiah maks 20×/jam per pemain (memori). Memakai `api.quiz` (kunci satu-game-per-grup) dan `api.level`.
+- Kuis `tebak*`, `math`, `family100`, `deretangka`: hanya grup, state memori, hadiah dari `api.quiz`, XP dari `api.level`.
+
+## 9.13 Catatan baru (belum dikelompokkan)
+
+Kotak masuk untuk temuan baru yang belum punya bagian sendiri. Tulis di sini dulu, lalu pindahkan ke bagian 9.x yang sesuai (atau jadikan bagian baru `9.14`, `9.15`, …) begitu sudah jelas fiturnya.
+
+Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua rujukan `§9.x`** di `AGENTS.md` §5, §8.1, dan §12.
+
+**Format satu catatan**
+
+```markdown
+### <nama fitur atau berkas>
+
+- **<kata kunci>:** gejala … → penyebab … → letaknya di `<fungsi>` (`<berkas>`) → cara verifikasi …
+```
+
+<!-- Tulis catatan baru di bawah komentar ini. Hapus komentar ini bila sudah ada isinya. -->
+
+_(belum ada catatan baru)_
