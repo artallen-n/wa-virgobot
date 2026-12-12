@@ -738,6 +738,8 @@ async function relayExistingSound(sock, jid, webpF, audioMsg, pack, author, soun
   await relaySound(sock, jid, { stickerMessage: sticker })
 }
 
+// Atribusi: urutan refreshSessions -> cacheSent -> relayMessage mengacu pada pembungkus relayMessage di WAudioSticker
+// (t6mas, MIT): https://github.com/t6mas/WAudioSticker (node_engine/main.js). Lihat THIRD_PARTY_NOTICES.md.
 async function relaySound(sock, jid, content) {
   const messageId = '3EB0' + crypto.randomBytes(8).toString('hex').toUpperCase()
   await core.refreshSessions(sock, jid)

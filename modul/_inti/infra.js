@@ -30,6 +30,9 @@ const shuffle = (arr) => {
 
 // ===== Cache & retry =====
 
+// Atribusi: pola cache pesan terkirim (Map, batas 400 entri, buang yang paling lama) dan pemakaiannya sebagai getMessage untuk
+// retry mengacu pada cacheSentMsg dan getMessage di WAudioSticker (t6mas, MIT): https://github.com/t6mas/WAudioSticker
+// (node_engine/main.js). Lihat THIRD_PARTY_NOTICES.md.
 const sentCache = new Map()
 function cacheSent(id, message) {
   if (!id || !message) return

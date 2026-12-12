@@ -10,7 +10,11 @@ VirgoBot memuat bagian yang diadaptasi dari, atau mengacu ke, proyek open source
   - `computeAudioStreamingSidecar` di `modul/_inti/stiker.js`: urutan langkah, nama variabel, dan loop chunk 64 KiB.
   - `refreshSessions` di `modul/_inti/infra.js`: logika cache per-JID, batas waktu, batas 32 peserta, dan jeda ulang.
   - Wrapper `sock.sendMessage` di `virgobot.js`: pola cek `hasMedia`, panggil `refreshSessions` sebelum kirim, lalu cache pesan terkirim.
+  - `cacheSent` di `modul/_inti/infra.js`: cache pesan terkirim dengan batas 400 entri (buang yang paling lama), dipakai sebagai `getMessage` untuk retry.
+  - Opsi `makeWASocket` di `virgobot.js`: nilai `keepAliveIntervalMs` 20000, `connectTimeoutMs` 45000, `defaultQueryTimeoutMs` 60000, `markOnlineOnConnect` false, dan `syncFullHistory` false mengacu ke konfigurasi WAudioSticker.
+  - `relaySound` di `modul/_inti/stiker.js`: urutan `refreshSessions`, cache pesan, lalu `relayMessage`.
 - Perbedaan di VirgoBot: HKDF bawaan Node, validasi `fileEncSha256`, `assertSessions(jids, false)`, dan TTL 5 menit.
+- Tambahan VirgoBot (tidak ada di WAudioSticker): `shouldSyncHistoryMessage` kustom, yang mengizinkan sinkronisasi awal dan hanya menolak riwayat penuh.
 
 ```
 MIT License

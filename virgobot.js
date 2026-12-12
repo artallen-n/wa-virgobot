@@ -1283,6 +1283,9 @@ async function start() {
     if (loginMode === 'qr') { delete state.creds.me; delete state.creds.pairingCode }
   }
 
+  // Atribusi: nilai opsi socket (keepAliveIntervalMs 20000, connectTimeoutMs 45000, defaultQueryTimeoutMs 60000,
+  // markOnlineOnConnect false, syncFullHistory false) dan getMessage dari cache pesan terkirim mengacu pada konfigurasi
+  // di WAudioSticker (t6mas, MIT): https://github.com/t6mas/WAudioSticker (node_engine/main.js). Lihat THIRD_PARTY_NOTICES.md.
   const sock = makeWASocket({
     version,
     auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logger) },
