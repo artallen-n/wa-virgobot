@@ -29,6 +29,7 @@ Dokumen ini adalah lanjutan dari [`AGENTS.md`](AGENTS.md) §9. Isinya mencatat *
 - [9.11 `balap/` dan `gacha/`](#911-balap-dan-gacha)
 - [9.12 Ekonomi & game lain](#912-ekonomi--game-lain-inves-fx-tebakangka)
 - [9.13 Catatan baru (belum dikelompokkan)](#913-catatan-baru-belum-dikelompokkan)
+- [9.14 Whitelist chat pribadi (`.whitelist`)](#914-whitelist-chat-pribadi-whitelist)
 
 ---
 
@@ -158,3 +159,17 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 <!-- Tulis catatan baru di bawah komentar ini. Hapus komentar ini bila sudah ada isinya. -->
 
 _(belum ada catatan baru)_
+
+## 9.14 Whitelist chat pribadi (`.whitelist`)
+
+- **Tujuan:** saat aktif, chat pribadi hanya diproses untuk owner dan nomor terdaftar. Nomor lain **didiamkan** (tanpa balasan) dan hanya dicatat `🔐 Whitelist: chat pribadi dari … diabaikan`, paling banyak 1×/60 dtk per pengirim (`canNotify`). **Grup tidak terpengaruh**: akses grup tetap diatur `.aktif`/`.nonaktif`.
+- **Perintah (owner):** `.whitelist on/off` (salah ketik `of` juga diterima), `.whitelist <nomor>`, `.unwhitelist <nomor>`, `.listwhitelist`. Target boleh beberapa nomor dipisah koma, tag orangnya, atau balas pesannya; `+62 812-…` hasil salin kontak dibaca sebagai satu nomor. Tanpa argumen, `.whitelist` menampilkan status + cara pakai, `.unwhitelist` hanya cara pakai.
+- **Urutan gerbang:** `privateBot` dicek paling awal di `handle()` (langkah 1, sebelum `ctx` dibangun), jadi saat `.privatebot` aktif whitelist **tidak berpengaruh** — semua non-owner sudah dihentikan di situ, termasuk di grup. Whitelist baru dicek setelah `ctx` siap dan sebelum AFK, hook game, balasan pilihan, dan semua perintah. Blacklist dicek lebih dulu lagi di `start()` (`isBlacklisted`), jadi blacklist selalu menang.
+- **Saling mengunci dengan blacklist:** `.blacklist` melewati nomor yang ada di whitelist (`… ada di whitelist, hapus dulu dengan .unwhitelist`) dan `.whitelist` melewati nomor yang di-blacklist (`… masih di-blacklist, buka dulu dengan .unblacklist`). Satu nomor tidak bisa ada di dua daftar sekaligus; hapus dari satu daftar dulu.
+- **Owner otomatis lolos:** `wlIsOwner` memeriksa `OWNER_IDS`, `ownerAliasSet`, dan `testAliasSet`. Owner asli/bot sendiri ditolak saat didaftarkan (`protectedReason`), tetapi owner sementara **boleh** didaftarkan karena haknya hilang saat bot mati.
+- **Pengecualian `.suit`:** suit grup meminta pemain memilih lewat chat pribadi. Saat whitelist menolak, `handle()` masih mencoba `modApi.suit.dmPick(ctx)` (`expose` di `suit/index.js`), yang hanya menerima pilihan `batu/gunting/kertas` (angka 1/2/3, nama pilihan, atau `.suit <pilihan>`) dan `.suit nyerah` untuk sesi grup yang masih fase `pick`. Selain itu `false` → tetap diam. **Fitur grup baru yang meminta balasan lewat chat pribadi wajib menambah pengecualian di titik ini**, kalau tidak balasannya ikut terblokir.
+- **Data & ID:** `config.json` menyimpan `whitelistOn` (boolean, bawaan `false`) dan `whitelist` = `[{ nomor, ids }]`; `ids` berisi nomor telepon **dan** LID orang itu, karena WhatsApp bisa mengirim salah satunya saja. Pasangan nomor↔LID dicari lewat `sock.signalRepository.lidMapping` (`getPNForLID`/`getLIDForPN`, batas 5 dtk, gagal = kosong) di `wlResolve`/`wlAllowed`. ID baru yang ketemu saat mencocokkan pesan ditambahkan ke entri lalu disimpan (`wlSave`).
+- **Cache & kegagalan:** daftar di-cache di memori seperti blacklist, jadi `config.json` yang rusak di tengah jalan tidak membuka kunci. Galat tak terduga di `wlAllowed` dianggap **tidak boleh** (fail-closed) dan dicatat `⚠️ .whitelist: …`. `wlFind` memakai parameter bawaan `[]`, jadi `whitelist.has(undefined)` mengembalikan `false` (bukan `TypeError`) — pemanggil `.blacklist` memang selalu mengirim array, ini hanya jaring pengaman. Karena lookup LID, chat pribadi pertama dari nomor tak dikenal bisa tertahan sampai **±10 dtk** (dua lookup berurutan × batas 5 dtk) sebelum didiamkan; pesan lain tidak ikut tertahan karena `handle()` tidak di-`await` di `messages.upsert`.
+- **`loadConf()` tidak mengisi kunci ini** (sama seperti `smixMode`): `whitelistOn`/`whitelist` baru muncul di `config.json` setelah perintah pertama dijalankan. Keduanya dibaca sekali saat `_inti/keamanan.js` dimuat.
+
+**Tes lapangan (WhatsApp):** (1) `.whitelist on`, lalu chat pribadi dari nomor lain → diam, log muncul sekali. (2) `.whitelist <nomor>` → nomor itu dibalas; restart bot, tetap terdaftar. (3) Grup yang sudah `.aktif` tetap dibalas walau pengirim tidak di-whitelist. (4) `.blacklist` nomor yang di-whitelist → dilewati; sebaliknya juga. (5) `.privatebot on` → whitelist tidak berpengaruh. (6) Tantang `.suit` di grup, lalu pilih dari chat pribadi sebagai non-terdaftar → pilihan diterima; kirim teks lain → diam. (7) `.listwhitelist` dan `.whitelist` tanpa argumen menampilkan status.

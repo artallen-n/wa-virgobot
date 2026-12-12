@@ -377,6 +377,7 @@ const intiCore = {
   get judolGet() { return judolGet },
   get judolSave() { return judolSave },
   get loadConf() { return loadConf },
+  get saveConf() { return saveConf },
   get log() { return log },
   get makeJsonStore() { return makeJsonStore },
   get normNum() { return normNum },
@@ -477,7 +478,7 @@ const intiCore = {
 const { fmtUptime, cpuUsage, fmtGB, ramLimitInfo, BAILEYS_VERSION, botCpuUsage, cpuLimitInfo } = require('./modul/_inti/sistem')(intiCore)
 const infraInti = require('./modul/_inti/infra')(intiCore)
 const { withTimeout, canNotify, shuffle, sentCache, cacheSent, msgRetryCounterCache, refreshSessions, cleanTmp, clearTmp, cleanOldTmp, tmpBytes, ensureDiskRoom, testOwnerSet, ownerAliasSet, testAliasSet, learnAliases, protectedReason, isTestOwnerJids, addTestOwners, collectTestOwnerIds, queue, activeUsers, runQueue, cacheKey, cacheLookup, cacheStore, cacheSweep, cacheInfo, normUrlKey, fileSha256, bufSha, cachedProduce } = infraInti
-const { antilinkGuard, antiTeleponOnCall, setBlacklist, isBlacklisted, normNum, collectTargets, incomingStickers, rememberIncomingSticker, hasLink } = require('./modul/_inti/keamanan')(intiCore)
+const { antilinkGuard, antiTeleponOnCall, setBlacklist, isBlacklisted, normNum, collectTargets, incomingStickers, rememberIncomingSticker, hasLink, whitelist } = require('./modul/_inti/keamanan')(intiCore)
 const { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, buildSoundSticker, readSoundSha, relayExistingSound, relaySound, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter } = require('./modul/_inti/stiker')(intiCore)
 const { isAllowedUrl, findUrl, listUrlMsg, ytdlpWhy, downloadVideo, downloadAudio, extractAudio, MAX_PHOTO_MB, tryGalleryFallback, PLAY_WAIT_MS, PLAY_MAX_MIN, playPending, trunc, fmtDur, isYoutubeUrl, clearPlay, fetchSongCover, searchSongsYtm, downloadMusic, ytErrorText, mimeExt, unwrapDoc, resolveMedia, PLATFORMS, DL_WAIT_MS, dlPending, dlAsking, isPlatformUrl, hasDlPending, platformErrorText, fmtWait, oneLine, NND_SEARCH_WAIT_MS, nndSearchPending, clearNndSearch, searchNiconico, SAUCE_WAIT_MS, saucePending, sauceAsking, hasSaucePending, sauceCooldownLeft, sauceCooldownMark, scrubSecret, sauceBuildUpload, traceMoeSearch, traceMoeCaption, sauceNaoSearch, sauceNaoCaption, isSpotifyUrl, spotifyResolve, spotifyPick, delRecords, recordResult } = require('./modul/_inti/unduh')(intiCore)
 const { fetchImageBuffer, downloadPinimg, pinRemember, pinterestSearch, pixivSearch, fetchPixivImage, isPixivHost, extractPixivId, fetchPixivLinkMetadata, PINTEREST_HOSTS, isPinterestHost, pinterestPinId, resolvePinterestShortLink, fetchPinterestPinPage, downloadPinterestPinImage, normalizePinterestPinUrl, downloadPinterestVideoDirect } = require('./modul/_inti/gambar')(intiCore)
@@ -816,6 +817,7 @@ modApi.core = {
   get unwrapDoc() { return unwrapDoc },
   get webpMaxBytes() { return webpMaxBytes },
   get webpToPng() { return webpToPng },
+  get whitelist() { return whitelist },
   get ytErrorText() { return ytErrorText },
   get ytdlpWhy() { return ytdlpWhy },
 }
@@ -976,6 +978,18 @@ async function handle(sock, msg, isOwner) {
 
   // Konteks lengkap untuk modul fitur (modul/<folder>/) dan penangkap balasan unduhan.
   const ctx = { sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd, send, reply, react, submit, cutNotice }
+
+  // .whitelist: saat aktif, chat pribadi hanya untuk owner dan nomor terdaftar (grup tidak terpengaruh).
+  // Harus di atas AFK, hook game, balasan pilihan, dan semua perintah. Ditolak = diam, tanpa balasan.
+  if (!isGroup && !isOwner) {
+    const boleh = await whitelist.allowed(sock, msg).catch((e) => { log(`⚠️ .whitelist: ${e.message}`); return false })
+    if (!boleh) {
+      // Pengecualian: pilihan .suit dari grup memang dikirim lewat chat pribadi
+      if (modApi.suit && await modApi.suit.dmPick(ctx)) return
+      if (canNotify(`wl:${from}`, 60000)) log(`🔐 Whitelist: chat pribadi dari ${from} diabaikan`)
+      return
+    }
+  }
 
   if (cmd.startsWith('.')) log(`📩 ${cmd} dari ${from}${isGroup ? ' (grup)' : ' (pribadi)'}${isOwner ? ' [owner]' : ''}`)
 

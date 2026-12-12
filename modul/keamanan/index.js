@@ -1,4 +1,4 @@
-// modul/keamanan/index.js — Keamanan & akses: anti telepon, anti link, mode privat, blacklist, testowner
+// modul/keamanan/index.js — Keamanan & akses: anti telepon, anti link, mode privat, blacklist, whitelist, testowner
 // Dipindahkan dari virgobot.js tanpa perubahan perilaku. Modul ini dimuat otomatis oleh loader (folder modul/).
 // "direct": perintah dijalankan langsung dengan konteks lengkap (sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd,
 // send, reply, react, submit, cutNotice) dan galatnya ditangani sama seperti perintah inti. Fungsi/variabel inti diambil lewat api.core.
@@ -88,7 +88,7 @@ module.exports = (api) => {
   // .blacklist .unblacklist
   async function cmd_blacklist(mctx) {
     const { arg, cmd, isOwner, m, reply, sock } = mctx
-    const { collectTargets, loadConf, log, protectedReason, saveConf, setBlacklist } = core
+    const { collectTargets, loadConf, log, protectedReason, saveConf, setBlacklist, whitelist } = core
     if (!isOwner) return reply('❌ Khusus owner.')
     const bctx = m.extendedTextMessage?.contextInfo
     const targets = collectTargets(arg, bctx)
@@ -101,6 +101,12 @@ module.exports = (api) => {
         `• Atau tag orangnya / balas pesannya dengan ${cmd}`
       )
     }
+    // ID lain (nomor <-> LID) dicari dulu. Harus selesai sebelum loadConf, supaya perubahan config lain tidak tertimpa.
+    const idsOf = new Map()
+    if (cmd === '.blacklist') {
+      const lids = [...(bctx?.mentionedJid || []), bctx?.participant].filter((j) => String(j || '').endsWith('@lid')).map((j) => j.split('@')[0].split(':')[0])
+      for (const n of targets) idsOf.set(n, (await whitelist.resolve(sock, n, lids.includes(n))).ids)
+    }
     const c = loadConf()
     const bl = new Set(c.blacklist.map((x) => String(x).replace(/\D/g, '')).filter(Boolean))
     const done = []; const skipped = []; let protectedHit = false
@@ -109,6 +115,7 @@ module.exports = (api) => {
         const why = protectedReason(sock, n)
         if (why) { skipped.push(`${n} (${why} tidak bisa di-blacklist)`); protectedHit = true; continue }
         if (bl.has(n)) { skipped.push(`${n} (sudah diblokir)`); continue }
+        if (whitelist.has(idsOf.get(n))) { skipped.push(`${n} (ada di whitelist, hapus dulu dengan .unwhitelist)`); continue }
         bl.add(n); done.push(n)
       } else {
         if (!bl.has(n)) { skipped.push(`${n} (tidak ada di daftar)`); continue }
@@ -140,7 +147,86 @@ module.exports = (api) => {
     return reply(`📃 *DAFTAR BLACKLIST* (${list.length})\n${THIN}\n` + list.map((n, i) => `${i + 1}. ${n}`).join('\n'))
   }
 
+  // Target .whitelist / .unwhitelist: angka yang diketik, atau tag, atau pesan yang di-reply
+  async function wlTargets(mctx) {
+    const { arg, m, sock } = mctx
+    const { collectTargets, normNum, whitelist } = core
+    const bctx = m.extendedTextMessage?.contextInfo
+    // "+62 812-3456-7890" (hasil salin kontak) dibaca sebagai satu nomor, bukan dipecah per spasi
+    const salinan = arg.split(/[,;]+/).map((x) => x.trim()).filter(Boolean)
+    const nums = salinan.length && salinan.every((x) => /^\+[\d\s().-]+$/.test(x))
+      ? [...new Set(salinan.map(normNum).filter(Boolean))]
+      : collectTargets(arg, bctx)
+    const lids = [...(bctx?.mentionedJid || []), bctx?.participant].filter((j) => String(j || '').endsWith('@lid')).map((j) => j.split('@')[0].split(':')[0])
+    const out = []
+    for (const n of nums) out.push(await whitelist.resolve(sock, n, lids.includes(n)))
+    return out
+  }
+
+  // .whitelist on/off | .whitelist <nomor> | .unwhitelist <nomor>
+  async function cmd_whitelist(mctx) {
+    const { arg, cmd, from, isOwner, reply, sock } = mctx
+    const { loadConf, log, protectedReason, whitelist } = core
+    if (!isOwner) return reply('❌ Khusus owner.')
+    const v = arg.toLowerCase() === 'of' ? 'off' : arg.toLowerCase()
+    const catatanPrivat = () => (loadConf().privateBot ? '\nℹ️ *.privatebot* sedang aktif, jadi saat ini hanya owner yang dibalas (termasuk di grup).' : '')
+
+    if (cmd === '.whitelist' && (v === 'on' || v === 'off')) {
+      const want = v === 'on'
+      if (whitelist.on === want) return reply(`ℹ️ Whitelist memang sudah ${want ? 'aktif' : 'nonaktif'}.`)
+      whitelist.setOn(want)
+      log(`🔐 .whitelist ${v} oleh ${from}`)
+      return reply((want
+        ? `✅ Whitelist aktif. Chat pribadi hanya dibalas untuk owner dan ${whitelist.list().length} nomor terdaftar. Grup yang sudah *.aktif* tidak terpengaruh.`
+        : '✅ Whitelist dimatikan. Semua nomor bisa chat pribadi lagi (kecuali yang di-blacklist).') + catatanPrivat())
+    }
+
+    const targets = await wlTargets(mctx)
+    if (!targets.length) {
+      return reply(
+        (cmd === '.whitelist' ? `Status .whitelist: *${whitelist.on ? 'aktif' : 'nonaktif'}* (${whitelist.list().length} nomor)${catatanPrivat()}\n\n*.whitelist on/off*\n` : '') +
+        `*${cmd} <nomor>* (contoh: ${cmd} 6281234567890)\n` +
+        'Boleh banyak nomor (pisahkan dengan koma), tag orangnya, atau balas pesannya.'
+      )
+    }
+    const blocked = new Set(loadConf().blacklist.map((x) => String(x).replace(/\D/g, '')))
+    const done = []; const skipped = []
+    for (const t of targets) {
+      if (cmd === '.unwhitelist') {
+        if (whitelist.remove(t.ids)) done.push(t.nomor)
+        else skipped.push(`${t.nomor} (tidak ada di daftar)`)
+        continue
+      }
+      // owner sementara tetap boleh didaftarkan, karena haknya hilang saat bot mati
+      const why = t.ids.map((n) => protectedReason(sock, n)).find((w) => w && w !== 'owner sementara')
+      if (why) skipped.push(`${t.nomor} (${why}, tidak perlu di-whitelist)`)
+      else if (t.ids.some((n) => blocked.has(n))) skipped.push(`${t.nomor} (masih di-blacklist, buka dulu dengan .unblacklist)`)
+      else if (whitelist.add(t)) done.push(t.nomor)
+      else skipped.push(`${t.nomor} (sudah terdaftar)`)
+    }
+    log(`🔐 ${cmd} oleh ${from}: berhasil [${done.join(', ')}] dilewati [${skipped.join(', ')}]`)
+    let out = ''
+    if (done.length) out += `${cmd === '.whitelist' ? '✅ Ditambahkan ke whitelist' : '🗑️ Dihapus dari whitelist'}:\n${done.map((n) => `• ${n}`).join('\n')}`
+    if (skipped.length) out += `${out ? '\n\n' : ''}⚠️ Dilewati:\n${skipped.map((n) => `• ${n}`).join('\n')}`
+    if (cmd === '.whitelist' && done.length && !whitelist.on) out += '\n\nℹ️ Whitelist belum aktif. Nyalakan dengan *.whitelist on*.'
+    return reply(out)
+  }
+
+  // .listwhitelist
+  async function cmd_listwhitelist(mctx) {
+    const { isOwner, reply } = mctx
+    const { THIN, whitelist } = core
+    if (!isOwner) return reply('❌ Khusus owner.')
+    const list = whitelist.list()
+    const status = `Status: *${whitelist.on ? 'aktif' : 'nonaktif'}*`
+    if (!list.length) return reply(`📃 Daftar whitelist kosong.\n${status}`)
+    return reply(`📃 *DAFTAR WHITELIST* (${list.length})\n${THIN}\n${list.map((e, i) => `${i + 1}. ${e.nomor}`).join('\n')}\n${THIN}\n${status}`)
+  }
+
   const HANDLERS = {
+    '.whitelist': cmd_whitelist,
+    '.unwhitelist': cmd_whitelist,
+    '.listwhitelist': cmd_listwhitelist,
     '.antitlp': cmd_antitlp,
     '.antilink': cmd_antilink,
     '.privatebot': cmd_privatebot,
@@ -158,6 +244,10 @@ module.exports = (api) => {
       pengaturan: `▸ *.blacklist <nomor>* — blokir pengguna (owner)
 ▸ *.unblacklist <nomor>* — buka blokir (owner)
 ▸ *.listblacklist* — daftar blokir (owner)
+▸ *.whitelist on/off* — chat pribadi hanya untuk nomor terdaftar (owner)
+▸ *.whitelist <nomor>* — izinkan pengguna (owner)
+▸ *.unwhitelist <nomor>* — cabut izin (owner)
+▸ *.listwhitelist* — daftar whitelist (owner)
 ▸ *.antitlp on/off* — tolak telepon & video call (owner)
 ▸ *.privatebot on/off* — hanya balas owner (owner asli)
 ▸ *.testowner <nomor>* — owner sementara sampai bot mati (owner asli)`,

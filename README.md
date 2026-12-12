@@ -23,6 +23,7 @@ VirgoBot adalah bot WhatsApp berbasis [Baileys](https://github.com/WhiskeySocket
 - [Instalasi cepat](#instalasi-cepat)
 - [Memakai bot di WhatsApp](#memakai-bot-di-whatsapp)
 - [Konfigurasi](#konfigurasi)
+- [Whitelist chat pribadi (opsional)](#whitelist-chat-pribadi-opsional)
 - [Gambar lokal & API cadangan](#gambar-lokal--api-cadangan)
 - [Alat bantu](#alat-bantu)
 - [Struktur proyek](#struktur-proyek)
@@ -51,7 +52,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaktokoh` `.tebakunsur` `.tebakangka` `.math` `.family100` `.deretangka` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sambutan anggota baru |
-| ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.blacklist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.announcement` | Aktifkan bot per grup, blokir pengguna, tolak telepon, mode privat, siaran ke semua grup |
+| ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.announcement` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke semua grup |
 | 📖 **Lainnya** | `.ping` `.info` `.del` `.kontakowner` | Kesehatan bot & batas aktif, hapus pesan hasil bot, kontak owner |
 
 **Sorotan teknis**
@@ -196,7 +197,26 @@ cpu_maks_persen = 33       # batas CPU (Windows, lewat batas-ram.ps1)
 
 ### 3. `config.json` (lewat perintah WhatsApp)
 
-Dibuat otomatis saat pengaturan pertama diubah lewat perintah. Pengaturan seperti grup aktif, blacklist, nama pack stiker, batas durasi stiker bersuara, dan fps diubah **lewat perintah** (`.setpack`, `.setlimitsa`, `.setfps`, `.antilink`, ...), jadi tidak perlu diedit manual.
+Dibuat otomatis saat pengaturan pertama diubah lewat perintah. Pengaturan seperti grup aktif, blacklist, whitelist, nama pack stiker, batas durasi stiker bersuara, dan fps diubah **lewat perintah** (`.setpack`, `.setlimitsa`, `.setfps`, `.antilink`, ...), jadi tidak perlu diedit manual.
+
+---
+
+## Whitelist chat pribadi (opsional)
+
+Kalau nomor bot dipakai bersama orang lain, owner bisa membatasi **chat pribadi** hanya untuk nomor tertentu. Fitur ini **nonaktif** secara bawaan dan diatur lewat perintah WhatsApp (datanya masuk `config.json`).
+
+| Perintah | Fungsi |
+|---|---|
+| `.whitelist on` / `.whitelist off` | nyalakan / matikan pembatasan |
+| `.whitelist <nomor>` | izinkan satu nomor (boleh beberapa dipisah koma, tag orangnya, atau balas pesannya) |
+| `.unwhitelist <nomor>` | cabut izin |
+| `.listwhitelist` | lihat daftar + status aktif/nonaktif |
+
+- **Hanya chat pribadi.** Nomor yang tidak terdaftar **didiamkan** (tanpa balasan), dan grup yang sudah `.aktif` tetap dilayani seperti biasa.
+- **Blacklist dan whitelist saling mengunci:** hapus dulu dari satu daftar sebelum memasukkan nomor ke daftar lain (`.unwhitelist` sebelum `.blacklist`, `.unblacklist` sebelum `.whitelist`).
+- **Mode privat lebih dulu:** kalau `.privatebot` aktif, hanya owner yang dibalas (termasuk di grup), jadi whitelist tidak berpengaruh sampai mode privat dimatikan.
+- **Pengecualian:** pilihan atau `nyerah` pada `.suit` yang dimulai di grup tetap bisa dikirim lewat chat pribadi, karena permainan itu memang meminta jawaban di chat pribadi.
+- Nomor owner dan owner sementara (`.testowner`) selalu lolos. Data disimpan di `config.json` (`whitelistOn`, `whitelist` berisi nomor + ID LID WhatsApp-nya).
 
 ---
 
@@ -296,6 +316,7 @@ Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.m
 | Masalah | Penyebab & solusi |
 |---|---|
 | Bot tidak membalas di grup | Owner belum mengetik `.aktif` di grup itu. Cek juga apakah mode privat (`.privatebot`) sedang menyala |
+| Bot tidak membalas chat pribadi | Cek `.listwhitelist`: bila statusnya **aktif**, hanya owner dan nomor terdaftar yang dibalas (nomor lain sengaja didiamkan). Matikan dengan `.whitelist off`, atau pastikan `.privatebot` tidak menyala |
 | Unduhan gagal, galat `Command failed` | `yt-dlp`, `gallery-dl`, atau `ffmpeg` belum ada di `PATH` atau sudah kedaluwarsa. Coba `yt-dlp -U` |
 | IG/FB/X/Niconico minta login | Isi `cookies.txt` dan env `GDL_COOKIES`, lalu cek dengan `node cek-cookies.js` |
 | `Bot sudah berjalan (PID …)` | Ada instance lain. Kalau yakin tidak ada, hapus file `bot.lock` |

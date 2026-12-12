@@ -1,4 +1,4 @@
-// modul/_inti/keamanan.js — blacklist dan penjaga antilink/antitelepon.
+// modul/_inti/keamanan.js — blacklist, whitelist chat pribadi, dan penjaga antilink/antitelepon.
 // Di-require langsung oleh virgobot.js (bukan modul perintah). core.X = fungsi/variabel milik file lain, dibaca saat dipakai.
 
 module.exports = (core) => {
@@ -14,6 +14,102 @@ setBlacklist(loadConf().blacklist)
 
 const isBlacklisted = (jids) =>
   jids.some((j) => j && !j.endsWith('@g.us') && blSet.has(num(j)))
+
+// ===== Whitelist chat pribadi (.whitelist) =====
+// Disimpan di config.json: "whitelistOn" (true/false) dan "whitelist" ([{ nomor, ids }]).
+// ids = semua ID orang itu (nomor telepon dan LID), karena WhatsApp bisa mengirim salah satunya saja.
+// Di-cache di memori (seperti blacklist), jadi config.json yang rusak di tengah jalan tidak membuka kunci.
+// Hanya berlaku di chat pribadi; grup tetap diatur .aktif. Blacklist dicek lebih dulu (di virgobot.js), jadi tetap menang.
+const wlDigits = (x) => String(x || '').replace(/\D/g, '')
+let wlOn = false
+let wlList = []
+{
+  const c = core.loadConf()
+  wlOn = c.whitelistOn === true
+  wlList = (Array.isArray(c.whitelist) ? c.whitelist : [])
+    .map((e) => ({ nomor: wlDigits(e?.nomor), ids: [...new Set([e?.nomor, ...(Array.isArray(e?.ids) ? e.ids : [])].map(wlDigits).filter(Boolean))] }))
+    .filter((e) => e.nomor)
+}
+function wlSave() {
+  const c = core.loadConf()
+  c.whitelistOn = wlOn
+  c.whitelist = wlList
+  core.saveConf(c)
+}
+const wlFind = (ids = []) => wlList.find((e) => e.ids.some((n) => ids.includes(n)))
+const wlIsOwner = (ids) => ids.some((n) => core.OWNER_IDS.includes(n) || core.ownerAliasSet.has(n) || core.testAliasSet.has(n))
+
+// Cari pasangan nomor <-> LID lewat Baileys. Gagal/tidak ketemu = '' (tidak pernah melempar galat).
+async function wlLookup(sock, fn, jid) {
+  try {
+    const lm = sock?.signalRepository?.lidMapping
+    if (!lm || typeof lm[fn] !== 'function') return ''
+    const found = await core.withTimeout(lm[fn](jid), 5000, 'Cari LID')
+    return found ? num(found) : ''
+  } catch { return '' }
+}
+
+// Lengkapi ID seseorang dari satu angka (nomor telepon atau LID). Dipakai .whitelist / .unwhitelist.
+async function wlResolve(sock, n, isLid) {
+  const pn = await wlLookup(sock, 'getPNForLID', `${n}@lid`)
+  if (pn) return { nomor: pn, ids: [...new Set([pn, n])] }
+  const lid = isLid ? '' : await wlLookup(sock, 'getLIDForPN', `${n}@s.whatsapp.net`)
+  return { nomor: n, ids: [...new Set([n, lid].filter(Boolean))] }
+}
+
+// true = chat pribadi ini boleh diproses. Kalau ada galat tak terduga, pemanggil menganggapnya TIDAK boleh.
+async function wlAllowed(sock, msg) {
+  if (!wlOn) return true
+  const k = msg.key
+  const jids = [k.participant, k.participantAlt, k.remoteJid, k.remoteJidAlt]
+    .filter((j) => j && /@(s\.whatsapp\.net|lid|hosted|hosted\.lid)$/.test(j))
+  const ids = [...new Set(jids.map(num).filter(Boolean))]
+  if (wlIsOwner(ids)) return true
+  let entry = wlFind(ids)
+  if (!entry) {
+    for (const j of jids) {
+      let other = ''
+      if (j.endsWith('@lid')) other = await wlLookup(sock, 'getPNForLID', j)
+      // nomor -> LID hanya perlu kalau ada entri yang belum diketahui nomornya (ditambahkan sebagai LID saja)
+      else if (wlList.some((e) => e.ids.length === 1)) other = await wlLookup(sock, 'getLIDForPN', j)
+      if (other && !ids.includes(other)) ids.push(other)
+    }
+    if (wlIsOwner(ids)) return true
+    entry = wlFind(ids)
+  }
+  if (!entry) return false
+  const baru = ids.filter((n) => !entry.ids.includes(n))
+  if (baru.length) {
+    entry.ids.push(...baru)
+    try { wlSave() } catch (e) { core.log(`⚠️ .whitelist: ID baru belum tersimpan: ${e.message}`) }
+  }
+  return true
+}
+
+const whitelist = {
+  get on() { return wlOn },
+  list: () => wlList.map((e) => ({ nomor: e.nomor, ids: [...e.ids] })),
+  has: (ids) => !!wlFind(ids), // dipakai .blacklist: yang terdaftar harus di-unwhitelist dulu
+  setOn(v) { wlOn = !!v; wlSave() },
+  // false = sudah ada di daftar (ID-nya tetap digabung)
+  add({ nomor, ids }) {
+    const lama = wlFind(ids)
+    if (lama) lama.ids = [...new Set([...lama.ids, ...ids])]
+    else wlList.push({ nomor, ids: [...ids] })
+    wlSave()
+    return !lama
+  },
+  // false = tidak ada di daftar
+  remove(ids) {
+    const n = wlList.length
+    wlList = wlList.filter((e) => !e.ids.some((x) => ids.includes(x)))
+    if (wlList.length === n) return false
+    wlSave()
+    return true
+  },
+  resolve: wlResolve,
+  allowed: wlAllowed,
+}
 
 // Rapikan input nomor: buang simbol, 08xxx jadi 628xxx, panjang 8-20 digit.
 function normNum(x) {
@@ -126,5 +222,5 @@ async function antiTeleponOnCall(sock, calls) {
   }
 }
 
-return { antilinkGuard, antiTeleponOnCall, setBlacklist, isBlacklisted, normNum, collectTargets, incomingStickers, rememberIncomingSticker, hasLink }
+return { antilinkGuard, antiTeleponOnCall, setBlacklist, isBlacklisted, normNum, collectTargets, incomingStickers, rememberIncomingSticker, hasLink, whitelist }
 }

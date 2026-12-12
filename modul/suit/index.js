@@ -385,6 +385,23 @@ module.exports = (api) => {
     return true
   }
 
+  // Dipakai virgobot.js saat .whitelist aktif: pemain dari grup yang tidak di-whitelist hanya boleh
+  // mengirim pilihan / menyerah untuk suit grup yang sedang berjalan. Selain itu false (tetap diabaikan).
+  async function dmPick(c) {
+    if (c.isGroup) return false
+    let pick = c.text.trim().toLowerCase()
+    if (c.cmd === '.suit') pick = c.arg.toLowerCase()
+    else if (Object.prototype.hasOwnProperty.call(PICKS, pick)) pick = PICKS[pick]
+    const nyerah = c.cmd === '.suit' && pick === 'nyerah'
+    if (!nyerah && !Object.values(PICKS).includes(pick)) return false
+    const me = await api.playerSelf(c)
+    const s = matchSession(me, c)
+    if (!s || s.phase !== 'pick' || !String(s.jid).endsWith('@g.us')) return false
+    if (nyerah) await onVerb(c, 'nyerah')
+    else await onPick(c, me, pick)
+    return true
+  }
+
   async function run(c) {
     const sub = c.arg.split(/\s+/)[0].toLowerCase()
     if (['terima', 'tolak', 'batal', 'nyerah', 'batu', 'gunting', 'kertas'].includes(sub)) return onVerb(c, sub)
@@ -401,6 +418,7 @@ module.exports = (api) => {
     cmds: ['.suit'],
     run,
     onText,
+    expose: { dmPick },
     flush: () => { for (const s of [...sessions.values()]) cancel(s) },
     _sim: { beats, sessions, byUser, settle, cancel, startPlay, PICKS },
   }

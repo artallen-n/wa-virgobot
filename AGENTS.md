@@ -88,7 +88,7 @@ wa-virgobot/
 ├─ menu.png  sambutmember.png  meme.ttf     aset opsional (versi .jpg/.jpeg pribadi diabaikan git)
 │
 │  — dibuat otomatis saat pertama dibutuhkan/diubah, bukan semuanya saat start (semuanya di .gitignore) —
-├─ config.json            runtime: grup aktif, blacklist, antiLink, antiTelepon, privateBot, pack/author, mode slot, dst.
+├─ config.json            runtime: grup aktif, blacklist, whitelist chat pribadi (whitelistOn), antiLink, antiTelepon, privateBot, pack/author, mode slot, dst.
 ├─ user.json              akun pemain (nama, wallet, xp, level, bio, ...)
 ├─ dataplayerjudol.json   data judol/takdir/pinjol per pemain (kunci sama dengan user.json)
 ├─ taruhan.json           taruhan yang sedang berjalan (pemulihan setelah crash)
@@ -119,7 +119,7 @@ Hulu: `sock.ev 'messages.upsert'` di `start()` → `handle(sock, msg, isOwner)`.
 Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (mis. `.ytmp4` → `.yt`), jadi semua langkah di bawah melihat nama perintah asli.
 
 1. Mode privat (`conf.privateBot`): non-owner diabaikan.
-2. Bangun konteks `ctx`: `sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd, send, reply, react, submit (antrean), cutNotice`.
+2. Bangun konteks `ctx`: `sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd, send, reply, react, submit (antrean), cutNotice`. Sesudahnya **`.whitelist`** (`whitelist.allowed`, hanya chat pribadi non-owner): saat aktif, nomor yang tidak terdaftar **didiamkan** (tanpa balasan, log 1×/60 dtk) dan grup tidak terpengaruh (grup tetap diatur `.aktif`). Karena langkah 1 sudah memuat `privateBot`, whitelist tidak berpengaruh saat mode privat aktif. Pengecualian: pilihan/nyerah `.suit` grup lewat chat pribadi (`modApi.suit.dmPick`); fitur grup lain yang meminta balasan lewat chat pribadi harus ditambahkan sebagai pengecualian di sini. Rincian di §9.14.
 3. **AFK:** `rememberPushName` + `afkOnMessage` (dilewati untuk perintah `.afk`; tidak menghalangi perintah).
 4. **Grup:** `.aktif`/`.nonaktif` diproses sebelum cek grup aktif. Grup belum aktif → berhenti. Lalu **`antilinkGuard`** (hapus link dari member biasa; bila terhapus → berhenti). Chat pribadi: `.aktif`/`.nonaktif` dibalas "hanya di grup".
 5. **`modHooks`**: `onAny` semua modul (mis. XP level), lalu `onText` (jawaban game: tebakkata, math, family100, suit, tebakangka, dst.). `onText` **dilewati** bila pesan sedang menunggu balasan pilihan (`gamePending`, `dlPending`, `saucePending`, `playPending`, `nndSearchPending`) atau bila pesan diawali `.`.
@@ -183,7 +183,7 @@ Kolom "Jenis & catatan" yang berisi `§9.x` menunjuk ke bagian di [`CATATAN-FITU
 | `crop/` | .crop | alatgambar | direct; potong tengah via ffmpeg; §9.6 |
 | `alat/` | .qr .qrscan | alatgambar | direct; pustaka `_inti/qr.js` |
 | `grup/` | .listadmin .infogc .getppgc .getpp .hidetag .kick .setppgc .setnamagc .setdeskripsigc .sambutmember .setgambarsm .tambahkegrup | grup, pengaturan | direct; helper `_inti/grup.js` |
-| `keamanan/` | .antitlp .antilink .privatebot .testowner .blacklist .unblacklist .listblacklist | grup, pengaturan | direct; penjaga `_inti/keamanan.js` |
+| `keamanan/` | .antitlp .antilink .privatebot .testowner .blacklist .unblacklist .listblacklist .whitelist .unwhitelist .listwhitelist | grup, pengaturan | direct; penjaga `_inti/keamanan.js`; `.whitelist` = batasi chat pribadi (owner, §9.14) |
 | `afk/` | .afk | grup | direct; pengecekan pesan masuk di `_inti/afk.js` |
 | `sistem/` | .ping .info .dlplatformcepat | lainnya, pengaturan | direct; angka dari `_inti/sistem.js`. `.ping` (1×/10 dtk per pengguna) & `.info` untuk semua orang; `.dlplatformcepat` owner |
 | `hiburan/` | .fc .rawr .kontakowner .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | hiburan, lainnya, rahasia | direct; `.ragnamok` jangan diubah (§1); §9.7 |
@@ -200,7 +200,7 @@ Kolom "Jenis & catatan" yang berisi `§9.x` menunjuk ke bagian di [`CATATAN-FITU
 | `balap/` | .balap .balapkuda .balapuma | game | non-direct; hanya grup; `api.wager`; §9.11 |
 | `gacha/` | .gacha .koleksi .pajang .copot | game | non-direct; `fumo.json`; §9.11 |
 | `blackjack/` | .bj .blackjack | game | non-direct; `api.wager` |
-| `suit/` | .suit | game | non-direct; `api.wager` |
+| `suit/` | .suit | game | non-direct; `api.wager`; `expose.dmPick` = pengecualian whitelist untuk pilihan lewat chat pribadi (§9.14) |
 | `tictactoe/` | .ttt .tictactoe | game | non-direct; `api.wager` |
 | `tebakangka/` | .tebakangka | game | non-direct; `api.quiz` + `api.level`; §9.12 |
 | `tebakkata/` `tebakbendera/` `tebaktokoh/` `tebakunsur/` | .tebakkata .tebakbendera .tebaktokoh .tebakunsur | game | non-direct; `api.quiz` + `api.level` |
@@ -245,7 +245,7 @@ Kenapa penting:
 |---|---|---|
 | `sistem.js` | pemantauan sumber daya | `cpuUsage`, `botCpuUsage`, `ramLimitInfo`, `cpuLimitInfo`, `fmtUptime`, `fmtGB`, `BAILEYS_VERSION` |
 | `infra.js` | cache, tmp, antrean, test-owner | `withTimeout`, `canNotify`, `cleanTmp/clearTmp`, `ensureDiskRoom`, `queue`, `activeUsers`, `runQueue`, `running`*, `cachedProduce`, `cacheLookup/Store/Sweep`, `cacheSent`, `refreshSessions`, `learnAliases`, `isTestOwnerJids`, `protectedReason` |
-| `keamanan.js` | blacklist, link, penjaga | `isBlacklisted`, `setBlacklist`, `normNum`, `collectTargets`, `hasLink`, `antilinkGuard`, `antiTeleponOnCall`, `incomingStickers`, `rememberIncomingSticker` |
+| `keamanan.js` | blacklist, whitelist chat pribadi, link, penjaga | `isBlacklisted`, `setBlacklist`, `whitelist` (`on`/`list`/`has`/`setOn`/`add`/`remove`/`resolve`/`allowed`; §9.14), `normNum`, `collectTargets`, `hasLink`, `antilinkGuard`, `antiTeleponOnCall`, `incomingStickers`, `rememberIncomingSticker` |
 | `stiker.js` | mesin stiker & konversi | `addExif`, `toStickerImage`, `makeVF/VFSbs/VFCrop`, `makeAnimatedWebp`, `makeSbsaWebp`, `makeSadWebp`, `buildSoundSticker`, `relaySound`, `probeVideoInfo/Duration/Fps`, `makeOgg`, `webpToPng`, `animatedWebpToGif`, `renderMemeStillWebp`, `burnMemeVideo`, `pudinFilter`, `findStickerSource`, `loadSticker`, `parsePackArg`, `LINE`, `THIN` |
 | `unduh.js` | mesin unduhan | `downloadVideo/Audio/Music`, `extractAudio`, `ensureWhatsAppVideo`, `tryGalleryFallback`, `ytdlpWhy`, `isAllowedUrl`, `findUrl`, `PLATFORMS`, `isPlatformUrl`, `dlPending/dlAsking`, `playPending`, `searchSongsYtm`, `searchNiconico`, `nndSearchPending`, `sauceNaoSearch`, `traceMoeSearch`, `saucePending`, `spotifyResolve`, `resolveMedia`, `unwrapDoc`, `delRecords/recordResult` |
 | `gambar.js` | gambar & tautan | `fetchImageBuffer`, `downloadPinimg`, `pinterestSearch`, `pixivSearch`, `fetchPixivImage`, `fetchPinterestPinPage`, `resolvePinterestShortLink`, `normalizePinterestPinUrl`, `downloadPinterestVideoDirect`, `isPixivHost/isPinterestHost` |
@@ -281,6 +281,7 @@ gambar.js ◄─ unduh (fetchImageBuffer di .play), grup (sambutan)
 infra.js  ◄─ hampir semua (antrean `submit`, cache hasil, tmp)
 grup.js   ◄─ keamanan (isAdminP, getMeta), afk, kick/hidetag, sambutan
 apicadangan.js + cariprogram.js ◄─ hd, rembg, ai (langsung, bukan lewat core)
+keamanan.js (whitelist) ◄─ virgobot.js `handle()` (gerbang chat pribadi)  ·  suit (expose `dmPick`) ◄─ virgobot.js `handle()`
 ```
 
 Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
@@ -334,7 +335,7 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 
 **Env** (diisi `start.bat` / `start.sh`): `BOT_NUMBER` dan `OWNER` **wajib** (bot langsung keluar bila kosong). `OWNER` dan `OWNER_LID` boleh berisi **banyak nomor**, dipisah koma, titik koma, atau baris baru (`parseNums`; mis. `OWNER=6281111111111,6282222222222`); nomor pertama jadi owner utama (`OWNER`), semuanya masuk `OWNER_IDS`. Opsional: `OWNER_LID`, `LOGIN_MODE` (`qr`/`kode`; tanpa ini bot bertanya saat login), `DEBUG=1`, `RESET_AUTH=1` (**destruktif**: saat bot dihentikan, logout lalu hapus `auth/` dan `auth_backup/`, jadi harus login ulang), `SIGNAL_REFRESH=0` (matikan penyegaran sesi Signal sebelum mengirim, `refreshSessions` di `infra.js`; bawaan aktif, TTL 5 menit), `PIXIV_COOKIE` (nilai sesi; `PHPSESSID=` ditambahkan otomatis bila belum ada), `SAUCENAO_API_KEY`, `GDL_COOKIES` (jalur `cookies.txt`; **tanpa env ini bot mengabaikan `cookies.txt`**), `SA_KEEP`, `SA_SIDECAR`, `BOT_DISK_LIMIT_GB` (cadangan), `BOT_CPU_LIMIT_PERCENT` & `BOT_RAM_LIMIT_GB` (diisi `batas-ram.ps1` dari `pengaturan.ini`), `BOT_LAUNCHER_PID` (internal peluncur).
 
-**`config.json`** (kunci runtime): `groups` (grup aktif), `blacklist`, `privateBot`, `pack`/`author`, `nsfwPixiv`, `limitSa`, `fps`, `smixMode` (`timpa`/`hapus`; tidak diisi `loadConf()`, perilaku bawaan `timpa`), `dlPlatformCepat` (boolean), `sambutMember` (setelan per grup), `antiLink` (daftar grup), `antiTelepon` (boolean), `slotMode` (`off` = adaptif, `on`, `gacor`, `rtp`; dibaca `slotModeOf`), `slotRtp` (0–321, bawaan 95), `slotNormal` (turunan, disinkronkan otomatis; `true` untuk semua mode selain `off`). `loadConf()` mengisi bawaan `groups`, `blacklist`, `privateBot`, `pack`/`author`, `nsfwPixiv`, `limitSa`, `fps`, `slotRtp`, `slotNormal`, lalu menormalkan `slotMode`; kunci lain baru ada setelah perintah terkait dijalankan. Dibaca lewat `loadConf()`, ditulis lewat `saveConf()`. File ini dibuat otomatis saat pengaturan diubah.
+**`config.json`** (kunci runtime): `groups` (grup aktif), `blacklist`, `whitelistOn` (boolean, bawaan `false`), `whitelist` (`[{ nomor, ids }]`; `ids` = nomor telepon + LID, §9.14), `privateBot`, `pack`/`author`, `nsfwPixiv`, `limitSa`, `fps`, `smixMode` (`timpa`/`hapus`; tidak diisi `loadConf()`, perilaku bawaan `timpa`), `dlPlatformCepat` (boolean), `sambutMember` (setelan per grup), `antiLink` (daftar grup), `antiTelepon` (boolean), `slotMode` (`off` = adaptif, `on`, `gacor`, `rtp`; dibaca `slotModeOf`), `slotRtp` (0–321, bawaan 95), `slotNormal` (turunan, disinkronkan otomatis; `true` untuk semua mode selain `off`). `loadConf()` mengisi bawaan `groups`, `blacklist`, `privateBot`, `pack`/`author`, `nsfwPixiv`, `limitSa`, `fps`, `slotRtp`, `slotNormal`, lalu menormalkan `slotMode`; kunci lain — termasuk `whitelistOn`/`whitelist` — baru ada setelah perintah terkait dijalankan. Dibaca lewat `loadConf()`, ditulis lewat `saveConf()`. File ini dibuat otomatis saat pengaturan diubah.
 
 ### 7.3 File data (semua di folder utama, semua di `.gitignore`)
 
@@ -369,7 +370,8 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | Sambutan member baru | `_inti/grup.js` (`welcomeMembers`); event di `start()`; `.sambutmember` di `grup/index.js`; `sambutmember.png` |
 | `.antilink` tidak menghapus | `_inti/keamanan.js` (`antilinkGuard`, `hasLink`); `handle()` langkah 4; bot harus admin grup. Deteksi ketat: semua domain ber-TLD (`j.co`, `bit.ly/abc`), skema apa pun, `www.`, penyamaran `[dot]`/`(.)`; nama file umum (`data.json`, `sticker.webp`) dikecualikan |
 | `.antitlp` tidak menolak telepon | `antiTeleponOnCall`; event `call` di `start()`; `config.json: antiTelepon` |
-| Blacklist / mode privat | `isBlacklisted` (dicek di `start()`); `privateBot` dicek di awal `handle()` |
+| Blacklist / whitelist / mode privat | `isBlacklisted` (dicek di `start()`, paling awal); `privateBot` dicek di awal `handle()` (whitelist tidak berpengaruh saat aktif); `.whitelist` lewat `whitelist.allowed` (`_inti/keamanan.js`) setelah `ctx` dibangun, hanya chat pribadi non-owner; §9.14 |
+| Chat pribadi tidak dibalas padahal bot hidup | cek `.listwhitelist`: kalau status **aktif**, hanya owner + nomor terdaftar yang dibalas (non-terdaftar sengaja didiamkan). Matikan dengan `.whitelist off`, atau cek `.privatebot` |
 | Bot lambat / "antrean ke-N" / "penyimpanan penuh" | `submit` di `handle()`; `_inti/infra.js` (`queue`, `runQueue`, `ensureDiskRoom`); batas `antrean_maks`, `proses_bersamaan_maks`, `tmp_maks_gb` |
 | Mengubah batas tapi bot tidak berubah / `⚠️ pengaturan.ini ...` | matikan lalu jalankan ulang; baca peringatan di terminal; cek baris `⚙️ pengaturan.ini dimuat`; RAM/CPU hanya lewat `batas-ram.ps1` |
 | `pengaturan.ini` hilang / baru clone | normal: disalin otomatis dari `pengaturan.contoh.ini`; kalau contoh juga hilang, memakai `DEFS` |
@@ -419,7 +421,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 
 ### 8.3 Pola log
 
-`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 38 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 6) · `📩 .cmd dari …` · `🔒 Mode privat` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush)` galat hook · `❌ … gagal` galat perintah.
+`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 38 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 6) · `📩 .cmd dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush)` galat hook · `❌ … gagal` galat perintah.
 
 ---
 
@@ -485,6 +487,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 | menambah/menghapus folder modul | §5 (tabel), angka "38" di §0, §8.3, §10 |
 | menambah getter/berkas di `_inti` | §6.3, §6.4 (dan §6.1 bila urutan `require` berubah) |
 | menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 75), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
+| menambah kunci `config.json` | §7.2 (daftar kunci + catatan bila `loadConf()` tidak mengisi bawaannya), `README.md` §3 bila terlihat pengguna |
 | menambah alias | §4 (daftar alias), §8.3 (jumlah alias) |
 | mengubah urutan pemrosesan di `handle()` | §3 |
 | menemukan jebakan baru | `CATATAN-FITUR.md` (bagian `§9.x` yang sesuai; tulis di §9.13 bila belum ada) atau §8.2 (galat umum) |

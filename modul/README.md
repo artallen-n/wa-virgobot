@@ -19,7 +19,7 @@ Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` di
 | `crop/` | .crop (potong gambar ke rasio bebas) | direct |
 | `alat/` | .qr .qrscan | direct |
 | `grup/` | .listadmin .infogc .getppgc .setgambarsm .hidetag .kick .setppgc .setnamagc .setdeskripsigc .sambutmember .getpp .tambahkegrup | direct |
-| `keamanan/` | .antitlp .antilink .privatebot .testowner .blacklist .unblacklist .listblacklist | direct |
+| `keamanan/` | .antitlp .antilink .privatebot .testowner .blacklist .unblacklist .listblacklist .whitelist .unwhitelist .listwhitelist | direct |
 | `afk/` | .afk (pengecekan AFK saat pesan masuk ada di `_inti/afk.js`) | direct |
 | `sistem/` | .ping .info .dlplatformcepat | direct |
 | `hiburan/` | .fc .rawr .kontakowner .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | direct |
