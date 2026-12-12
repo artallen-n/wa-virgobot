@@ -59,7 +59,12 @@ function userLoad() {
 }
 const userDeleteHooks = [] // dipakai modul (inves, fx) untuk membuang data pemain yang dihapus lewat .deluser
 const userSaveHooks = [] // dipakai modul (mis. level) untuk tahu bahwa seluruh user.json baru saja tertulis
-const userSave = () => { userStore.save(userData); for (const f of userSaveHooks) { try { f() } catch {} } }
+// Jangan tulis null ke file kalau data belum dimuat.
+const userSave = () => {
+  if (!userData) return
+  userStore.save(userData)
+  for (const f of userSaveHooks) { try { f() } catch {} }
+}
 function userFind(ids) {
   userLoad()
   for (const n of ids) { const k = userIndex.get(n); if (k && userData[k]) return k }
@@ -105,7 +110,10 @@ function judolLoad() {
   }
   return judolData
 }
-const judolSave = () => judolStore.save(judolData)
+const judolSave = () => {
+  if (!judolData) return
+  judolStore.save(judolData)
+}
 const judolGet = (key) => judolLoad()[key] || null
 function judolEnsure(key) {
   const d = judolLoad()
