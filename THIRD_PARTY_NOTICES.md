@@ -9,6 +9,7 @@ VirgoBot memuat bagian yang diadaptasi dari, atau mengacu ke, proyek open source
 - Bagian VirgoBot yang diadaptasi:
   - `computeAudioStreamingSidecar` di `modul/_inti/stiker.js`: urutan langkah, nama variabel, dan loop chunk 64 KiB.
   - `refreshSessions` di `modul/_inti/infra.js`: logika cache per-JID, batas waktu, batas 32 peserta, dan jeda ulang.
+  - Wrapper `sock.sendMessage` di `virgobot.js`: pola cek `hasMedia`, panggil `refreshSessions` sebelum kirim, lalu cache pesan terkirim.
 - Perbedaan di VirgoBot: HKDF bawaan Node, validasi `fileEncSha256`, `assertSessions(jids, false)`, dan TTL 5 menit.
 
 ```

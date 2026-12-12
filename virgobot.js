@@ -1305,6 +1305,9 @@ async function start() {
   })
   currentSock = sock
 
+  // Atribusi: pola membungkus sock.sendMessage (cek hasMedia lalu refreshSessions sebelum kirim, cache pesan terkirim)
+  // diadaptasi dari WAudioSticker (t6mas, MIT): https://github.com/t6mas/WAudioSticker (node_engine/main.js).
+  // Lihat THIRD_PARTY_NOTICES.md.
   const origSend = sock.sendMessage.bind(sock)
   sock.sendMessage = async (jid, content, opts) => {
     const hasMedia = !!(content && (content.sticker || content.image || content.video || content.audio || content.document))
