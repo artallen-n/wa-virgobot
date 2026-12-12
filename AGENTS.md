@@ -85,7 +85,7 @@ wa-virgobot/
 │  ├─ <fitur>/index.js    38 modul fitur, dimuat otomatis (unduh/ juga punya kit.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
 │  └─ README.md           ringkasan singkat folder modul
-├─ menu.png  sambutmember.png  meme.ttf     aset opsional
+├─ menu.png  sambutmember.png  meme.ttf     aset opsional (versi .jpg/.jpeg pribadi diabaikan git)
 │
 │  — dibuat otomatis saat pertama dibutuhkan/diubah, bukan semuanya saat start (semuanya di .gitignore) —
 ├─ config.json            runtime: grup aktif, blacklist, antiLink, antiTelepon, privateBot, pack/author, mode slot, dst.

@@ -27,6 +27,13 @@ bot.lock
 # Pengaturan batas bot: dibuat otomatis dari pengaturan.contoh.ini (yang ikut repo)
 pengaturan.ini
 
+# Gambar pribadi: repo memakai menu.png & sambutmember.png (gambar generik untuk publik).
+# Versi .jpg/.jpeg sengaja tidak di-commit; kode memprioritaskan .jpg bila ada.
+menu.jpg
+menu.jpeg
+sambutmember.jpg
+sambutmember.jpeg
+
 # Data pemain / data pribadi
 user.json
 dataplayerjudol.json
