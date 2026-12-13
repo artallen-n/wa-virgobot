@@ -405,6 +405,5 @@ VirgoBot dilisensikan di bawah **[MIT License](https://opensource.org/licenses/M
 Catatan:
 
 - MIT adalah lisensi open source yang diakui OSI dan kompatibel dengan lisensi MIT pihak ketiga yang dipakai repo ini.
-- Sebelumnya repo ini memakai PolyForm Noncommercial 1.0.0. Penggantian ke MIT berlaku untuk versi ini dan seterusnya; salinan yang sudah beredar sebelum penggantian tetap tunduk pada ketentuan saat salinan itu diterima.
 - Bagian yang diadaptasi dari proyek lain tetap memakai lisensinya masing-masing (MIT). Lihat [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - Tabel di atas hanya ringkasan. Yang mengikat adalah teks di [`LICENSE`](LICENSE).
