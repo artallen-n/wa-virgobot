@@ -1,4 +1,4 @@
-// modul/ai.js — .ai: tanya AI (tanpa ingatan, 1 proses = 1 jawaban). Urutan: Ollama lokal dulu, API cadangan kedua (ai_api_* di pengaturan.ini;
+// modul/ai.js — .ai: tanya AI (tanpa ingatan, 1 proses = 1 jawaban; pesan yang di-reply ikut dibaca sebagai konteks). Urutan: Ollama lokal dulu, API cadangan kedua (ai_api_* di pengaturan.ini;
 // ai_lokal = tidak melewati Ollama; ai_api_provider = openai atau gemini)
 // Aturan:
 //  - hanya pemain terdaftar; pemain sudahmati ditolak
@@ -67,9 +67,23 @@ module.exports = (api) => {
   }
   const installedModels = async (c) => ((await ollama(c, '/api/tags')).models || []).map((m) => String(m.name || m.model || '')).filter(Boolean)
 
+  // Teks pesan yang di-reply (teks biasa atau caption). Footer jawaban .ai (waktu, saldo, pinjol) dibuang.
   const quotedText = (m) => {
-    const q = m.extendedTextMessage?.contextInfo?.quotedMessage
-    return String(q?.conversation || q?.extendedTextMessage?.text || '').trim()
+    const raw = m.extendedTextMessage?.contextInfo?.quotedMessage
+    const q = api.core.unwrapDoc(raw?.ephemeralMessage?.message || raw)
+    let t = String(q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || q?.documentMessage?.caption || '')
+    const footer = t.lastIndexOf(`\n${THIN}\n⏱️ `)
+    const dariAi = footer >= 0
+    if (dariAi) t = t.slice(0, footer)
+    return { text: t.trim(), dariAi }
+  }
+  // Tidak ada riwayat: konteks hanya pesan yang di-reply, digabung ke satu pesan user
+  // supaya sama perilakunya di Ollama, OpenAI, dan Gemini.
+  const susunTanya = (q, konteks) => {
+    if (!konteks.text) return q
+    const isi = konteks.text.length > ANSWER_MAX ? konteks.text.slice(0, ANSWER_MAX).trimEnd() + '…' : konteks.text
+    const label = konteks.dariAi ? 'Jawabanmu sebelumnya, yang sedang di-reply pengguna' : 'Pesan yang sedang di-reply pengguna'
+    return `${label}:\n"""\n${isi}\n"""\n\nPesan pengguna sekarang (tanggapi ini, pakai pesan di atas sebagai konteks):\n${q}`
   }
 
   async function cmdAi(c) {
@@ -79,8 +93,9 @@ module.exports = (api) => {
     if (judolGet(me.key)?.sudahmati) return reply(DEAD_TEXT.taruhan.replace('bertaruh', 'bertanya ke AI'))
     const cf = cfg()
     let q = String(arg || '').trim()
-    if (!q) q = quotedText(m) // .ai tanpa teks + reply pesan = pertanyaannya isi pesan yang di-reply
-    if (!q) return reply(`🤖 *TANYA AI*\n${THIN}\nGunakan: *.ai <pertanyaan>*\nBisa juga reply pesan lalu ketik *.ai*\n💰 Biaya: ${rp(cf.price)} per pertanyaan (dikembalikan kalau AI gagal)\n🧠 Tanpa ingatan: tiap pertanyaan berdiri sendiri.\n⏳ AI hanya melayani 1 orang pada satu waktu.`)
+    let konteks = quotedText(m) // .ai <teks> + reply pesan = isi pesan itu jadi konteks
+    if (!q) { q = konteks.text; konteks = { text: '', dariAi: false } } // .ai tanpa teks + reply = isi pesan itu pertanyaannya
+    if (!q) return reply(`🤖 *TANYA AI*\n${THIN}\nGunakan: *.ai <pertanyaan>*\nBisa juga reply pesan lalu ketik *.ai*\nReply jawaban AI + *.ai <pertanyaan>* untuk melanjutkan obrolan\n💰 Biaya: ${rp(cf.price)} per pertanyaan (dikembalikan kalau AI gagal)\n🧠 Tanpa ingatan: AI hanya membaca pertanyaanmu dan pesan yang kamu reply.\n⏳ AI hanya melayani 1 orang pada satu waktu.`)
     if (q.length > Q_MAX) return reply(`❌ Pertanyaan terlalu panjang (${q.length} karakter). Maksimal ${Q_MAX}.`)
     if (running) return reply('⏳ AI sedang memproses pertanyaan lain. Coba lagi sebentar lagi (saldomu tidak dipotong).')
 
@@ -89,6 +104,7 @@ module.exports = (api) => {
     running = { key: me.key, since: Date.now(), ctrl }
     let holdId = null
     try {
+      const tanya = susunTanya(q, konteks)
       const pr = pinjolSettle(me.key) // auto-debet pinjol dulu, seperti perintah game lain
       if (cf.price > 0) {
         const r = wager.lock(me.key, cf.price, 'ai')
@@ -111,7 +127,7 @@ module.exports = (api) => {
             model: cf.model,
             stream: false,
             keep_alive: '10m',
-            messages: [{ role: 'system', content: cf.prompt }, { role: 'user', content: q }], // tidak ada riwayat: 1 proses 1 jawaban
+            messages: [{ role: 'system', content: cf.prompt }, { role: 'user', content: tanya }], // tidak ada riwayat: 1 proses 1 jawaban
             options: { num_predict: cf.maxTokens, temperature: cf.temperature },
           }, ctrl)
           text = String(data?.message?.content || '').trim()
@@ -135,7 +151,7 @@ module.exports = (api) => {
         try {
           const o = {
             url: B.ai_api_url, key: B.ai_api_key, model: B.ai_api_model,
-            messages: [{ role: 'system', content: cf.prompt }, { role: 'user', content: q }],
+            messages: [{ role: 'system', content: cf.prompt }, { role: 'user', content: tanya }],
             temperature: cf.temperature, maxTokens: cf.maxTokens, signal: ctrl2.signal,
           }
           text = provider === 'gemini' ? await chatGemini(o) : await chatOpenAI(o)
@@ -156,7 +172,7 @@ module.exports = (api) => {
       if (holdId) { wager.pay(holdId, 0); holdId = null } // jawaban sudah ada: biaya resmi terpakai
       if (text.length > ANSWER_MAX) text = text.slice(0, ANSWER_MAX).trimEnd() + '…'
       const sec = ((Date.now() - t0) / 1000).toFixed(1)
-      log(`🤖 .ai ${me.key} via=${via} model=${via === 'lokal' ? cf.model : B.ai_api_model} temp=${cf.temperature} ${sec}s ${text.length} karakter`)
+      log(`🤖 .ai ${me.key} via=${via} model=${via === 'lokal' ? cf.model : B.ai_api_model} temp=${cf.temperature} ${sec}s ${text.length} karakter${konteks.text ? ` (+konteks ${konteks.text.length})` : ''}`)
       const saldo = cf.price > 0 ? `\n💰 -${rp(cf.price)} • sisa ${rp(me.rec.wallet)}` : ''
       // Jawaban langsung tampil tanpa header/nama model; info kecepatan & saldo di bawah.
       return reply(`${text}\n${THIN}\n⏱️ ${sec} dtk${via !== 'lokal' ? ` • via ${via}` : ''}${saldo}` + pinjolTail(pr))
@@ -233,7 +249,7 @@ module.exports = (api) => {
     name: 'ai',
     menuOrder: 40,
     menus: {
-      hiburan: `▸ *.ai <pertanyaan>* — tanya AI lokal/API (berbayar wallet, tanpa ingatan)`,
+      hiburan: `▸ *.ai <pertanyaan>* — tanya AI lokal/API; reply pesan untuk jadi konteks (berbayar wallet, tanpa ingatan)`,
       pengaturan: `▸ *.aimodel [nama]* — lihat/ganti model Ollama (owner)
 ▸ *.aiprompt [teks/reset]* — lihat/ganti system prompt (owner)
 ▸ *.aiharga [jumlah]* — lihat/ganti biaya (owner)

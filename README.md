@@ -267,6 +267,7 @@ Model diunduh otomatis saat pemakaian pertama.
 ### `.ai` — tanya AI
 
 - **Ollama lokal:** pasang [Ollama](https://ollama.com), unduh model, lalu atur lewat `.aimodel` (owner).
+- **Lanjut obrolan:** reply jawaban AI (atau pesan teks lain) lalu ketik `.ai <pertanyaan>`; isi pesan itu ikut dibaca sebagai konteks. AI tidak menyimpan ingatan, jadi yang terbaca hanya pesan yang di-reply, bukan seluruh obrolan sebelumnya.
 - **API cadangan:** isi bagian `[ai]` di `pengaturan.ini`. Penyedia: `openai` (apa pun yang kompatibel dengan `/chat/completions`) atau `gemini` (API resmi Google).
 - Setiap pertanyaan memotong sedikit saldo virtual pemain (bawaan Rp1.000, diubah owner lewat `.aiharga`) dan dikembalikan bila AI gagal.
 
