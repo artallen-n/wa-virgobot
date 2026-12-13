@@ -16,8 +16,8 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `konversi/` | .toimg .togif .tovid .tomp3 .pudin .burikin | direct |
 | `unduh/` | .dl .dla .play .spotify .nndsearch .sauce .del .fb .ig .yt .tt .x .nnd (+ `kit.js`: balasan angka/pilihan) | direct |
 | `gambar/` | .pin .pixiv .nsfw | direct |
-| `hd/` | .hd (perbesar gambar anime sesuai `hd_skala`, bawaan 2x; waifu2x/Real-CUGAN lokal → API cadangan) | direct |
-| `rembg/` | .rembg (hapus background; rembg lokal → API cadangan) | direct |
+| `hd/` | .hd (perbesar gambar anime sesuai `hd_skala`, bawaan 2x; waifu2x/Real-CUGAN lokal → API cadangan; wajib `.daftar`, jatah `limit_hd_harian`, bisa dimatikan `limit_harian_aktif`) | direct |
+| `rembg/` | .rembg (hapus background; rembg lokal → API cadangan; wajib `.daftar`, jatah `limit_rembg_harian`, bisa dimatikan `limit_harian_aktif`) | direct |
 | `crop/` | .crop (potong gambar ke rasio bebas) | direct |
 | `alat/` | .qr .qrscan | direct |
 | `grup/` | .listadmin .infogc .getppgc .setgambarsm .hidetag .kick .setppgc .setnamagc .setdeskripsigc .sambutmember .getpp .tambahkegrup | direct |
@@ -26,7 +26,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `sistem/` | .ping .info .dlplatformcepat | direct |
 | `hiburan/` | .fc .rawr .kontakowner .donasi .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | direct |
 | `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman (tersembunyi: `.menu status`, hanya owner; diatur nomor bot/owner asli) | direct |
-| `ai/` | .ai .aimodel .aiprompt .aiharga .aitemp (Ollama lokal → API cadangan: OpenAI/Gemini; berbayar wallet) | non-direct |
+| `ai/` | .ai .aimodel .aiprompt .aitemp (Ollama lokal → API cadangan: OpenAI/Gemini; tanpa wallet, wajib `.daftar`, jatah `limit_ai_harian`, bisa dimatikan `limit_harian_aktif`) | non-direct |
 | `akun/` | .daftar .profile .setbio .deluser | non-direct |
 | `wallet/` | .wallet .daily .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | non-direct |
 | `judi/` | .slot .tobat .settingslot .kirimbansos | non-direct |

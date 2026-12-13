@@ -2,25 +2,26 @@
 // foto/stiker/video yang dikirim atau di-reply ikut dilihat (video: frame pada detik ai_video_frame_detik; stiker animasi: frame pertama) bila modelnya mendukung gambar). Urutan: Ollama lokal dulu, API cadangan kedua (ai_api_* di pengaturan.ini;
 // ai_lokal = tidak melewati Ollama; ai_api_provider = openai atau gemini)
 // Aturan:
-//  - hanya pemain terdaftar; pemain sudahmati ditolak
+//  - hanya pemain terdaftar (pemain sudahmati tetap boleh bertanya)
 //  - GLOBAL hanya 1 proses AI pada satu waktu (yang lain ditolak, tidak diantre)
-//  - biaya wallet per pertanyaan (default Rp1.000, owner bisa ubah lewat .aiharga)
-//  - biaya dipotong lewat wager.lock; kalau AI gagal/timeout biaya dikembalikan (refund)
-//    dan kalau bot crash di tengah proses, taruhan.json merefundnya saat bot start lagi
-//  - model, system prompt, harga, dan temperature diatur owner, disimpan di ai_config.json
+//  - TANPA wallet: member dibatasi limit_ai_harian kali per hari (pengaturan.ini bagian [limit]),
+//    owner tanpa batas. limit_harian_aktif = tidak mematikan hitungan untuk semua orang.
+//    Jatah diambil setelah gambar siap dan dikembalikan lewat limit.kembalikan()
+//    kalau AI gagal/timeout (lihat _inti/limitharian.js)
+//  - model, system prompt, dan temperature diatur owner, disimpan di ai_config.json
 const { downloadMediaMessage } = require('@whiskeysockets/baileys')
 const fs = require('fs')
 const pino = require('pino')
 const { chatOpenAI, chatGemini, bersih } = require('../_inti/apicadangan')
+const limit = require('../_inti/limitharian')
 
 module.exports = (api) => {
-  const { wager, playerSelf, pinjolSettle, pinjolTail, judolGet, rp, THIN, log, NEED_DAFTAR, DEAD_TEXT, makeJsonStore, parseAmount, WALLET_MAX } = api
+  const { playerSelf, THIN, log, NEED_DAFTAR, makeJsonStore } = api
 
   const store = makeJsonStore('./ai_config.json', 'ai_config.json')
   const DEFAULTS = {
     host: 'http://127.0.0.1:11434', // pakai 127.0.0.1 (bukan localhost) supaya tidak nyasar ke IPv6 di Windows
     model: 'gemma3:1b',
-    price: 1000,
     prompt: 'Kamu asisten WhatsApp. Jawab singkat, jelas, dan sopan dalam bahasa Indonesia kecuali pengguna memakai bahasa lain. Jangan mengarang fakta; kalau tidak tahu, bilang tidak tahu.',
     maxTokens: 350, // batas panjang jawaban (token)
     timeoutSec: 120, // batas waktu satu proses
@@ -29,7 +30,6 @@ module.exports = (api) => {
   const Q_MAX = 600 // batas karakter pertanyaan
   const PROMPT_MAX = 1500 // batas karakter system prompt
   const ANSWER_MAX = 3500 // batas karakter jawaban yang dikirim ke WhatsApp
-  const PRICE_MAX = 1e6
   const TEMP_MIN = 0
   const TEMP_MAX = 2
 
@@ -38,7 +38,6 @@ module.exports = (api) => {
     const c = { ...DEFAULTS }
     if (typeof raw.host === 'string' && /^https?:\/\//.test(raw.host)) c.host = raw.host.replace(/\/+$/, '')
     if (typeof raw.model === 'string' && raw.model.trim()) c.model = raw.model.trim().slice(0, 100)
-    if (Number.isSafeInteger(raw.price) && raw.price >= 0 && raw.price <= PRICE_MAX) c.price = raw.price
     if (typeof raw.prompt === 'string') c.prompt = raw.prompt.slice(0, PROMPT_MAX)
     if (Number.isInteger(raw.maxTokens) && raw.maxTokens >= 16 && raw.maxTokens <= 2000) c.maxTokens = raw.maxTokens
     if (Number.isInteger(raw.timeoutSec) && raw.timeoutSec >= 10 && raw.timeoutSec <= 600) c.timeoutSec = raw.timeoutSec
@@ -49,6 +48,31 @@ module.exports = (api) => {
   function patch(obj) {
     const cur = store.read()
     store.save({ ...cur, ...obj })
+  }
+
+  // Argumen _inti/limitharian.js. Kunci = akun pemain (me.key), bukan ctx.from: nomor dan LID orang
+  // yang sama harus tetap satu jatah. Batas dan sakelar limit_harian_aktif dibaca dari pengaturan.ini saat dipakai.
+  const opsiJatah = (c, me) => ({
+    makeStore: makeJsonStore,
+    log,
+    isOwner: c.isOwner,
+    perintah: 'ai',
+    key: me.key,
+    ids: [...api.senderNums(c.msg), ...(me.rec?.ids || [])],
+    batas: api.core.PENGATURAN.v.limit_ai_harian,
+    aktif: api.core.PENGATURAN.v.limit_harian_aktif,
+  })
+  const catatHabis = (c, me, r) => {
+    if (c.isOwner || !api.core.canNotify(`limit:ai:${c.from}`, 60000)) return
+    log(`🎟️ .ai jatah habis (${me.key}): ${r?.tutup ? 'ditutup untuk member' : `${r?.pakai}/${r?.batas}`}`)
+  }
+  const teksJatah = (info) => {
+    const batas = api.core.PENGATURAN.v.limit_ai_harian
+    if (info.mati) return '🎟️ Jatah harian sedang dimatikan di pengaturan.ini (limit_harian_aktif = tidak), jadi semua orang bebas memakai .ai tanpa batas.'
+    if (info.bebas) return `🎟️ Jatah: ${batas} kali per hari untuk member (reset pukul 00.00), owner tanpa batas.`
+    if (info.tutup) return '🎟️ .ai sedang ditutup untuk member (owner tetap bisa).'
+    if (!info.ok) return `🎟️ Jatahmu hari ini sudah habis (${info.pakai}/${info.batas}), reset sekitar ${limit.teksReset(info.resetMs)} lagi (owner tanpa batas).`
+    return `🎟️ Jatah: ${info.batas} kali per hari untuk member (reset pukul 00.00), owner tanpa batas. Sisa jatahmu hari ini: ${info.sisa}/${info.batas} (dikembalikan kalau AI gagal)`
   }
 
   let running = null // { key, since, ctrl } — satu-satunya proses AI yang boleh berjalan
@@ -145,7 +169,7 @@ module.exports = (api) => {
     } finally { cleanTmp(prefix) }
   }
 
-  // Teks pesan yang di-reply (teks biasa atau caption). Footer jawaban .ai (waktu, saldo, pinjol) dibuang.
+  // Teks pesan yang di-reply (teks biasa atau caption). Footer jawaban .ai (waktu, sisa jatah) dibuang.
   const quotedText = (m) => {
     const raw = (m.extendedTextMessage || m.imageMessage || m.documentMessage)?.contextInfo?.quotedMessage
     const q = api.core.unwrapDoc(raw?.ephemeralMessage?.message || raw)
@@ -168,7 +192,6 @@ module.exports = (api) => {
     const { arg, m, msg, reply, sock } = c
     const me = await playerSelf(c)
     if (!me.key) return reply(NEED_DAFTAR)
-    if (judolGet(me.key)?.sudahmati) return reply(DEAD_TEXT.taruhan.replace('bertaruh', 'bertanya ke AI'))
     const cf = cfg()
     let q = String(arg || '').trim()
     let konteks = quotedText(m) // .ai <teks> + reply pesan = isi pesan itu jadi konteks
@@ -176,21 +199,26 @@ module.exports = (api) => {
     const sumber = sumberGambar(msg, m)
     if (sumber?.lottie) return reply('❌ Stiker jenis Lottie belum bisa dibaca AI.')
     if (!q && sumber) q = `Jelaskan isi ${sumber.jenis} ini.`
-    if (!q) return reply(`🤖 *TANYA AI*\n${THIN}\nGunakan: *.ai <pertanyaan>*\nBisa juga reply pesan lalu ketik *.ai*\n🖼️ Foto/stiker/video: kirim foto/video dengan caption *.ai*, atau reply medianya; video & animasi hanya satu frame (model AI harus mendukung gambar)\nReply jawaban AI + *.ai <pertanyaan>* untuk melanjutkan obrolan\n💰 Biaya: ${rp(cf.price)} per pertanyaan (dikembalikan kalau AI gagal)\n🧠 Tanpa ingatan: AI hanya membaca pertanyaanmu, gambarnya, dan pesan yang kamu reply.\n⏳ AI hanya melayani 1 orang pada satu waktu.`)
+    const opsi = opsiJatah(c, me)
+    if (!q) return reply(`🤖 *TANYA AI*\n${THIN}\nGunakan: *.ai <pertanyaan>*\nBisa juga reply pesan lalu ketik *.ai*\n🖼️ Foto/stiker/video: kirim foto/video dengan caption *.ai*, atau reply medianya; video & animasi hanya satu frame (model AI harus mendukung gambar)\nReply jawaban AI + *.ai <pertanyaan>* untuk melanjutkan obrolan\n${teksJatah(limit.cek(opsi))}\n🧠 Tanpa ingatan: AI hanya membaca pertanyaanmu, gambarnya, dan pesan yang kamu reply.\n⏳ AI hanya melayani 1 orang pada satu waktu.`)
     if (q.length > Q_MAX) return reply(`❌ Pertanyaan terlalu panjang (${q.length} karakter). Maksimal ${Q_MAX}.`)
-    if (running) return reply('⏳ AI sedang memproses pertanyaan lain. Coba lagi sebentar lagi (saldomu tidak dipotong).')
+    // Jatah habis = tolak lebih awal, sebelum "AI sibuk". Hitungan belum naik (cek).
+    const cekJatah = limit.cek(opsi)
+    if (!cekJatah.ok) { catatHabis(c, me, cekJatah); return reply(limit.teksHabis('.ai', cekJatah)) }
+    if (running) return reply('⏳ AI sedang memproses pertanyaan lain. Coba lagi sebentar lagi (jatahmu tidak berkurang).')
 
     // Slot proses diambil SINKRON sebelum await apa pun supaya dua pesan serentak tidak lolos bersamaan.
     const ctrl = new AbortController()
     running = { key: me.key, since: Date.now(), ctrl }
-    let holdId = null
+    let jatah = null
+    let berhasil = false
     try {
       const B = api.core.PENGATURAN.v
       const provider = B.ai_api_provider === 'gemini' ? 'gemini' : 'openai'
       const apiLabel = provider === 'gemini' ? 'Gemini' : 'API'
       const adaApi = provider === 'gemini' ? !!B.ai_api_key : !!B.ai_api_url // Gemini cukup key; OpenAI butuh URL
 
-      // Gambar diperiksa dan disiapkan SEBELUM biaya dipotong. Gambar tidak pernah dibuang diam-diam:
+      // Gambar diperiksa dan disiapkan SEBELUM jatah diambil. Gambar tidak pernah dibuang diam-diam:
       // model yang tidak bisa melihat dilewati, supaya AI tidak mengarang isi gambar.
       let pakaiLokal = B.ai_lokal
       let alasanLokal = 'lokal dimatikan (ai_lokal = tidak)'
@@ -205,14 +233,14 @@ module.exports = (api) => {
         if (!pakaiLokal && !(adaApi && apiLihat)) {
           const alasanApi = !adaApi ? 'API cadangan belum diisi' : 'ai_api_gambar = tidak'
           log(`⚠️ .ai gambar ditolak (${me.key}): ${alasanLokal}; ${alasanApi}`)
-          return reply(`❌ AI belum bisa melihat ${sumber.jenis}: ${alasanLokal}; ${alasanApi}.\n💰 Saldomu tidak dipotong.`)
+          return reply(`❌ AI belum bisa melihat ${sumber.jenis}: ${alasanLokal}; ${alasanApi}.\n🎟️ Jatahmu tidak berkurang.`)
         }
         try { gambar = await siapkanGambar(sock, sumber) }
         catch (e) {
           log(`⚠️ .ai gagal membaca ${sumber.jenis} (${me.key}): ${String(e.message).split('\n')[0]}`)
           const nama = sumber.jenis[0].toUpperCase() + sumber.jenis.slice(1)
           const sebab = /^ukuran file/.test(e.message) ? `${nama} terlalu besar: ${e.message}.` : `${nama} tidak bisa dibaca. Coba kirim ulang, lalu ulangi *.ai*.`
-          return reply(`❌ ${sebab}\n💰 Saldomu tidak dipotong.`)
+          return reply(`❌ ${sebab}\n🎟️ Jatahmu tidak berkurang.`)
         }
       }
       const teks = susunTanya(q, konteks)
@@ -222,16 +250,11 @@ module.exports = (api) => {
         : gambar.gerak ? `[Terlampir: 1 ${sumber.jenis} animasi dari pengguna; yang terlihat hanya frame pertamanya]`
         : `[Terlampir: 1 ${sumber.jenis} dari pengguna]`
       const tanya = sumber ? `${keterangan}\n${teks}` : teks
-      const pr = pinjolSettle(me.key) // auto-debet pinjol dulu, seperti perintah game lain
-      if (cf.price > 0) {
-        const r = wager.lock(me.key, cf.price, 'ai')
-        if (r.error === 'saldo') return reply(`❌ Saldo tidak cukup. Biaya .ai ${rp(cf.price)}, walletmu ${rp(r.balance)}.` + pinjolTail(pr))
-        if (r.error === 'hold') return reply('❌ Kamu masih punya taruhan yang sedang berjalan. Selesaikan dulu.' + pinjolTail(pr))
-        if (r.error === 'dead') return reply(DEAD_TEXT.taruhan)
-        if (!r.ok) return reply('❌ Biaya tidak bisa diproses, coba lagi.' + pinjolTail(pr))
-        holdId = r.id
-      }
-      // URUTAN: (1) Ollama lokal -> (2) API cadangan (ai_api_* di pengaturan.ini). Biaya hanya terpakai kalau salah satunya menjawab.
+      // Jatah diambil DI SINI (setelah pertanyaan & gambar siap, sebelum AI dipanggil): penolakan gambar
+      // di atas tidak boleh memakan jatah. Gagal menjawab = kembalikan(token) di blok finally.
+      jatah = limit.ambil(opsi)
+      if (!jatah.ok) { catatHabis(c, me, jatah); return reply(limit.teksHabis('.ai', jatah)) }
+      // URUTAN: (1) Ollama lokal -> (2) API cadangan (ai_api_* di pengaturan.ini). Jatah hanya terpakai kalau salah satunya menjawab.
       const t0 = Date.now()
       let text = ''
       let via = ''
@@ -279,20 +302,22 @@ module.exports = (api) => {
       }
 
       if (!text) {
-        if (holdId) { wager.refund(holdId); holdId = null }
         const why = gagal.join('; ')
         log(`⚠️ .ai gagal (${me.key}): ${why}`)
-        return reply(`❌ AI gagal menjawab: ${why}.\n💰 Biayamu dikembalikan.` + pinjolTail(pr))
+        return reply(`❌ AI gagal menjawab: ${why}.\n🎟️ Jatahmu dikembalikan.`)
       }
-      if (holdId) { wager.pay(holdId, 0); holdId = null } // jawaban sudah ada: biaya resmi terpakai
+      // Jawaban sudah ada: jatah resmi terpakai (tidak dikembalikan di blok finally).
       if (text.length > ANSWER_MAX) text = text.slice(0, ANSWER_MAX).trimEnd() + '…'
       const sec = ((Date.now() - t0) / 1000).toFixed(1)
       log(`🤖 .ai ${me.key} via=${via} model=${via === 'lokal' ? cf.model : B.ai_api_model} temp=${cf.temperature} ${sec}s ${text.length} karakter${konteks.text ? ` (+konteks ${konteks.text.length})` : ''}${sumber ? ` (+${sumber.jenis})` : ''}`)
-      const saldo = cf.price > 0 ? `\n💰 -${rp(cf.price)} • sisa ${rp(me.rec.wallet)}` : ''
-      // Jawaban langsung tampil tanpa header/nama model; info kecepatan & saldo di bawah.
-      return reply(`${text}\n${THIN}\n⏱️ ${sec} dtk${via !== 'lokal' ? ` • via ${via}` : ''}${saldo}` + pinjolTail(pr))
+      // Jawaban langsung tampil tanpa header/nama model; info kecepatan & sisa jatah di bawah.
+      // Awalan "\n${THIN}\n⏱️ " WAJIB tetap: quotedText() memakainya untuk membuang footer saat di-reply.
+      const hasil = await reply(`${text}\n${THIN}\n⏱️ ${sec} dtk${via !== 'lokal' ? ` • via ${via}` : ''}${limit.teksSisa(jatah)}`)
+      berhasil = true
+      return hasil
     } finally {
-      if (holdId) { try { wager.refund(holdId) } catch {} } // jaring pengaman kalau ada error tak terduga
+      // Jaring pengaman: error tak terduga / kiriman gagal = jatah kembali (kecuali owner dan token hari lalu).
+      if (jatah && !jatah.bebas && !berhasil) { try { limit.kembalikan(jatah.token) } catch {} }
       running = null
     }
   }
@@ -329,18 +354,6 @@ module.exports = (api) => {
     return reply(`✅ System prompt diperbarui (${t.length} karakter).`)
   }
 
-  async function cmdHarga(c) {
-    const { arg, reply } = c
-    const cf = cfg()
-    const t = String(arg || '').trim().toLowerCase()
-    if (!t) return reply(`💰 Biaya .ai sekarang: *${rp(cf.price)}* per pertanyaan.\nGanti: *.aiharga <jumlah>* (boleh 500 / 1k / 0 untuk gratis)`)
-    const v = t === '0' ? 0 : parseAmount(t)
-    if (!Number.isSafeInteger(v) || v < 0 || v > PRICE_MAX || v > WALLET_MAX) return reply(`❌ Jumlah tidak valid. Maksimal ${rp(PRICE_MAX)}.`)
-    patch({ price: v })
-    log(`💰 .aiharga -> ${v}`)
-    return reply(`✅ Biaya .ai sekarang: *${rp(v)}* per pertanyaan.`)
-  }
-
   async function cmdTemp(c) {
     const { arg, reply } = c
     const cf = cfg()
@@ -361,28 +374,26 @@ module.exports = (api) => {
     return reply(`✅ Temperature AI sekarang: *${v}*`)
   }
 
-  const OWNER_CMDS = new Set(['.aimodel', '.aiprompt', '.aiharga', '.aitemp'])
+  const OWNER_CMDS = new Set(['.aimodel', '.aiprompt', '.aitemp'])
   return {
     name: 'ai',
     menuOrder: 40,
     menus: {
-      hiburan: `▸ *.ai <pertanyaan>* — tanya AI lokal/API; reply pesan untuk jadi konteks, bisa lihat foto/stiker/video (berbayar wallet, tanpa ingatan)`,
+      hiburan: `▸ *.ai <pertanyaan>* — tanya AI lokal/API; reply pesan untuk jadi konteks, bisa lihat foto/stiker/video (limit harian member, tanpa ingatan)`,
       pengaturan: `▸ *.aimodel [nama]* — lihat/ganti model Ollama (owner)
 ▸ *.aiprompt [teks/reset]* — lihat/ganti system prompt (owner)
-▸ *.aiharga [jumlah]* — lihat/ganti biaya (owner)
 ▸ *.aitemp [0-2/reset]* — lihat/ganti temperature AI (owner)`,
     },
-    cmds: ['.ai', '.aimodel', '.aiprompt', '.aiharga', '.aitemp'],
+    cmds: ['.ai', '.aimodel', '.aiprompt', '.aitemp'],
     async run(c) {
       if (OWNER_CMDS.has(c.cmd) && !c.isOwner) return c.reply('❌ Khusus owner.')
       switch (c.cmd) {
         case '.ai': return cmdAi(c)
         case '.aimodel': return cmdModel(c)
         case '.aiprompt': return cmdPrompt(c)
-        case '.aiharga': return cmdHarga(c)
         case '.aitemp': return cmdTemp(c)
       }
     },
-    flush() { try { running?.ctrl.abort() } catch {} }, // saat shutdown: hentikan proses AI, biaya direfund di blok catch
+    flush() { try { running?.ctrl.abort() } catch {} }, // saat shutdown: hentikan proses AI, jatah dikembalikan di blok finally
   }
 }

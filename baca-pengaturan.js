@@ -65,6 +65,10 @@ const DEFS = [
   // .ai melihat gambar
   ['ai_gambar_maks_px', 1024, 256, 4096, true],
   ['ai_video_frame_detik', 0, 0, 600, false],
+  // limit pemakaian harian member (owner tanpa batas); 0 = ditutup untuk member
+  ['limit_ai_harian', 5, 0, 1000, true],
+  ['limit_hd_harian', 5, 0, 1000, true],
+  ['limit_rembg_harian', 5, 0, 1000, true],
   // peluncur (dipakai batas-ram.ps1; di sini hanya divalidasi supaya salah ketik ketahuan)
   ['ram_maks_gb', 4, 0.5, 1024, false],
   ['cpu_maks_persen', 33, 1, 100, true],
@@ -113,6 +117,8 @@ const DEFS_TEKS = [
   ['ai_api_key', '', 'teks', null, true],
   ['ai_api_model', '', 'teks'],
   ['ai_api_gambar', true, 'ya'],
+  // limit harian (bagian [limit]): tidak = semua orang bebas, hitungan tidak dipakai
+  ['limit_harian_aktif', true, 'ya'],
 ]
 const YA = new Set(['ya', 'y', 'on', 'true', '1', 'aktif', 'yes'])
 const TIDAK = new Set(['tidak', 'n', 'off', 'false', '0', 'nonaktif', 'no', 'skip', 'lewati'])

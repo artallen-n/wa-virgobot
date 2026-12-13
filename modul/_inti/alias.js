@@ -141,7 +141,6 @@ const PERINTAH = {
   '.omkegamstl': ['.gamsbalik'],
   '.ai': ['.tanyaai', '.askai'],
   '.aimodel': ['.modelai'],
-  '.aiharga': ['.hargaai'],
   '.aiprompt': ['.promptai'],
   '.aitemp': ['.tempai'],
   '.doa': ['.pray'],

@@ -2,6 +2,9 @@
 // URUTAN: (1) rembg lokal (Python, `rembg i`)  ->  (2) API cadangan (rembg_api_* di pengaturan.ini, opsional).
 //  - rembg_lokal = tidak  -> lokal dilewati, langsung API.
 //  - rembg tidak ditemukan / error / timeout -> API. API kosong -> pesan jelas ke pengguna.
+//  - Pemain wajib .daftar. Member dibatasi limit_rembg_harian kali per hari (pengaturan.ini bagian [limit]), owner tanpa batas.
+//    limit_harian_aktif = tidak mematikan hitungan untuk semua orang.
+//    Jatah diambil DI DALAM submit (setelah gambar tertulis di tmp) dan dikembalikan kalau hasil tidak terkirim.
 // Hasil dikirim sebagai DOKUMEN PNG supaya transparansinya tidak hilang (WhatsApp mengubah foto biasa jadi JPEG).
 // Cara pasang rembg: README.md "Gambar lokal".
 const { aliasTeks } = require('../_inti/alias')
@@ -9,12 +12,18 @@ const { downloadMediaMessage } = require('@whiskeysockets/baileys')
 const fs = require('fs')
 const { cariProgram } = require('../_inti/cariprogram')
 const { postGambar, isImg, bersih } = require('../_inti/apicadangan')
+const limit = require('../_inti/limitharian')
 
 module.exports = (api) => {
   const core = api.core
   const B = () => core.PENGATURAN.v
 
-  const usage = () => `✂️ *Hapus background*\nGunakan: kirim gambar dengan caption *.rembg*, atau balas gambar dengan *.rembg*\nAlias: ${aliasTeks('.rembg')}\n\nHasil berupa PNG transparan (dikirim sebagai dokumen).`
+  // Keterangan jatah di menu & petunjuk: ikut sakelar limit_harian_aktif di pengaturan.ini.
+  const teksLimit = () => (B().limit_harian_aktif
+    ? `limit ${B().limit_rembg_harian}/hari untuk member (reset 00.00, owner tanpa batas)`
+    : 'limit harian dimatikan (limit_harian_aktif = tidak), semua member bebas')
+
+  const usage = () => `✂️ *Hapus background*\nGunakan: kirim gambar dengan caption *.rembg*, atau balas gambar dengan *.rembg*\nAlias: ${aliasTeks('.rembg')}\n\nHasil berupa PNG transparan (dikirim sebagai dokumen).\nWajib .daftar.\nJatah: ${teksLimit()}.`
 
   async function lokal(inF, outF) {
     const b = B()
@@ -39,23 +48,45 @@ module.exports = (api) => {
   }
 
   async function cmd_rembg(mctx) {
-    const { from, m, msg, react, reply, send, sock, submit, jid } = mctx
-    const { cleanTmp, log, mimeExt, recordResult, resolveMedia, uid } = core
+    const { from, isOwner, m, msg, react, reply, send, sock, submit, jid } = mctx
+    const { canNotify, cleanTmp, log, mimeExt, recordResult, resolveMedia, uid } = core
+    const me = await api.playerSelf(mctx)
+    if (!me.key) return reply(api.NEED_DAFTAR)
     const found = resolveMedia(msg, m)
     if (!found) return reply(usage())
     if (found.isVideo) return reply('❌ .rembg hanya untuk gambar (bukan video/GIF).')
     const b0 = B()
     if (!b0.rembg_lokal && !b0.rembg_api_url) return reply('❌ .rembg dimatikan: rembg_lokal = tidak dan rembg_api_url belum diisi di pengaturan.ini.')
+    // Kunci jatah = akun pemain (me.key), bukan from: nomor dan LID orang yang sama tetap satu jatah.
+    const opsi = () => ({
+      makeStore: api.makeJsonStore, log, isOwner, perintah: 'rembg', key: me.key,
+      ids: [...api.senderNums(msg), ...(me.rec?.ids || [])], batas: B().limit_rembg_harian,
+      aktif: B().limit_harian_aktif,
+    })
+    const catatHabis = (r) => {
+      if (isOwner || !canNotify(`limit:rembg:${from}`, 60000)) return
+      log(`🎟️ .rembg jatah habis (${me.key}): ${r?.tutup ? 'ditutup untuk member' : `${r?.pakai}/${r?.batas}`}`)
+    }
+    // Cek awal TANPA memakai jatah: member yang sudah habis tidak perlu mengunduh gambar / masuk antrean.
+    const cekJatah = limit.cek(opsi())
+    if (!cekJatah.ok) { catatHabis(cekJatah); return reply(limit.teksHabis('.rembg', cekJatah)) }
 
     return submit(async () => {
       const prefix = `rembg_${uid()}`
       const inF = `tmp/${prefix}_in.${mimeExt(found.mime)}`
       const outF = `tmp/${prefix}_out.png`
       const t0 = Date.now()
+      let jatah = null
+      let berhasil = false
       try {
         const b = B()
         const buf = await downloadMediaMessage(found.target, 'buffer', {}, { reuploadRequest: sock.updateMediaMessage })
         fs.writeFileSync(inF, buf)
+
+        // Jatah diambil di dalam submit: submit bisa kembali tanpa menjalankan callback (disk penuh /
+        // masih ada proses / antrean penuh), jadi jatah tidak boleh diambil di luarnya.
+        jatah = limit.ambil(opsi())
+        if (!jatah.ok) { catatHabis(jatah); return reply(limit.teksHabis('.rembg', jatah)) }
 
         let out = null
         let via = ''
@@ -76,13 +107,18 @@ module.exports = (api) => {
 
         const ext = isImg(out) || 'png'
         const sec = ((Date.now() - t0) / 1000).toFixed(1)
-        const hasil = await send({ document: out, mimetype: `image/${ext === 'jpg' ? 'jpeg' : ext}`, fileName: `rembg_${uid()}.${ext}`, caption: `✂️ Background dihapus (${via}) • ${sec} dtk` }, { quoted: msg })
+        const hasil = await send({ document: out, mimetype: `image/${ext === 'jpg' ? 'jpeg' : ext}`, fileName: `rembg_${uid()}.${ext}`, caption: `✂️ Background dihapus (${via}) • ${sec} dtk${limit.teksSisa(jatah)}` }, { quoted: msg })
+        berhasil = true // hasil sudah terkirim: jatah resmi terpakai
         recordResult(hasil, jid, from)
         log(`✅ .rembg via ${via} ${sec}s untuk ${from}`)
       } catch (e) {
         log(`❌ .rembg gagal: ${bersih(e.message)}`)
         await reply('❌ Gagal .rembg: ' + bersih(e.message)).catch(() => {})
-      } finally { cleanTmp(prefix); await react('') }
+      } finally {
+        // Semua jalur gagal (reply ❌, API error, catch) otomatis mengembalikan jatah di sini.
+        if (jatah && !jatah.bebas && !berhasil) { try { limit.kembalikan(jatah.token) } catch {} }
+        cleanTmp(prefix); await react('')
+      }
     })
   }
 
@@ -92,7 +128,7 @@ module.exports = (api) => {
     name: 'rembg',
     menuOrder: 33,
     menus: {
-      alatgambar: `▸ *.rembg* (${aliasTeks('.rembg')}) — hapus background gambar jadi PNG transparan (kirim/balas gambar)`,
+      alatgambar: `▸ *.rembg* (${aliasTeks('.rembg')}) — hapus background gambar jadi PNG transparan, ${teksLimit()} — kirim/balas gambar`,
     },
     direct: true,
     cmds: Object.keys(HANDLERS),

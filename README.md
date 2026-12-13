@@ -186,6 +186,10 @@ video_maks_mb = 100        # ukuran maksimal video unduhan
 antrean_maks = 20          # panjang antrean
 proses_bersamaan_maks = 5  # proses berjalan bersamaan
 tmp_maks_gb = 2            # batas folder sementara
+limit_harian_aktif = ya    # ya/tidak: pakai jatah harian .ai .hd .rembg atau tidak
+limit_ai_harian = 5        # jatah .ai per hari untuk member
+limit_hd_harian = 5        # jatah .hd per hari untuk member
+limit_rembg_harian = 5     # jatah .rembg per hari untuk member
 ram_maks_gb = 4            # batas RAM (Windows, lewat batas-ram.ps1)
 cpu_maks_persen = 33       # batas CPU (Windows, lewat batas-ram.ps1)
 ```
@@ -244,7 +248,11 @@ Kalau nomor bot dipakai bersama orang lain, owner bisa membatasi **chat pribadi*
 
 ## Gambar lokal & API cadangan
 
-Untuk `.hd`, `.rembg`, dan `.ai` aturannya: **lokal dulu, API cadangan kedua.** Kalau program lokal tidak terpasang, gagal, atau dimatikan, bot otomatis memakai API (bila kamu isi). Kalau keduanya kosong, bot membalas bahwa fitur belum tersedia. Semuanya diatur di `pengaturan.ini` bagian `[gambar]` dan `[ai]`.
+Untuk `.hd`, `.rembg`, dan `.ai` aturannya: **lokal dulu, API cadangan kedua.** Kalau program lokal tidak terpasang, gagal, atau dimatikan, bot otomatis memakai API (bila kamu isi). Kalau keduanya kosong, bot membalas bahwa fitur belum tersedia. Semuanya diatur di `pengaturan.ini` bagian `[gambar]`, `[ai]`, dan `[limit]`.
+
+Ketiganya **wajib `.daftar`** dan dibatasi jatah harian untuk member (`[limit]`: `limit_ai_harian`, `limit_hd_harian`, `limit_rembg_harian`; bawaan 5 kali/hari, `0` = ditutup untuk member). Owner tanpa batas. Jatah reset otomatis pukul 00.00 menurut jam komputer bot, dan **tidak berkurang** bila prosesnya gagal.
+
+Kalau tidak mau memakai jatah sama sekali, set `limit_harian_aktif = tidak` di bagian `[limit]`: `.ai`, `.hd`, dan `.rembg` jadi bebas untuk semua member tanpa hitungan (`limit_harian.json` tidak dipakai). Bawaannya `ya`.
 
 ### `.hd` — perbesar gambar anime
 
@@ -272,7 +280,7 @@ Model diunduh otomatis saat pemakaian pertama.
   - Model harus mendukung gambar. Bawaan `gemma3:1b` **tidak bisa**. Untuk lokal, pasang model vision (`ollama pull gemma3:4b`, lalu `.aimodel gemma3:4b`), atau pakai API cadangan.
   - Bila model lokal tidak bisa melihat gambar, gambarnya dikirim ke API cadangan (layanan pihak ketiga). Isi `ai_api_gambar = tidak` kalau tidak mau.
 - **API cadangan:** isi bagian `[ai]` di `pengaturan.ini`. Penyedia: `openai` (apa pun yang kompatibel dengan `/chat/completions`) atau `gemini` (API resmi Google).
-- Setiap pertanyaan memotong sedikit saldo virtual pemain (bawaan Rp1.000, diubah owner lewat `.aiharga`) dan dikembalikan bila AI gagal.
+- **Tanpa saldo:** `.ai` tidak memotong wallet. Yang dibatasi jatah harian `limit_ai_harian` (bagian `[limit]`, bawaan 5 tanya/hari; bisa dimatikan dengan `limit_harian_aktif = tidak`); sisa jatah tampil di footer jawaban dan di `.info`. Jatah tidak berkurang bila AI gagal, dan pemain sudahmati tetap boleh bertanya.
 
 **Contoh memakai Gemini saja (melewati Ollama):**
 
@@ -320,7 +328,7 @@ wa-virgobot/
    └─ _contoh/            template fitur baru
 ```
 
-File yang **dibuat otomatis saat pertama dibutuhkan atau diubah** (tidak ikut repo; mis. `config.json` baru muncul saat pengaturan pertama diubah lewat perintah): `auth/`, `auth_backup/`, `tmp/`, `config.json`, `pengaturan.ini`, `user.json`, `dataplayerjudol.json`, `taruhan.json`, `afk.json`, `inves.json`, `fx.json`, `fumo.json`, `status.json`, `ai_config.json`, `bot.lock`.
+File yang **dibuat otomatis saat pertama dibutuhkan atau diubah** (tidak ikut repo; mis. `config.json` baru muncul saat pengaturan pertama diubah lewat perintah): `auth/`, `auth_backup/`, `tmp/`, `config.json`, `pengaturan.ini`, `user.json`, `dataplayerjudol.json`, `taruhan.json`, `afk.json`, `inves.json`, `fx.json`, `fumo.json`, `status.json`, `ai_config.json`, `limit_harian.json`, `bot.lock`.
 
 ---
 
@@ -351,6 +359,10 @@ Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.m
 | Mengubah `pengaturan.ini` tapi tak berpengaruh | Matikan bot (dan jendela PowerShell) lalu jalankan lagi. Baca peringatan di terminal |
 | Sesi login hilang/rusak | Bot mati dulu, lalu `node restore-auth.js` |
 | `.hd` / `.rembg` bilang belum tersedia | Program lokal belum terpasang **dan** API cadangan belum diisi. Lihat [Gambar lokal & API cadangan](#gambar-lokal--api-cadangan) |
+| `.ai` / `.hd` / `.rembg` bilang jatah habis | Member dibatasi `limit_ai_harian` / `limit_hd_harian` / `limit_rembg_harian` (bagian `[limit]`, bawaan 5/hari) dan reset pukul 00.00 jam komputer bot. `0` = ditutup untuk member. Owner tanpa batas |
+| Ingin member bebas memakai `.ai` / `.hd` / `.rembg` tanpa jatah | Set `limit_harian_aktif = tidak` di bagian `[limit]` lalu restart. Semua orang bebas, `limit_harian.json` tidak dipakai, dan `.info` menampilkan `DIMATIKAN` |
+| Jatah reset jam 07.00, bukan 00.00 | Jam komputer bot memakai UTC (umum di server Linux). Set `TZ=Asia/Jakarta` sebelum menjalankan bot, atau ubah zona waktu sistem |
+| `.ai` / `.hd` / `.rembg` minta `.daftar` | Disengaja: ketiganya memakai akun pemain sebagai kunci jatah harian |
 | `.antilink` tidak menghapus pesan | Bot harus menjadi **admin grup** |
 | Bot lambat / "antrean ke-N" | Normal saat banyak permintaan. Atur `antrean_maks` dan `proses_bersamaan_maks` |
 | Fitur "penyimpanan penuh" | Folder `tmp/` mencapai `tmp_maks_gb`. Folder itu aman dihapus saat bot mati |
