@@ -8,14 +8,16 @@ Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` di
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
+Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
+
 | Folder | Perintah | Jenis |
 |---|---|---|
 | `stiker/` | .s .sd .sa .sad .smix .smixd .sbs* .sc* .smeme .smemed .swm .setpack .setauthor .setlimitsa .setfps .setsmix | direct |
 | `konversi/` | .toimg .togif .tovid .tomp3 .pudin .burikin | direct |
-| `unduh/` | .dl .dla .play .spotify .nndsearch .sauce .del .fb .ig .yt .tt .x .twitter .nnd (+ `kit.js`: balasan angka/pilihan) | direct |
+| `unduh/` | .dl .dla .play .spotify .nndsearch .sauce .del .fb .ig .yt .tt .x .nnd (+ `kit.js`: balasan angka/pilihan) | direct |
 | `gambar/` | .pin .pixiv .nsfw | direct |
-| `hd/` | .hd .remini .upscale .waifu2x (perbesar gambar anime sesuai `hd_skala`, bawaan 2x; waifu2x/Real-CUGAN lokal → API cadangan) | direct |
-| `rembg/` | .rembg .removebg .nobg (hapus background; rembg lokal → API cadangan) | direct |
+| `hd/` | .hd (perbesar gambar anime sesuai `hd_skala`, bawaan 2x; waifu2x/Real-CUGAN lokal → API cadangan) | direct |
+| `rembg/` | .rembg (hapus background; rembg lokal → API cadangan) | direct |
 | `crop/` | .crop (potong gambar ke rasio bebas) | direct |
 | `alat/` | .qr .qrscan | direct |
 | `grup/` | .listadmin .infogc .getppgc .setgambarsm .hidetag .kick .setppgc .setnamagc .setdeskripsigc .sambutmember .getpp .tambahkegrup | direct |
@@ -25,19 +27,19 @@ Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` di
 | `hiburan/` | .fc .rawr .kontakowner .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | direct |
 | `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman (tersembunyi: `.menu status`, hanya owner; diatur nomor bot/owner asli) | direct |
 | `ai/` | .ai .aimodel .aiprompt .aiharga .aitemp (Ollama lokal → API cadangan: OpenAI/Gemini; berbayar wallet) | non-direct |
-| `akun/` | .daftar .profile/.profil .setbio .deluser/.hapususer | non-direct |
-| `wallet/` | .wallet .daily .transferwallet .redeem .topsultan .topwallet .topbottom .topgembel .tambahwallet .kurangiwallet .setredeem | non-direct |
+| `akun/` | .daftar .profile .setbio .deluser | non-direct |
+| `wallet/` | .wallet .daily .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | non-direct |
 | `judi/` | .slot .tobat .settingslot .kirimbansos | non-direct |
 | `pinjol/` | .pinjol .bayarpinjol | non-direct |
-| `takdir/` | .vasektomi .jualorgan/.jualginjal .revive | non-direct |
+| `takdir/` | .vasektomi .jualorgan .revive | non-direct |
 | `level/` | .level .toplevel | non-direct |
 | `inves/` | .inves .cekinves .cekkoin .tarikinves | non-direct |
-| `fx/` | .fx .forex .cekfx .cekforex .tarikfx .tarikforex | non-direct |
-| `balap/` | .balap .balapkuda .balapuma (balap kuda, hanya grup, taruhan lewat `api.wager`) | non-direct |
+| `fx/` | .fx .cekfx .tarikfx | non-direct |
+| `balap/` | .balap (balap kuda, hanya grup, taruhan lewat `api.wager`) | non-direct |
 | `gacha/` | .gacha .koleksi .pajang .copot (gacha fumo; data `fumo.json`; animasi kapsul + pilihan 1x/10x) | non-direct |
-| `blackjack/` | .bj .blackjack | non-direct |
+| `blackjack/` | .bj | non-direct |
 | `suit/` | .suit | non-direct |
-| `tictactoe/` | .ttt .tictactoe | non-direct |
+| `tictactoe/` | .ttt | non-direct |
 | `tebakangka/` | .tebakangka | non-direct |
 | `tebakkata/` | .tebakkata | non-direct |
 | `tebakbendera/` | .tebakbendera | non-direct |
@@ -63,7 +65,7 @@ module.exports = (api) => ({
 Cara membuat fitur baru: salin `_contoh/` menjadi `modul/<namafitur>/` (tanpa `_`), ubah isinya, restart bot.
 
 ## Alias
-Alias perintah (mis. `.ytmp4` → `.yt`) ada di satu tabel `CMD_ALIASES` di `virgobot.js`, bukan di tiap modul. Alias yang didaftarkan langsung oleh modul (mis. `.remini`, `.profil`, `.balapkuda`) tetap di modulnya.
+Semua alias (perintah dan kategori `.menu`) ada di `_inti/alias.js`. Modul hanya mendaftarkan perintah asli di `cmds`. Menulis alias di menu: `const { aliasTeks } = require('../_inti/alias')` lalu `aliasTeks('.hd')`.
 
 ## Menu
 Tiap modul membawa teks menunya sendiri:
@@ -88,6 +90,7 @@ Folder berawalan `_` tidak dimuat loader perintah. `virgobot.js` me-require file
 | `qr.js` | pustaka QR (qrcode/jsqr) dan konstanta `.qr`/`.qrscan` |
 | `afk.js` | pushName, penyimpanan dan pengecekan AFK |
 | `dasar.js` `takdir.js` `slot.js` `pinjol.js` `pemain.js` `taruhan.js` `balasan.js` | data pemain, judol, pinjol, taruhan, balasan angka |
+| `alias.js` | semua alias perintah dan kategori `.menu` (helper murni, di-require langsung) |
 | `apicadangan.js` | klien API cadangan untuk `hd`, `rembg`, `ai` (helper murni, di-require langsung oleh modulnya) |
 | `cariprogram.js` | pencari program lokal (waifu2x, rembg) untuk `hd` dan `rembg` (helper murni) |
 

@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **38 modul fitur**, **75 kunci `pengaturan.ini`** (44 angka + 31 teks), `virgobot.js` ±1.430 baris, versi menu `1.2.0 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **38 modul fitur**, **75 kunci `pengaturan.ini`** (44 angka + 31 teks), `virgobot.js` ±1.450 baris, versi menu `1.2.0 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -67,8 +67,8 @@ Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang mem
 
 ```
 wa-virgobot/
-├─ virgobot.js            INTI (~1.430 baris): pengaturan, menu, .menu, .aktif/.nonaktif, loader modul,
-│                         CMD_ALIASES, handle() (routing pesan), auth/backup, koneksi, shutdown.
+├─ virgobot.js            INTI (~1.450 baris): pengaturan, menu, .menu, .aktif/.nonaktif, loader modul,
+│                         handle() (routing pesan), auth/backup, koneksi, shutdown.
 ├─ baca-pengaturan.js     pembaca + validasi pengaturan.ini (dimuat PALING AWAL; DEFS angka + DEFS_TEKS)
 ├─ pengaturan.contoh.ini  contoh batas yang ikut repo; disalin otomatis jadi pengaturan.ini
 ├─ pengaturan.ini         file yang benar-benar dibaca bot (TIDAK ikut repo)
@@ -82,6 +82,7 @@ wa-virgobot/
 ├─ CATATAN-FITUR.md       catatan keputusan/jebakan per fitur (isi §9; tulis catatan baru di sini)
 ├─ modul/
 │  ├─ _inti/              MESIN BERSAMA (bukan perintah). Lihat §6.
+│  │  └─ alias.js         SEMUA alias perintah + kategori .menu (§9.16)
 │  ├─ <fitur>/index.js    38 modul fitur, dimuat otomatis (unduh/ juga punya kit.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
 │  └─ README.md           ringkasan singkat folder modul
@@ -116,7 +117,7 @@ Hulu: `sock.ev 'messages.upsert'` di `start()` → `handle(sock, msg, isOwner)`.
 
 **3.2 `handle()` — urutan langkah**
 
-Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (mis. `.ytmp4` → `.yt`), jadi semua langkah di bawah melihat nama perintah asli.
+Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (tabel di `_inti/alias.js`; mis. `.ytmp4` → `.yt`), jadi semua langkah di bawah melihat nama perintah asli.
 
 1. Mode privat (`conf.privateBot`): non-owner diabaikan — **grup maupun chat pribadi**. Karena permainan yang menunggu pilihan/giliran pemain tidak bisa dilanjutkan, `.privatebot on` membatalkan permainan bertaruhan yang sedang berjalan (`abortPrivateGames()` → `abortPrivate()` tiap game) dan timeout tiap game juga membatalkan alih-alih menghukum kalah bila `privateMode()` true (§9.15).
 2. Bangun konteks `ctx`: `sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd, send, reply, react, submit (antrean), cutNotice`. Sesudahnya **`.whitelist`** (`whitelist.allowed`, hanya chat pribadi non-owner): saat aktif, nomor yang tidak terdaftar **didiamkan** (tanpa balasan, log 1×/60 dtk) dan grup tidak terpengaruh (grup tetap diatur `.aktif`). Karena langkah 1 sudah memuat `privateBot`, whitelist tidak berpengaruh saat mode privat aktif. Pengecualian: pilihan/nyerah `.suit` grup lewat chat pribadi (`modApi.suit.dmPick`); fitur grup lain yang meminta balasan lewat chat pribadi harus ditambahkan sebagai pengecualian di sini. Rincian di §9.14.
@@ -161,7 +162,7 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (mis. `.ytmp4` → `.
 - **`expose`:** `level` → `api.level.levelUpText`/`addXp`/`levelOf`/`xpFor`/`rewardFor`; `gacha` → `profileLine`/`go`; `unduh` → `modApi.unduh.pending`; `stiker` → `modApi.stiker.pending`; `status` → `modApi.status.onStatus`.
 - **Hook:** `onAny(c)` (semua pesan), `onText(c)` (teks non-perintah; `true` = pesan terpakai, hentikan pemrosesan), `flush()` dipanggil `shutdown()` (game menyimpan/refund state, timer dibersihkan), `abortPrivate()` dipanggil `abortPrivateGames()` saat `.privatebot on` (dan saat timeout tiap game) — membatalkan permainan berjalan + mengembalikan taruhan, jumlah yang dibatalkan dikembalikan sebagai angka (§9.15).
 - **Menu:** tiap modul membawa teks menunya. Bagian: `stiker efek audio unduh alatgambar carigambar akun ekonomi game hiburan grup pengaturan lainnya` + tersembunyi `rahasia`, `status`. Kategori kosong disembunyikan. Builder (`buildMenu*`, `MENU_ALIASES`) ada di `virgobot.js`.
-- **Alias perintah (`CMD_ALIASES`):** satu `Map` di bawah `loadModules()`. `handle()` menghitung `cmd = CMD_ALIASES.get(cmd0) || cmd0` sebelum routing, jadi alias berlaku di semua jalur. `text`/`first`/`arg` tidak diubah. Alias aktif: `.ytmp4`→`.yt` · `.lowres`→`.burikin` · `.tf`→`.transferwallet` · `.stiker`→`.s` · `.pinterest`→`.pin` · `.unduh`→`.dl` · `.bc`/`.broadcast`→`.announcement`. Alias bentrok/menunjuk perintah tak ada dilewati dengan `⚠️ Alias ...`. Alias yang didaftarkan langsung oleh modul (mis. `.profil`, `.balapkuda`, `.remini`) tidak perlu dipindah.
+- **Alias (semuanya di `modul/_inti/alias.js`, §9.16):** `PERINTAH` (`'.asli': ['.alias']`) jadi `CMD_ALIASES`; `KATEGORI`/`KATEGORI_GABUNGAN`/`MENU_SEMUA` untuk argumen `.menu`. `handle()` menghitung `cmd = CMD_ALIASES.get(cmd0) || cmd0` sebelum routing, jadi alias berlaku di semua jalur dan modul hanya melihat perintah asli. `text`/`first`/`arg` tidak diubah. Alias bentrok/menunjuk perintah tak ada dilewati dengan `⚠️ Alias ...`. Modul hanya mendaftarkan perintah asli di `cmds`. Satu pengecualian: `.help` tetap di `virgobot.js` (§1 butir 1).
 - **Shutdown:** `shutdown()` memanggil `flush()` tiap modul, lalu backup auth.
 
 ---
@@ -170,16 +171,16 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (mis. `.ytmp4` → `.
 
 `direct` = dilayani `handle()` langkah 8. Selain itu lewat `playerCommand`.
 
-Kolom "Jenis & catatan" yang berisi `§9.x` menunjuk ke bagian di [`CATATAN-FITUR.md`](CATATAN-FITUR.md).
+Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (§9.16). Kolom "Jenis & catatan" yang berisi `§9.x` menunjuk ke bagian di [`CATATAN-FITUR.md`](CATATAN-FITUR.md).
 
 | Folder | Perintah | Menu | Jenis & catatan |
 |---|---|---|---|
 | `stiker/` | .s .sd .sa .sad .smix .smixd .sbs* .sc* .smeme .smemed .swm .setpack .setauthor .setlimitsa .setfps .setsmix | stiker, pengaturan | direct; mesin `_inti/stiker.js`; §9.1–9.3 |
 | `konversi/` | .toimg .togif .tovid .tomp3 .pudin .burikin | audio, efek, alatgambar | direct; mesin `_inti/stiker.js` |
-| `unduh/` (+`kit.js`) | .dl .dla .play .spotify .nndsearch .sauce .del .fb .ig .yt .tt .x .twitter .nnd | unduh, audio, carigambar, lainnya | direct; mesin `_inti/unduh.js`; `kit.js` = balasan angka; §9.4–9.5 |
+| `unduh/` (+`kit.js`) | .dl .dla .play .spotify .nndsearch .sauce .del .fb .ig .yt .tt .x .nnd | unduh, audio, carigambar, lainnya | direct; mesin `_inti/unduh.js`; `kit.js` = balasan angka; §9.4–9.5 |
 | `gambar/` | .pin .pixiv .nsfw | carigambar, pengaturan | direct; mesin `_inti/gambar.js` |
-| `hd/` | .hd (.remini .upscale .waifu2x) | alatgambar | direct; waifu2x/realcugan lokal → API cadangan; §9.9 |
-| `rembg/` | .rembg (.removebg .nobg) | alatgambar | direct; rembg lokal → API cadangan; §9.9 |
+| `hd/` | .hd | alatgambar | direct; waifu2x/realcugan lokal → API cadangan; §9.9 |
+| `rembg/` | .rembg | alatgambar | direct; rembg lokal → API cadangan; §9.9 |
 | `crop/` | .crop | alatgambar | direct; potong tengah via ffmpeg; §9.6 |
 | `alat/` | .qr .qrscan | alatgambar | direct; pustaka `_inti/qr.js` |
 | `grup/` | .listadmin .infogc .getppgc .getpp .hidetag .kick .setppgc .setnamagc .setdeskripsigc .sambutmember .setgambarsm .tambahkegrup | grup, pengaturan | direct; helper `_inti/grup.js` |
@@ -189,24 +190,24 @@ Kolom "Jenis & catatan" yang berisi `§9.x` menunjuk ke bagian di [`CATATAN-FITU
 | `hiburan/` | .fc .rawr .kontakowner .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | hiburan, lainnya, rahasia | direct; `.ragnamok` jangan diubah (§1); §9.7 |
 | `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman | tersembunyi (`.menu status`, owner) | direct; `status.json`; §9.8 |
 | `ai/` | .ai .aimodel .aiprompt .aiharga .aitemp | hiburan, pengaturan | non-direct; Ollama → API; biaya wallet via `wager.lock`; `ai_config.json`; §9.9 |
-| `akun/` | .daftar .profile/.profil .setbio .deluser/.hapususer | akun, rahasia | non-direct; memakai `api.gacha.profileLine` |
-| `wallet/` | .wallet .daily .transferwallet .redeem .topsultan .topwallet .topbottom .topgembel .tambahwallet .kurangiwallet .setredeem | ekonomi, pengaturan | non-direct |
+| `akun/` | .daftar .profile .setbio .deluser | akun, rahasia | non-direct; memakai `api.gacha.profileLine` |
+| `wallet/` | .wallet .daily .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | ekonomi, pengaturan | non-direct |
 | `judi/` | .slot .tobat .settingslot .kirimbansos | ekonomi, rahasia | non-direct; mesin `_inti/slot.js`, `taruhan.js`; §9.10 |
 | `pinjol/` | .pinjol .bayarpinjol | ekonomi | non-direct; mesin `_inti/pinjol.js` |
-| `takdir/` | .vasektomi .jualorgan/.jualginjal .revive | rahasia | non-direct; mesin `_inti/takdir.js` |
+| `takdir/` | .vasektomi .jualorgan .revive | rahasia | non-direct; mesin `_inti/takdir.js` |
 | `level/` | .level .toplevel | akun | non-direct; `onAny` (XP); `expose` level |
 | `inves/` | .inves .cekinves .cekkoin .tarikinves | ekonomi | non-direct; `inves.json`; §9.12 |
-| `fx/` | .fx .forex .cekfx .cekforex .tarikfx .tarikforex | ekonomi | non-direct; `fx.json`; §9.12 |
-| `balap/` | .balap .balapkuda .balapuma | game | non-direct; hanya grup; `api.wager`; §9.11 |
+| `fx/` | .fx .cekfx .tarikfx | ekonomi | non-direct; `fx.json`; §9.12 |
+| `balap/` | .balap | game | non-direct; hanya grup; `api.wager`; §9.11 |
 | `gacha/` | .gacha .koleksi .pajang .copot | game | non-direct; `fumo.json`; §9.11 |
-| `blackjack/` | .bj .blackjack | game | non-direct; `api.wager`; `abortPrivate` (§9.15) |
+| `blackjack/` | .bj | game | non-direct; `api.wager`; `abortPrivate` (§9.15) |
 | `suit/` | .suit | game | non-direct; `api.wager`; `expose.dmPick` = pengecualian whitelist untuk pilihan lewat chat pribadi (§9.14); `abortPrivate` (§9.15) |
-| `tictactoe/` | .ttt .tictactoe | game | non-direct; `api.wager`; `abortPrivate` (§9.15) |
+| `tictactoe/` | .ttt | game | non-direct; `api.wager`; `abortPrivate` (§9.15) |
 | `tebakangka/` | .tebakangka | game | non-direct; `api.quiz` + `api.level`; §9.12 |
 | `tebakkata/` `tebakbendera/` `tebaktokoh/` `tebakunsur/` | .tebakkata .tebakbendera .tebaktokoh .tebakunsur | game | non-direct; `api.quiz` + `api.level` |
 | `math/` `family100/` `deretangka/` | .math .family100 .deretangka | game | non-direct; `api.quiz` + `api.level` (`deretangka` = soal TIU CPNS) |
 | `doa/` | .doa | hiburan | non-direct; placebo, tanpa RNG |
-| `announcement/` | .announcement (alias .bc .broadcast) .addbc .delbc .listbc | pengaturan | non-direct; teks polos ke grup aktif yang ada di list bc (owner asli); §9.13 |
+| `announcement/` | .announcement .addbc .delbc .listbc | pengaturan | non-direct; teks polos ke grup aktif yang ada di list bc (owner asli); §9.13 |
 | `_contoh/` | — | — | template fitur baru (tidak dimuat) |
 
 Pemain/ekonomi: `akun/ wallet/ judi/ pinjol/ takdir/` hanya berisi perintah. Data pemain, mesin slot/pinjol/takdir, taruhan, dan balasan angka ada di `_inti/`.
@@ -217,7 +218,7 @@ Pemain/ekonomi: `akun/ wallet/ judi/ pinjol/ takdir/` hanya berisi perintah. Dat
 
 Dimuat `virgobot.js` lewat `require('./modul/_inti/<x>')(intiCore)`. Setiap file berbentuk `module.exports = (core) => { ...; return { ... } }`. **`intiCore`** adalah objek getter (`get X() { return X }`) di `virgobot.js`; file `_inti` memakai `core.X` untuk apa pun milik file lain.
 
-Dua file **bukan** pola `(core) =>`: `apicadangan.js` dan `cariprogram.js` adalah helper murni (`module.exports = { ... }`), di-`require` langsung oleh modul `hd`, `rembg`, `ai` (`../_inti/...`). Keduanya tidak membaca pengaturan sendiri; nilainya dikirim pemanggil dari `pengaturan.ini`.
+Tiga file **bukan** pola `(core) =>`: `alias.js` (data murni semua alias; di-`require` langsung oleh `virgobot.js` dan modul yang menulis alias di menu, di luar urutan §6.1 karena tidak bergantung pada apa pun), `apicadangan.js` dan `cariprogram.js` adalah helper murni (`module.exports = { ... }`), di-`require` langsung oleh modul `hd`, `rembg`, `ai` (`../_inti/...`). Keduanya tidak membaca pengaturan sendiri; nilainya dikirim pemanggil dari `pengaturan.ini`.
 
 ### 6.1 Urutan `require` (WAJIB dijaga)
 
@@ -259,6 +260,7 @@ Kenapa penting:
 | `pemain.js` | data pemain & judol | `userLoad/Save/Find`, `judolLoad/Save/Get/Ensure`, `makeJsonStore`, `playerSelf/Who`, `findPlayerTarget`, `parseAmount`, `parseTargetAmount`, `playerMention`, `gamePending/gameAsk/gameEdit`, `userSaveHooks/userDeleteHooks`, teks (`DEAD_TEXT`, `GENDER_TEXT`, dst.) |
 | `taruhan.js` | taruhan, kuis, tobat | `wager` (`enter`/`lock`/`pay`/`refund`/`recover`), `quiz`, `warnJudi`, `tobatApply`, `TOBAT_COOLDOWN_MS` |
 | `balasan.js` | balasan angka pemain | `playerReply` (gender daftar, bansos slot, verifikasi jual organ) |
+| `alias.js` | semua alias (helper murni) | `ALIAS_PERINTAH`, `ALIAS_MENU`, `MENU_SEMUA`, `aliasTeks`, `masalah`; §9.16 |
 | `apicadangan.js` | klien API cadangan (helper murni) | `postGambar`, `chatOpenAI`, `chatGemini`, `isImg`, `bersih`, `parseParam`, `cariGambar`. Key API dibersihkan dari semua pesan galat (`bersih`) |
 | `cariprogram.js` | cari program lokal (helper murni) | `cariProgram` (urutan: nilai `pengaturan.ini` → `tools/` → PATH), `ROOT` |
 
@@ -382,7 +384,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | Video "terlalu besar" / unduhan dibatalkan | `video_maks_mb` / `audio_maks_mb` / `foto_maks_mb` (juga dipakai `--max-filesize` yt-dlp) |
 | `.del` tidak menghapus / galat | `unduh/index.js` `cmd_del`; pesan orang lain butuh bot admin grup; log `🗑️ .del oleh` / `❌ .del:`; §9.5 |
 | `.crop` gagal | `crop/index.js` (`parseRatio`, `cropFilter`); `ffmpeg` di PATH; hanya gambar, rasio 1:5 s.d. 5:1 |
-| Alias tidak jalan / `⚠️ Alias ...` | tabel `CMD_ALIASES` di `virgobot.js` |
+| Alias tidak jalan / `⚠️ Alias ...` | tabel `PERINTAH` di `modul/_inti/alias.js`; §9.16 |
 | Fitur status tidak jalan | `status/index.js` (`onStatus`, `proses`, `phoneOf`); `.menu status`; log `👁️ Status dilihat` / `📥 Status … dikirim` / `⚠️ Gagal …`; §9.8 |
 | `.slot`, `.tobat`, bansos | `judi/index.js` + `_inti/slot.js`, `taruhan.js`, `balasan.js` |
 | `.settingslot` tidak dibalas / mode tidak berubah | harus owner (non-owner sengaja diabaikan); `slotMode`/`slotRtp` di `config.json`; `cmdSettingSlot` |
@@ -424,7 +426,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 
 ### 8.3 Pola log
 
-`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 38 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 8) · `📩 .cmd dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
+`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 38 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 26) · `📩 .cmd dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
 
 ---
 
@@ -442,7 +444,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
 **Cara menambah**
 
-- **Alias untuk perintah yang sudah ada:** tambah satu baris di `CMD_ALIASES` (`virgobot.js`). Tidak perlu menyentuh modul.
+- **Alias untuk perintah yang sudah ada:** tambahkan namanya di `PERINTAH` (`modul/_inti/alias.js`). Jangan didaftarkan di `cmds` modul. Alias kategori `.menu`: `KATEGORI` di file yang sama. Lihat §9.16.
 - **Perintah baru:** salin `modul/_contoh/index.js` ke `modul/<nama>/index.js` (tanpa `_`), isi `cmds`, `run`, `menus`, `menuOrder`, restart. Tidak perlu menyentuh `virgobot.js`. Template `_contoh` memakai `direct: true`; hapus baris itu untuk gaya `playerCommand`.
 - **Mesin yang dipakai ≥ 2 modul:** taruh di `_inti/` (pola §6.2), tambah getter di `intiCore` dan `modApi.core`.
 - **Batas baru yang bisa disetel:** §7.1.
@@ -474,8 +476,8 @@ Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 - **Versi menu** (`1.2.0 alpha`) ditulis langsung di `virgobot.js` (`buildMenu`, `buildMenuFull`), bukan dari `package.json`.
 - **Menu `.ragnamok`** bertuliskan "Spam nomor orang dengan stiker jomok" padahal perintahnya hanya membalas penolakan bercanda. Sengaja dibiarkan (§1 butir 2).
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.
-- Nama perintah di log/pesan galat bisa berbeda dari yang diketik: alias `CMD_ALIASES` tampil sebagai **target** (mis. `.ytmp4` → `.yt`), sedangkan alias yang didaftarkan modul sendiri (`.profil`, `.removebg`, `.kick`, dst.) tampil sebagai nama yang diketik karena memang perintah terpisah.
-- Alias `.hd`/`.rembg` (`.remini`, `.nobg`, dst.) didaftarkan langsung oleh modulnya, bukan di `CMD_ALIASES`.
+- Nama perintah di log/pesan bisa berbeda dari yang diketik: semua alias tampil sebagai **perintah asli** (mis. `.ytmp4` → `.yt`, `.twitter` → `.x`).
+- Beberapa kalimat bantuan menyebut alias secara manual, tidak lewat `aliasTeks` (§9.16).
 - **Atribusi pihak ketiga:** `computeAudioStreamingSidecar` dan patch encode/decode stiker bersuara serta `relaySound` (`_inti/stiker.js`), `refreshSessions` dan `cacheSent` (`_inti/infra.js`), wrapper `sock.sendMessage` dan opsi `makeWASocket` (`virgobot.js`) diadaptasi dari WAudioSticker dan mengacu ke whatsapp-figurinhas-com-som (keduanya MIT). **Jangan hapus komentar atribusi di atas fungsi-fungsi itu maupun `THIRD_PARTY_NOTICES.md`**; kalau fungsinya dipindah atau ditulis ulang total, perbarui keduanya.
 - **Lisensi proyek bukan MIT:** `LICENSE` = PolyForm Noncommercial 1.0.0 (*source-available*, bukan open source OSI). Jangan mengganti `LICENSE`, menghapus baris `Required Notice:`, atau menyatakan seluruh repo open source. Hanya bagian yang memang diadaptasi dari proyek MIT yang tetap MIT.
 
@@ -491,7 +493,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 | menambah getter/berkas di `_inti` | §6.3, §6.4 (dan §6.1 bila urutan `require` berubah) |
 | menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 75), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
 | menambah kunci `config.json` | §7.2 (daftar kunci + catatan bila `loadConf()` tidak mengisi bawaannya), `README.md` §3 bila terlihat pengguna |
-| menambah alias | §4 (daftar alias), §8.3 (jumlah alias) |
+| menambah alias | cukup `modul/_inti/alias.js`; perbarui jumlah alias di §8.3 |
 | mengubah urutan pemrosesan di `handle()` | §3 |
 | menemukan jebakan baru | `CATATAN-FITUR.md` (bagian `§9.x` yang sesuai; tulis di §9.13 bila belum ada) atau §8.2 (galat umum) |
 | membuat bagian catatan fitur baru | daftar isi `CATATAN-FITUR.md`, plus rujukan `§9.x` di §5/§8.1 |

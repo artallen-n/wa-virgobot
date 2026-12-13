@@ -173,7 +173,7 @@ module.exports = (api) => {
     return
   }
 
-  // tautan platform (.fb .ig .yt .tt .x .twitter .nnd, lihat PLATFORMS)
+  // tautan platform (.fb .ig .yt .tt .x .nnd, lihat PLATFORMS; alias di _inti/alias.js)
   async function cmd_platform(mctx) {
     const kit = makeKit(core, mctx)
     const { askDlChoice } = kit

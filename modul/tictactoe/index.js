@@ -1,6 +1,7 @@
 // modul/tictactoe/index.js — tic-tac-toe PvP.
 // Gratis: semua orang bisa main, termasuk yang belum .daftar. Tidak ada taruhan dan tidak ada hadiah.
 // Taruhan: kedua pemain wajib terdaftar dan memakai api.wager (min Rp1.000).
+const { aliasTeks } = require('../_inti/alias')
 const WAIT_MS = 60 * 1000
 const TURN_MS = 60 * 1000
 const MIN_BET = 1000
@@ -367,10 +368,10 @@ module.exports = (api) => {
     name: 'tictactoe',
     menuOrder: 30,
     menus: {
-      game: `▸ *.ttt @user [taruhan]* — tic-tac-toe, isi kotak *.ttt <1-9>* (alias *.tictactoe*), nyerah/timeout = kalah
+      game: `▸ *.ttt @user [taruhan]* — tic-tac-toe, isi kotak *.ttt <1-9>* (alias ${aliasTeks('.ttt', { tebal: true, pemisah: ' / ' })}), nyerah/timeout = kalah
    Tanpa taruhan = gratis. Taruhan min Rp1.000 (perlu .daftar).`,
     },
-    cmds: ['.ttt', '.tictactoe'],
+    cmds: ['.ttt'],
     run,
     abortPrivate,
     flush: () => { for (const s of [...sessions.values()]) cancel(s) },

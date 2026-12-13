@@ -7,6 +7,7 @@
 // sesudahnya, jadi mengubah SL/TP tidak berlaku mundur ke harga yang sudah lewat. m0 = pengali harga saat masuk; sl/tp = pengali harga pemicu (atau null).
 // Posisi yang kena SL/TP/likuidasi tetap tercatat sampai dicairkan dengan .tarikfx. Ditulis HANYA saat buka/ubah/tutup posisi, tandai notifikasi, atau pertama kali (salt).
 // Uang margin keluar dari wallet dan disimpan terpisah (tidak ikut .topsultan).
+const { aliasTeks } = require('../_inti/alias')
 const MIN_FX = 10000
 const FEE = 0.02 // biaya admin saat tutup, dari NILAI posisi (bukan dari untung), dibulatkan ke bawah (sama seperti .inves)
 const LEV_DEFAULT = 5
@@ -435,8 +436,8 @@ module.exports = (api) => {
     const ti = tradeIndex(now)
     let toks = c.arg.split(/\s+/).filter(Boolean)
     let mode = 'open'
-    if (['.cekfx', '.cekforex'].includes(c.cmd)) mode = 'cek'
-    else if (['.tarikfx', '.tarikforex'].includes(c.cmd)) mode = 'tarik'
+    if (c.cmd === '.cekfx') mode = 'cek'
+    else if (c.cmd === '.tarikfx') mode = 'tarik'
     else if (toks.length && ['cek', 'list', 'posisi'].includes(toks[0].toLowerCase())) { mode = 'cek'; toks = toks.slice(1) }
     else if (toks.length && ['tarik', 'tutup', 'close'].includes(toks[0].toLowerCase())) { mode = 'tarik'; toks = toks.slice(1) }
     else if (toks.length && ['ubah', 'edit', 'sltp'].includes(toks[0].toLowerCase())) { mode = 'ubah'; toks = toks.slice(1) }
@@ -592,12 +593,12 @@ module.exports = (api) => {
     menuOrder: 50,
     menus: {
       ekonomi: `_Forex fiktif_ (perlu .daftar, tutup Sabtu-Minggu WIB)
-▸ *.fx <beli/jual> <pair> <jumlah/all> [x<lev>] [sl <..>] [tp <..>]* — leverage x1-x${LEV_MAX} (default x${LEV_DEFAULT}), min Rp10.000 (alias *.forex*)
+▸ *.fx <beli/jual> <pair> <jumlah/all> [x<lev>] [sl <..>] [tp <..>]* — leverage x1-x${LEV_MAX} (default x${LEV_DEFAULT}), min Rp10.000 (alias ${aliasTeks('.fx', { tebal: true, pemisah: ' / ' })})
 ▸ *.fx ubah <pair> [beli/jual] [sl <..>] [tp <..>]* — ubah SL/TP posisi berjalan
-▸ *.cekfx [pair]* — posisi + semua pair naik/turun (alias *.cekforex*)
-▸ *.tarikfx <pair/all>* — tutup posisi (admin ${FEE * 100}%, alias *.tarikforex*)`,
+▸ *.cekfx [pair]* — posisi + semua pair naik/turun (alias ${aliasTeks('.cekfx', { tebal: true, pemisah: ' / ' })})
+▸ *.tarikfx <pair/all>* — tutup posisi (admin ${FEE * 100}%, alias ${aliasTeks('.tarikfx', { tebal: true, pemisah: ' / ' })})`,
     },
-    cmds: ['.fx', '.forex', '.cekfx', '.cekforex', '.tarikfx', '.tarikforex'],
+    cmds: ['.fx', '.cekfx', '.tarikfx'],
     run,
     flush: () => { if (timer) clearInterval(timer) },
     _sim: { evalPos, openPos, closePos, editPos, resolveEditLevel, parseEditOpts, purge, makeMarket, resolveLevel, parseOpts, normPair, parseDir, liqMult, tradeIndex, tradeIndexToMs, isWeekend, nextOpenMs, nextCloseMs, fmtWIB, tick, PAIRS, LEV_MAX, FEE, RUIN, get: () => data },

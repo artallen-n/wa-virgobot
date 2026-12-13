@@ -1,9 +1,10 @@
-// modul/rembg/index.js — .rembg (alias .removebg .nobg): hapus background gambar -> PNG transparan.
+// modul/rembg/index.js — .rembg (alias di _inti/alias.js): hapus background gambar -> PNG transparan.
 // URUTAN: (1) rembg lokal (Python, `rembg i`)  ->  (2) API cadangan (rembg_api_* di pengaturan.ini, opsional).
 //  - rembg_lokal = tidak  -> lokal dilewati, langsung API.
 //  - rembg tidak ditemukan / error / timeout -> API. API kosong -> pesan jelas ke pengguna.
 // Hasil dikirim sebagai DOKUMEN PNG supaya transparansinya tidak hilang (WhatsApp mengubah foto biasa jadi JPEG).
 // Cara pasang rembg: README.md "Gambar lokal".
+const { aliasTeks } = require('../_inti/alias')
 const { downloadMediaMessage } = require('@whiskeysockets/baileys')
 const fs = require('fs')
 const { cariProgram } = require('../_inti/cariprogram')
@@ -13,7 +14,7 @@ module.exports = (api) => {
   const core = api.core
   const B = () => core.PENGATURAN.v
 
-  const usage = () => '✂️ *Hapus background*\nGunakan: kirim gambar dengan caption *.rembg*, atau balas gambar dengan *.rembg*\nAlias: .removebg .nobg\n\nHasil berupa PNG transparan (dikirim sebagai dokumen).'
+  const usage = () => `✂️ *Hapus background*\nGunakan: kirim gambar dengan caption *.rembg*, atau balas gambar dengan *.rembg*\nAlias: ${aliasTeks('.rembg')}\n\nHasil berupa PNG transparan (dikirim sebagai dokumen).`
 
   async function lokal(inF, outF) {
     const b = B()
@@ -85,13 +86,13 @@ module.exports = (api) => {
     })
   }
 
-  const HANDLERS = { '.rembg': cmd_rembg, '.removebg': cmd_rembg, '.nobg': cmd_rembg }
+  const HANDLERS = { '.rembg': cmd_rembg }
 
   return {
     name: 'rembg',
     menuOrder: 33,
     menus: {
-      alatgambar: '▸ *.rembg* (.removebg .nobg) — hapus background gambar jadi PNG transparan (kirim/balas gambar)',
+      alatgambar: `▸ *.rembg* (${aliasTeks('.rembg')}) — hapus background gambar jadi PNG transparan (kirim/balas gambar)`,
     },
     direct: true,
     cmds: Object.keys(HANDLERS),

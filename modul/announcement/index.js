@@ -1,5 +1,5 @@
 // modul/announcement/index.js — broadcast pengumuman ke grup aktif yang masuk list bc (khusus owner asli)
-// Alias .bc / .broadcast ada di CMD_ALIASES (virgobot.js). Teks dikirim polos, persis tulisan owner.
+// Alias .bc / .broadcast ada di modul/_inti/alias.js. Teks dikirim polos, persis tulisan owner.
 // Target = conf.bcGroups (list bc) yang juga ada di conf.groups (grup aktif).
 const DELAY_MIN = 4000
 const DELAY_MAX = 8000

@@ -1,9 +1,10 @@
-// modul/hd/index.js — .hd (alias .remini .upscale .waifu2x): perbesar gambar sesuai hd_skala (bawaan 2x), khusus anime.
+// modul/hd/index.js — .hd (alias di _inti/alias.js): perbesar gambar sesuai hd_skala (bawaan 2x), khusus anime.
 // URUTAN: (1) mesin lokal pilihan hd_mesin (waifu2x-ncnn-vulkan atau realcugan-ncnn-vulkan)  ->  (2) API cadangan (hd_api_* di pengaturan.ini, opsional).
 //  - hd_lokal = tidak  -> lokal dilewati, langsung API.
 //  - waifu2x tidak ditemukan / error / timeout -> API. API kosong -> pesan jelas ke pengguna.
 //  - Gambar yang DIKIRIM dibatasi hd_input_maks_px (sisi terpanjang, bawaan 2560). Hasil = ukuran asli x hd_skala.
 // Semua nilai diatur di pengaturan.ini bagian [gambar]. Cara pasang waifu2x: README.md "Gambar lokal".
+const { aliasTeks } = require('../_inti/alias')
 const { downloadMediaMessage } = require('@whiskeysockets/baileys')
 const fs = require('fs')
 const path = require('path')
@@ -14,7 +15,7 @@ module.exports = (api) => {
   const core = api.core
   const B = () => core.PENGATURAN.v // dibaca saat dipakai
 
-  const usage = () => `🖼️ *HD / Upscale anime (${B().hd_skala}x)*\nGunakan: kirim gambar dengan caption *.hd*, atau balas gambar dengan *.hd*\nAlias: .remini .upscale .waifu2x\n\n• Khusus gambar anime/ilustrasi, hasil ${B().hd_skala}x lipat (mesin: ${B().hd_mesin}, skala: hd_skala)\n• Gambar yang dikirim maksimal *${B().hd_input_maks_px} px* di sisi terpanjang\n• Hasil dikirim sebagai ${B().hd_kirim_sebagai}`
+  const usage = () => `🖼️ *HD / Upscale anime (${B().hd_skala}x)*\nGunakan: kirim gambar dengan caption *.hd*, atau balas gambar dengan *.hd*\nAlias: ${aliasTeks('.hd')}\n\n• Khusus gambar anime/ilustrasi, hasil ${B().hd_skala}x lipat (mesin: ${B().hd_mesin}, skala: hd_skala)\n• Gambar yang dikirim maksimal *${B().hd_input_maks_px} px* di sisi terpanjang\n• Hasil dikirim sebagai ${B().hd_kirim_sebagai}`
 
   async function ukuran(file) {
     const { stdout } = await core.execFileP('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', file])
@@ -124,13 +125,13 @@ module.exports = (api) => {
     })
   }
 
-  const HANDLERS = { '.hd': cmd_hd, '.remini': cmd_hd, '.upscale': cmd_hd, '.waifu2x': cmd_hd }
+  const HANDLERS = { '.hd': cmd_hd }
 
   return {
     name: 'hd',
     menuOrder: 32,
     menus: {
-      alatgambar: `▸ *.hd* (.remini .upscale .waifu2x) — perbesar gambar anime ${B().hd_skala}x, maks ${B().hd_input_maks_px} px (kirim/balas gambar)`,
+      alatgambar: `▸ *.hd* (${aliasTeks('.hd')}) — perbesar gambar anime ${B().hd_skala}x, maks ${B().hd_input_maks_px} px (kirim/balas gambar)`,
     },
     direct: true,
     cmds: Object.keys(HANDLERS),

@@ -702,7 +702,6 @@ const PLATFORMS = {
   '.yt': { name: 'YouTube', domains: ['youtube.com', 'youtu.be'] },
   '.tt': { name: 'TikTok', domains: ['tiktok.com'] },
   '.x': { name: 'X/Twitter', domains: ['x.com', 'twitter.com'] },
-  '.twitter': { name: 'X/Twitter', domains: ['x.com', 'twitter.com'] },
   '.nnd': { name: 'Niconico', domains: ['nicovideo.jp', 'nico.ms'] },
 }
 const DL_WAIT_MS = BATAS.tunggu_pilihan_dl_detik * 1000

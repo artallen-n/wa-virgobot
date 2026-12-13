@@ -1,4 +1,5 @@
 // modul/akun/index.js — dipindahkan dari virgobot.js. Data & mesin permainan tetap di file utama (api.core).
+const { aliasTeks } = require('../_inti/alias')
 module.exports = (api) => {
 const core = api.core
 
@@ -115,7 +116,7 @@ async function cmdDelUser(c) {
   if (!isOwner) return reply('❌ Khusus owner.')
   const firstTok = arg.split(/\s+/).filter(Boolean)[0] || ''
   const t = await findPlayerTarget(c, firstTok.startsWith('@') ? '' : firstTok)
-  const usage = 'Gunakan: *.deluser <nomor>* atau tag/reply orangnya.\nAlias: *.hapususer*'
+  const usage = `Gunakan: *.deluser <nomor>* atau tag/reply orangnya.\nAlias: ${aliasTeks('.deluser', { tebal: true, pemisah: ' / ' })}`
   if (t.error) return reply(t.error)
   if (t.none) return reply(usage)
   if (!t.key) return reply('❌ Pengguna itu belum terdaftar.')
@@ -140,10 +141,8 @@ async function cmdDelUser(c) {
 const HANDLERS = {
   '.daftar': cmdDaftar,
   '.profile': cmdProfile,
-  '.profil': cmdProfile,
   '.setbio': cmdSetbio,
   '.deluser': cmdDelUser,
-  '.hapususer': cmdDelUser,
 }
 
 return {
@@ -151,9 +150,9 @@ return {
   menuOrder: 1,
   menus: {
     akun: (cf) => `▸ *.daftar [nomor/nama]* — daftar akun bot
-▸ *.profile [nomor/@tag]* — lihat profil (alias *.profil*)
+▸ *.profile [nomor/@tag]* — lihat profil (alias ${aliasTeks('.profile', { tebal: true, pemisah: ' / ' })})
 ▸ *.setbio <teks>* — atur bio (maks. 250 karakter)`,
-    rahasia: (cf) => `🗑️ *.deluser <nomor/@tag>* (alias *.hapususer*) — hapus user dari user.json dan data judol (owner).`,
+    rahasia: (cf) => `🗑️ *.deluser <nomor/@tag>* (alias ${aliasTeks('.deluser', { tebal: true, pemisah: ' / ' })}) — hapus user dari user.json dan data judol (owner).`,
   },
   cmds: Object.keys(HANDLERS),
   run: (c) => HANDLERS[c.cmd](c),

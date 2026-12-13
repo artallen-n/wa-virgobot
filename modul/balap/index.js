@@ -4,6 +4,7 @@
 // Selain itu pot dipotong 5% (sink saldo), sisanya dibagi ke penebak benar sesuai proporsi taruhan.
 // Hasil ditentukan dan dibayar LEBIH DULU, animasi (edit satu pesan, 5 frame) hanya menampilkan hasil yang sudah final.
 // State di memori. flush() me-refund semua taruhan yang masih terbuka saat shutdown (crash dipulihkan wager.recover()).
+const { aliasTeks } = require('../_inti/alias')
 const GAME = 'balapkuda'
 const WINDOW_MS = 60 * 1000
 const MIN_BET = 1000
@@ -267,10 +268,10 @@ module.exports = (api) => {
     name: 'balap',
     menuOrder: 21,
     menus: {
-      game: `▸ *.balap* — buka balapan kuda (grup saja), taruhan dibuka 60 detik. Alias *.balapkuda* / *.balapuma*
+      game: `▸ *.balap* — buka balapan kuda (grup saja), taruhan dibuka 60 detik. Alias ${aliasTeks('.balap', { tebal: true, pemisah: ' / ' })}
 ▸ *.balap <nominal> <no kuda>* — pasang taruhan, mis. *.balap 10k 3* (min Rp1.000, perlu .daftar)`,
     },
-    cmds: ['.balap', '.balapkuda', '.balapuma'],
+    cmds: ['.balap'],
     run,
     flush: () => { for (const r of [...races.values()]) { if (r.phase === 'open') refundAll(r); drop(r) } },
     _sim: { races, pickRaceHorses, pickWinner, finishOrder, raceFrames, settleRace, closeRace, HORSE_POOL },

@@ -1,4 +1,5 @@
 // modul/takdir/index.js — dipindahkan dari virgobot.js. Data & mesin permainan tetap di file utama (api.core).
+const { aliasTeks } = require('../_inti/alias')
 module.exports = (api) => {
 const core = api.core
 
@@ -36,7 +37,6 @@ async function cmdRevive(c) {
 const HANDLERS = {
   '.vasektomi': cmdVasektomi,
   '.jualorgan': cmdJualOrgan,
-  '.jualginjal': cmdJualOrgan,
   '.revive': cmdRevive,
 }
 
@@ -45,7 +45,7 @@ return {
   menuOrder: 4,
   menus: {
     rahasia: (cf) => `🩺 *.vasektomi* — program KB gubernur: bonus ${core.rp(core.VASEKTOMI_BONUS)} sekali seumur hidup, konfirmasi dengan balasan angka. Pemain yang belum daftar tidak dibalas.
-🏥 *.jualorgan* (alias *.jualginjal*) — jual organ maksimal ${core.ORGAN_MAX} kali, peluang meninggal ${Math.round(core.ORGAN_DEATH * 100)}% tiap jual, hadiah ${core.rp(core.ORGAN_PRIZE)} kalau selamat. Pemain yang meninggal tidak bisa .slot, .vasektomi, .jualorgan, .pinjol, dan .bayarpinjol. Pemain yang belum daftar tidak dibalas.
+🏥 *.jualorgan* (alias ${aliasTeks('.jualorgan', { tebal: true, pemisah: ' / ' })}) — jual organ maksimal ${core.ORGAN_MAX} kali, peluang meninggal ${Math.round(core.ORGAN_DEATH * 100)}% tiap jual, hadiah ${core.rp(core.ORGAN_PRIZE)} kalau selamat. Pemain yang meninggal tidak bisa .slot, .vasektomi, .jualorgan, .pinjol, dan .bayarpinjol. Pemain yang belum daftar tidak dibalas.
 ✨ *.revive* — hidupkan kembali pemain yang sudah meninggal. Pemain yang masih hidup atau belum daftar tidak dibalas, batas 3 kali.`,
   },
   cmds: Object.keys(HANDLERS),

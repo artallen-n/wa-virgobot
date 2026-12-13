@@ -38,6 +38,9 @@ for (const w of PENGATURAN.warnings) console.log(w)
 if (PENGATURAN.dibuat) console.log('📝 pengaturan.ini belum ada, dibuat otomatis dari pengaturan.contoh.ini')
 if (PENGATURAN.ada) console.log(`⚙️ pengaturan.ini dimuat: ${PENGATURAN_DEFS.length} nilai${PENGATURAN.berubah.length ? `, diubah dari bawaan: ${PENGATURAN.berubah.join(', ')}` : ' (semua nilai = bawaan)'}`)
 
+// Semua alias (perintah dan kategori .menu) ada di satu file
+const { ALIAS_PERINTAH: CMD_ALIASES, ALIAS_MENU: MENU_ALIASES, MENU_SEMUA, masalah: masalahAlias } = require('./modul/_inti/alias')
+
 const execFileRaw = promisify(execFile)
 
 // Batas waktu perintah luar: tidak boleh melewati sisa waktu tugas antrean
@@ -194,23 +197,6 @@ const buildMenuSections = (cf = loadConf()) => {
   return sec
 }
 
-// Alias nama kategori (huruf kecil, tanpa spasi/tanda baca). Satu alias bisa menunjuk beberapa bagian.
-const MENU_ALIASES = {
-  stiker: ['stiker'], sticker: ['stiker'], stickers: ['stiker'], s: ['stiker'],
-  efek: ['efek'], effect: ['efek'], effects: ['efek'],
-  audio: ['audio'], musik: ['audio'], music: ['audio'],
-  unduh: ['unduh'], download: ['unduh'], downloader: ['unduh'], dl: ['unduh'],
-  alatgambar: ['alatgambar'], alat: ['alatgambar'], tools: ['alatgambar'], imagetools: ['alatgambar'],
-  carigambar: ['carigambar'], cari: ['carigambar'], search: ['carigambar'], imagesearch: ['carigambar'],
-  gambar: ['alatgambar', 'carigambar'], image: ['alatgambar', 'carigambar'], images: ['alatgambar', 'carigambar'],
-  akun: ['akun'], profil: ['akun'], profile: ['akun'],
-  ekonomi: ['ekonomi'], wallet: ['ekonomi'], economy: ['ekonomi'],
-  game: ['game'], games: ['game'],
-  hiburan: ['hiburan'], fun: ['hiburan'],
-  pengaturan: ['pengaturan'], setting: ['pengaturan'], settings: ['pengaturan'], config: ['pengaturan'],
-  grup: ['grup'], group: ['grup'], gc: ['grup'],
-  lainnya: ['lainnya'], other: ['lainnya'], others: ['lainnya'], misc: ['lainnya'],
-}
 const menuSectionText = (sec) => `${sec.icon} *${sec.title}*\n${THIN}\n${sec.body}`
 const MENU_CATEGORY_LIST = `${MENU_ORDER.join(', ')} (atau: gambar, semua)`
 
@@ -867,22 +853,13 @@ function loadModules() {
 }
 loadModules()
 
-// ===== Alias perintah (satu tabel untuk semua fitur) =====
-// Kunci = nama alias, nilai = perintah asli. handle() mengganti `cmd` sebelum routing, jadi alias otomatis
+// ===== Alias perintah =====
+// Tabelnya ada di modul/_inti/alias.js. handle() mengganti `cmd` sebelum routing, jadi alias otomatis
 // berlaku di semua jalur (grup/pribadi, owner, GROUP_CMDS, balasan pilihan). Teks pesan (`text`/`first`) tidak diubah.
-// Menambah alias = tambah satu baris di sini (tanpa menyentuh modul). Alias tidak muncul di .menu.
-const CMD_ALIASES = new Map(Object.entries({
-  '.ytmp4': '.yt',
-  '.lowres': '.burikin',
-  '.tf': '.transferwallet',
-  '.stiker': '.s',
-  '.pinterest': '.pin',
-  '.unduh': '.dl',
-  '.bc': '.announcement',
-  '.broadcast': '.announcement',
-}))
+// Di sini hanya dicek terhadap perintah yang benar-benar termuat. Alias tidak muncul otomatis di .menu.
 const CORE_CMDS = ['.menu', '.help', '.aktif', '.nonaktif']
 const isKnownCmd = (c) => CORE_CMDS.includes(c) || PLAYER_CMDS.has(c) || MOD_CMDS.has(c) || DIRECT_CMDS.has(c)
+for (const m of masalahAlias) log(`⚠️ ${m}`)
 for (const [alias, target] of [...CMD_ALIASES]) {
   if (isKnownCmd(alias)) { log(`⚠️ Alias ${alias} bentrok dengan perintah yang sudah ada, alias dilewati`); CMD_ALIASES.delete(alias) }
   else if (!isKnownCmd(target)) { log(`⚠️ Alias ${alias} menunjuk ke ${target} yang tidak ada, alias dilewati`); CMD_ALIASES.delete(alias) }
@@ -1080,15 +1057,15 @@ async function handle(sock, msg, isOwner) {
     if (!catArg) {
       menuText = buildMenu(tag)
       withImage = true
-    } else if (catArg === 'semua' || catArg === 'all' || catArg === 'lengkap' || catArg === 'full') {
+    } else if (MENU_SEMUA.includes(catArg)) {
       menuText = buildMenuFull(tag)
       withImage = true
     } else if (catArg === 'rahasia' && isOwner) {
       menuText = buildMenuRahasia() // non-owner jatuh ke "kategori tidak dikenal" di bawah, jadi keberadaannya tidak terbongkar
     } else if (catArg === 'status' && isOwner) {
       menuText = buildMenuStatus() // sama: tersembunyi dari non-owner (modul/status)
-    } else if (Object.prototype.hasOwnProperty.call(MENU_ALIASES, catArg)) {
-      menuText = buildMenuCategory(MENU_ALIASES[catArg])
+    } else if (MENU_ALIASES.has(catArg)) {
+      menuText = buildMenuCategory(MENU_ALIASES.get(catArg))
     } else {
       log(`📋 .menu kategori tidak dikenal: "${arg.slice(0, 40)}"`)
       return reply(`❌ Kategori "${arg.slice(0, 30)}" tidak dikenal.\n\nKategori yang ada:\n${MENU_CATEGORY_LIST}\n\nKetik *.menu* untuk melihat daftarnya.`)

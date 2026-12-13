@@ -31,6 +31,7 @@ Dokumen ini adalah lanjutan dari [`AGENTS.md`](AGENTS.md) §9. Isinya mencatat *
 - [9.13 Catatan baru (belum dikelompokkan)](#913-catatan-baru-belum-dikelompokkan)
 - [9.14 Whitelist chat pribadi (`.whitelist`)](#914-whitelist-chat-pribadi-whitelist)
 - [9.15 Mode privat vs permainan berjalan](#915-mode-privat-vs-permainan-berjalan)
+- [9.16 Alias perintah dan kategori menu](#916-alias-perintah-dan-kategori-menu)
 
 ---
 
@@ -159,7 +160,7 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 
 ### `.bc` / `.broadcast` / `.announcement` (`modul/announcement/index.js`)
 
-- **Alias:** `.bc` dan `.broadcast` ada di `CMD_ALIASES` (`virgobot.js`), target `.announcement`. Di log keduanya tampil sebagai `.announcement`.
+- **Alias:** `.bc` dan `.broadcast` ada di `modul/_inti/alias.js` (§9.16), target `.announcement`. Di log keduanya tampil sebagai `.announcement`.
 - **Teks polos:** yang dikirim ke grup persis `rawArg` milik owner (baris baru utuh, spasi di awal/akhir dipangkas), tanpa kepala `📢 PENGUMUMAN`. Laporan ke owner tetap berkepala. Hanya teks; gambar/video ber-caption tidak ikut terkirim.
 - **List bc (opt-in):** tujuan = `config.json: bcGroups` ∩ `groups` (`bcTargets`). Grup aktif yang tidak didaftarkan tidak dikirimi. List kosong = tidak ada tujuan, jadi setelah update owner harus `.addbc` dulu.
 - **`.nonaktif` tidak menghapus entri list:** grup hanya dilewati, dan ikut lagi bila di-`.aktif` kembali. Keluarkan permanen dengan `.delbc` sebelum `.nonaktif` (atau `.delbc <ID grup>` di chat pribadi).
@@ -195,3 +196,14 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Game tanpa timer / tidak terdampak:** `.balap` (taruhan hanya di jendela 60 dtk, hasil ditentukan `closeRace`, bukan dari pesan pemain), `.slot`, `.gacha` (tanpa giliran), kuis `tebak*`/`math`/`family100`/`deretangka`/`.tebakangka` (hadiah kuis, bukan taruhan terkunci). Kalau nanti ada game baru yang menunggu pesan pemain **dan** mengunci taruhan, wajib menambah `abortPrivate` + cek `api.privateMode?.()` di timeout-nya.
 - **Celah yang tersisa (diketahui):** peringatan judi (`warnJudi`/`gameAsk`) yang sedang menunggu jawaban **angka** tidak ikut dibatalkan — pemain tidak bisa menjawab selama mode privat, tetapi `armWarnTimeout` hanya berjalan untuk sesi `suit`/`tictactoe` (dan di sana sudah ikut dibatalkan), sedangkan `.slot`/`.gacha`/`.pinjol` memakai `gamePending` yang hangus sendiri tanpa memotong saldo. Tidak ada taruhan yang hilang di jalur ini.
 - **Verifikasi:** uji otomatis (di luar repo) memuat modul asli dengan `api` tiruan dan `setTimeout` yang bisa dipicu manual: `.suit` fase `pick` dengan satu pemain sudah memilih → `abortPrivate()` mengembalikan saldo kedua pemain utuh dan `holds` kosong; `.ttt` fase `play` idem; `.bj` idem; timeout saat `privateMode()` true = batal/refund; tanpa mode privat timeout tetap dihitung kalah (regresi). Di WhatsApp: nyalakan `.privatebot on` saat suit bertaruhan menunggu pilihan → grup menerima `❎ Mode privat diaktifkan. Suit dibatalkan dan taruhan dikembalikan.` dan `.wallet` kedua pemain tidak berubah.
+
+## 9.16 Alias perintah dan kategori menu
+
+- **Satu tempat:** `modul/_inti/alias.js`. Sebelumnya alias tersebar di tiga tempat: `CMD_ALIASES` dan `MENU_ALIASES` di `virgobot.js`, serta `cmds`/`HANDLERS` di tiap modul (mis. `.remini`, `.profil`, `.balapkuda`); `.twitter` ada di `PLATFORMS` (`_inti/unduh.js`).
+- **Menambah alias perintah:** tambahkan di `PERINTAH`, contoh `'.hd': ['.remini', '.perbesar']`, restart. **Alias kategori `.menu`:** tambahkan di `KATEGORI` (huruf/angka saja, karena argumen `.menu` dibersihkan dari tanda baca).
+- **Aturan modul:** `cmds` hanya berisi perintah asli, dan `c.cmd` di modul selalu perintah asli (jangan cek nama alias). Alias yang didaftarkan lagi di `cmds` akan memunculkan `⚠️ Alias ... bentrok` dan alias di tabel dilewati.
+- **Teks menu:** pakai `aliasTeks()` supaya daftar alias ikut tabel. Urutan tampil = urutan di tabel. Kalau semua alias sebuah perintah dihapus, hapus juga kalimat "Alias ..." di menunya.
+- **Masih ditulis manual** (cek saat mengganti alias): petunjuk `.bj` (`blackjack/index.js`), petunjuk dan menu `.bc` (`announcement/index.js`), daftar "Per platform" (`unduh/index.js`), dan tips `.jualginjal` (`_inti/slot.js`).
+- **Sengaja di luar file ini:** `.help` (tetap di `handle()`, AGENTS.md §1 butir 1), serta alias *argumen* milik fitur (pair `.fx` di `ALIAS`, jawaban `.family100` di `ALIASES`, jawaban kuis `tebak*`, preset `.settingslot`) karena bagian dari logika fitur, bukan nama perintah.
+- **Perubahan yang terlihat:** log `📩` kini selalu menampilkan perintah asli; `.twitter` tanpa link membalas petunjuk dengan nama `.x`. Baris `🧩 Modul dimuat` tidak lagi memuat alias, dan `🔀 Alias perintah aktif` menjadi 26 (dulu 8 + alias di modul).
+- **Verifikasi:** routing semua nama perintah/alias, pemetaan kategori `.menu`, serta teks `.menu semua`/`rahasia`/`status` dibandingkan sebelum dan sesudah (modul asli, pustaka luar ditiru): sama persis. Belum diuji langsung di WhatsApp.

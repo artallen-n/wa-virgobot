@@ -323,7 +323,7 @@ File yang **dibuat otomatis saat pertama dibutuhkan atau diubah** (tidak ikut re
 3. Cek sintaks: `node --check modul/<namafitur>/index.js`.
 4. Jalankan ulang bot. Modul dimuat otomatis tanpa menyentuh `virgobot.js`.
 
-Alias perintah (mis. `.ytmp4` → `.yt`) didaftarkan di tabel `CMD_ALIASES` di `virgobot.js`.
+Semua alias perintah (mis. `.ytmp4` → `.yt`) dan alias kategori `.menu` diatur di satu file: [`modul/_inti/alias.js`](modul/_inti/alias.js). Modul cukup mendaftarkan perintah aslinya.
 
 Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.md`](AGENTS.md) dan [`modul/README.md`](modul/README.md).
 

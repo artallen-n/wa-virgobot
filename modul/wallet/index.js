@@ -1,4 +1,5 @@
 // modul/wallet/index.js — dipindahkan dari virgobot.js. Data & mesin permainan tetap di file utama (api.core).
+const { aliasTeks } = require('../_inti/alias')
 module.exports = (api) => {
 const core = api.core
 
@@ -185,9 +186,7 @@ const HANDLERS = {
   '.transferwallet': cmdTransfer,
   '.redeem': cmdRedeem,
   '.topsultan': cmdTopSultan,
-  '.topwallet': cmdTopSultan,
   '.topbottom': cmdTopBottom,
-  '.topgembel': cmdTopBottom,
   '.tambahwallet': cmdWalletAdmin,
   '.kurangiwallet': cmdWalletAdmin,
   '.setredeem': cmdSetRedeem,
@@ -202,8 +201,8 @@ return {
 ▸ *.daily* — Rp60.000 tiap 24 jam (perlu .daftar)
 ▸ *.transferwallet <nomor/@tag> <jumlah/all>* — kirim saldo (perlu .daftar)
 ▸ *.redeem <kode>* — tukar kode, sekali per pemain (perlu .daftar)
-▸ *.topsultan* — 10 saldo tertinggi (alias *.topwallet*)
-▸ *.topbottom* — 10 saldo terendah di atas Rp0 (alias *.topgembel*)`,
+▸ *.topsultan* — 10 saldo tertinggi (alias ${aliasTeks('.topsultan', { tebal: true, pemisah: ' / ' })})
+▸ *.topbottom* — 10 saldo terendah di atas Rp0 (alias ${aliasTeks('.topbottom', { tebal: true, pemisah: ' / ' })})`,
     pengaturan: (cf) => `▸ *.tambahwallet <nomor/@tag> <jumlah>* — tambah saldo uji (owner)
 ▸ *.kurangiwallet <nomor/@tag> <jumlah/all>* — kurangi saldo uji (owner)
 ▸ *.setredeem <jumlah>|<kode>|<kuota>* — buat kode, hangus saat restart (owner)`,

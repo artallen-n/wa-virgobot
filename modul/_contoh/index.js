@@ -10,6 +10,7 @@ module.exports = (api) => {
     return reply(arg ? `Halo, ${arg}!` : 'Halo! Ketik *.halo <nama>*')
   }
 
+  // Hanya perintah asli di sini. Alias (mis. .hai -> .halo) ditambahkan di modul/_inti/alias.js.
   const HANDLERS = { '.halo': cmd_halo }
 
   return {
