@@ -4,7 +4,7 @@
 
 Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` diabaikan loader. Modul yang rusak hanya dilewati (`❌ Modul X gagal dimuat`), bot tidak crash.
 
-## Modul fitur (40)
+## Modul fitur (42)
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
@@ -44,6 +44,8 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `tebakangka/` | .tebakangka | non-direct |
 | `tebakkata/` | .tebakkata | non-direct |
 | `tebakbendera/` | .tebakbendera | non-direct |
+| `tebaknegara/` | .tebaknegara | non-direct |
+| `tebakprovinsi/` | .tebakprovinsi | non-direct |
 | `tebaktokoh/` | .tebaktokoh | non-direct |
 | `tebakunsur/` | .tebakunsur | non-direct |
 | `math/` | .math | non-direct |

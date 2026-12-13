@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **40 modul fitur**, **82 kunci `pengaturan.ini`** (49 angka + 33 teks), `virgobot.js` ±1.450 baris, versi menu `1.2.0 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **42 modul fitur**, **82 kunci `pengaturan.ini`** (49 angka + 33 teks), `virgobot.js` ±1.450 baris, versi menu `1.2.0 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -84,7 +84,7 @@ wa-virgobot/
 │  ├─ _inti/              MESIN BERSAMA (bukan perintah). Lihat §6.
 │  │  ├─ alias.js         SEMUA alias perintah + kategori .menu (§9.16)
 │  │  └─ limitharian.js   jatah harian .ai/.hd/.rembg (helper murni, §6.3, §9.13)
-│  ├─ <fitur>/index.js    40 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js)
+│  ├─ <fitur>/index.js    42 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
 │  └─ README.md           ringkasan singkat folder modul
 ├─ menu.png  sambutmember.png  qris.png  meme.ttf   aset opsional (versi .jpg/.jpeg pribadi diabaikan git)
@@ -168,7 +168,7 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (tabel di `_inti/alia
 
 ---
 
-## 5. Daftar modul (40)
+## 5. Daftar modul (42)
 
 `direct` = dilayani `handle()` langkah 8. Selain itu lewat `playerCommand`.
 
@@ -207,6 +207,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `tictactoe/` | .ttt | game | non-direct; `api.wager`; `abortPrivate` + `abortGroup` (§9.15) |
 | `tebakangka/` | .tebakangka | game | non-direct; `api.quiz` + `api.level`; §9.12 |
 | `tebakkata/` `tebakbendera/` `tebaktokoh/` `tebakunsur/` | .tebakkata .tebakbendera .tebaktokoh .tebakunsur | game | non-direct; `api.quiz` + `api.level` |
+| `tebaknegara/` `tebakprovinsi/` | .tebaknegara .tebakprovinsi | game | non-direct; `api.quiz` + `api.level`; mesin `_inti/kuistebak.js`; §9.13 |
 | `math/` `family100/` `deretangka/` | .math .family100 .deretangka | game | non-direct; `api.quiz` + `api.level` (`deretangka` = soal TIU CPNS) |
 | `cpns/` (+`soal-twk/tiu/tkp.js`) | .cpns | game | non-direct; `api.quiz` + `api.level`; kuis pilihan ganda TWK/TIU/TKP, jawab huruf A–E; bank soal di `soal-*.js`; §9.13 |
 | `doa/` | .doa | hiburan | non-direct; placebo, tanpa RNG |
@@ -221,15 +222,17 @@ Pemain/ekonomi: `akun/ wallet/ judi/ pinjol/ takdir/` hanya berisi perintah. Dat
 
 Dimuat `virgobot.js` lewat `require('./modul/_inti/<x>')(intiCore)`. Setiap file berbentuk `module.exports = (core) => { ...; return { ... } }`. **`intiCore`** adalah objek getter (`get X() { return X }`) di `virgobot.js`; file `_inti` memakai `core.X` untuk apa pun milik file lain.
 
-Lima file **bukan** pola `(core) =>`. Semuanya helper murni (`module.exports = { ... }`) yang di-`require` langsung oleh pemakainya:
+Tujuh file **bukan** pola `(core) =>`. Semuanya helper murni (`module.exports = ...`) yang di-`require` langsung oleh pemakainya:
 
 - `alias.js` — data murni semua alias; dipakai `virgobot.js` dan modul yang menulis alias di menu. Di luar urutan §6.1 karena tidak bergantung pada apa pun.
 - `apicadangan.js` — klien API cadangan; dipakai modul `hd`, `rembg`, dan `ai`.
 - `cariprogram.js` — pencari program lokal; dipakai modul `hd` dan `rembg`.
 - `limitharian.js` — jatah harian `.ai`/`.hd`/`.rembg`; dipakai modul `hd`, `rembg`, dan `ai`.
 - `daftargrup.js` — daftar grup terakhir per chat; dipakai modul `daftargrup` dan `announcement`.
+- `datanegara.js` — data 197 negara; dipakai modul `tebakbendera` dan `tebaknegara`.
+- `kuistebak.js` — mesin kuis tebak nama; dipakai modul `tebaknegara` dan `tebakprovinsi` (`norm`/`samarkan` juga oleh `tebakbendera`).
 
-Kelimanya tidak membaca pengaturan sendiri; nilainya dikirim pemanggil dari `pengaturan.ini`. `limitharian.js` juga tidak membuka `fs`: penyimpanan `limit_harian.json` lewat `makeJsonStore` yang dikirim pemanggil.
+Semuanya tidak membaca pengaturan sendiri; nilainya dikirim pemanggil dari `pengaturan.ini`. `limitharian.js` juga tidak membuka `fs`: penyimpanan `limit_harian.json` lewat `makeJsonStore` yang dikirim pemanggil.
 
 ### 6.1 Urutan `require` (WAJIB dijaga)
 
@@ -276,6 +279,8 @@ Kenapa penting:
 | `cariprogram.js` | cari program lokal (helper murni) | `cariProgram` (urutan: nilai `pengaturan.ini` → `tools/` → PATH), `ROOT` |
 | `daftargrup.js` | daftar grup terakhir per chat (helper murni) | `simpan`, `ambil`; nomor `.aktif`/`.nonaktif`/`.addbc`/`.delbc` |
 | `limitharian.js` | jatah harian `.ai` `.hd` `.rembg` (helper murni) | `cek` (tanpa menaikkan), `ambil` (naik 1 + `token`), `kembalikan(token)`, `teksHabis`, `teksSisa`, `teksReset`, `hariIni`; owner = `{ bebas: true }` tanpa menyentuh file; §9.13 |
+| `datanegara.js` | data negara (helper murni) | array `{ flag, name, names, region, capital, clue }` |
+| `kuistebak.js` | mesin kuis tebak nama (helper murni) | `buatKuisTebak`, `norm`, `samarkan`; §9.13 |
 
 \* = `let` yang diakses lewat getter (§6.2 butir 3).
 
@@ -297,6 +302,7 @@ infra.js  ◄─ hampir semua (antrean `submit`, cache hasil, tmp)
 grup.js   ◄─ keamanan (isAdminP, getMeta), afk, kick/hidetag, sambutan
 apicadangan.js + cariprogram.js ◄─ hd, rembg, ai (langsung, bukan lewat core)
 limitharian.js ◄─ ai, hd, rembg (jatah harian; langsung, bukan lewat core)  ·  limit_harian.json
+datanegara.js ◄─ tebakbendera, tebaknegara  ·  kuistebak.js ◄─ tebaknegara, tebakprovinsi, tebakbendera (langsung, bukan lewat core)
 daftargrup.js ◄─ daftargrup, announcement (nomor `.aktif`/`.nonaktif`/`.addbc`/`.delbc`; langsung, bukan lewat core)
 keamanan.js (whitelist) ◄─ virgobot.js `handle()` (gerbang chat pribadi)  ·  suit (expose `dmPick`) ◄─ virgobot.js `handle()`
 virgobot.js `abortPrivateGames()` ──► `abortPrivate()` di suit, tictactoe, blackjack (dipanggil `.privatebot on`, §9.15)
@@ -452,7 +458,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 
 ### 8.3 Pola log
 
-`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 40 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 171) · `📩 .cmd dari …` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
+`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 42 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 173) · `📩 .cmd dari …` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
 
 ---
 
@@ -488,7 +494,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
    PowerShell: `Get-ChildItem modul -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }`
 2. Tidak ada identifier tak terdefinisi (khususnya `X` yang seharusnya `core.X`). Di **modul fitur**, `fs`/pustaka Node lain di-`require` langsung; `modApi.core` tidak membuka `fs` (§8.2).
-3. Jalankan bot: log menunjukkan **40 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
+3. Jalankan bot: log menunjukkan **42 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
 4. Coba perintah yang disentuh di WhatsApp, termasuk jalur galat dan jalur grup vs pribadi.
 5. Bila menyentuh `pengaturan.contoh.ini` atau `DEFS`: pastikan peringatan `⚠️ pengaturan.ini ...` tidak muncul pada file contoh bersih.
 

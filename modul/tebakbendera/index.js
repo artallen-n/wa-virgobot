@@ -1,4 +1,7 @@
 // modul/tebakbendera/index.js — tebak bendera negara dari emoji, hanya di grup aktif (state di memori saja)
+const NEGARA = require('../_inti/datanegara')
+const { norm, samarkan } = require('../_inti/kuistebak')
+
 const TIME_MS = 60 * 1000
 const HINT_AT_MS = 30 * 1000
 const NEXT_DELAY_MS = 6 * 1000
@@ -7,90 +10,14 @@ const REWARD_XP = 15
 const REWARD_PER_HOUR = 20
 const HOUR_MS = 60 * 60 * 1000
 
-// flag|nama resmi;alias1;alias2|petunjuk wilayah/ibu kota
-const RAW = `🇮🇩|Indonesia|Asia Tenggara, ibu kota Jakarta / Nusantara
-🇯🇵|Jepang;Japan;Nippon|Asia Timur, ibu kota Tokyo
-🇰🇷|Korea Selatan;Korsel;South Korea|Asia Timur, ibu kota Seoul
-🇰🇵|Korea Utara;Korut;North Korea|Asia Timur, ibu kota Pyongyang
-🇨🇳|Tiongkok;Cina;China;RRC|Asia Timur, ibu kota Beijing
-🇲🇾|Malaysia|Asia Tenggara, ibu kota Kuala Lumpur
-🇸🇬|Singapura;Singapore|Asia Tenggara, negara kota
-🇹🇭|Thailand;Muangthai|Asia Tenggara, ibu kota Bangkok
-🇻🇳|Vietnam|Asia Tenggara, ibu kota Hanoi
-🇵🇭|Filipina;Philippines|Asia Tenggara, ibu kota Manila
-🇧🇳|Brunei Darussalam;Brunei|Asia Tenggara, ibu kota Bandar Seri Begawan
-🇰🇭|Kamboja;Cambodia|Asia Tenggara, ibu kota Phnom Penh
-🇱🇦|Laos|Asia Tenggara, ibu kota Vientiane
-🇲🇲|Myanmar;Burma|Asia Tenggara, ibu kota Naypyidaw
-🇹🇱|Timor Leste;Timor Timur|Asia Tenggara, ibu kota Dili
-🇮🇳|India|Asia Selatan, ibu kota New Delhi
-🇵🇰|Pakistan|Asia Selatan, ibu kota Islamabad
-🇧🇩|Bangladesh|Asia Selatan, ibu kota Dhaka
-🇱🇰|Sri Lanka|Asia Selatan, negara pulau di selatan India
-🇳🇵|Nepal|Asia Selatan, terkenal dengan Pegunungan Himalaya
-🇸🇦|Arab Saudi;Saudi Arabia|Timur Tengah, ibu kota Riyadh
-🇦🇪|Uni Emirat Arab;UEA;UAE|Timur Tengah, terkenal dengan Dubai & Abu Dhabi
-🇶🇦|Qatar|Timur Tengah, tuan rumah Piala Dunia 2022
-🇰🇼|Kuwait|Timur Tengah, ibu kota Kuwait City
-🇹🇷|Turki;Turkey;Turkiye|Lintas Asia-Eropa, ibu kota Ankara
-🇮🇷|Iran;Persia|Timur Tengah, ibu kota Teheran
-🇮🇶|Irak;Iraq|Timur Tengah, ibu kota Baghdad
-🇵🇸|Palestina;Palestine|Timur Tengah, beribu kota Yerusalem Timur
-🇯🇴|Yordania;Jordan|Timur Tengah, terkenal dengan kota kuno Petra
-🇦🇺|Australia|Oseania, ibu kota Canberra
-🇳🇿|Selandia Baru;New Zealand|Oseania, ibu kota Wellington
-🇺🇸|Amerika Serikat;Amerika;AS;USA;US|Amerika Utara, ibu kota Washington, D.C.
-🇨🇦|Kanada;Canada|Amerika Utara, terkenal dengan daun mapel
-🇲🇽|Meksiko;Mexico|Amerika Utara, ibu kota Mexico City
-🇧🇷|Brasil;Brazil|Amerika Selatan, ibu kota Brasilia
-🇦🇷|Argentina|Amerika Selatan, ibu kota Buenos Aires
-🇨🇱|Chili;Chile|Amerika Selatan, memanjang di barat Andes
-🇨🇴|Kolombia;Colombia|Amerika Selatan, ibu kota Bogota
-🇵🇪|Peru|Amerika Selatan, terkenal dengan Machu Picchu
-🇻🇪|Venezuela|Amerika Selatan, ibu kota Caracas
-🇨🇺|Kuba;Cuba|Karibia, ibu kota Havana
-🇯🇲|Jamaika;Jamaica|Karibia, terkenal dengan musik reggae
-🇬🇧|Inggris;Britania Raya;UK;United Kingdom|Eropa Barat, ibu kota London
-🇫🇷|Prancis;Perancis;France|Eropa Barat, ibu kota Paris
-🇩🇪|Jerman;Germany|Eropa Tengah, ibu kota Berlin
-🇮🇹|Italia;Italy|Eropa Selatan, ibu kota Roma
-🇪🇸|Spanyol;Spain|Eropa Selatan, ibu kota Madrid
-🇵🇹|Portugal|Eropa Selatan, ibu kota Lisbon
-🇳🇱|Belanda;Netherlands;Holland|Eropa Barat, ibu kota Amsterdam
-🇧🇪|Belgia;Belgium|Eropa Barat, ibu kota Brussel
-🇨🇭|Swiss;Switzerland|Eropa Tengah, terkenal dengan pegunungan Alpen & jam tangan
-🇦🇹|Austria|Eropa Tengah, ibu kota Wina
-🇸🇪|Swedia;Sweden|Eropa Utara (Skandinavia), ibu kota Stockholm
-🇳🇴|Norwegia;Norway|Eropa Utara (Skandinavia), ibu kota Oslo
-🇫🇮|Finlandia;Finland|Eropa Utara, ibu kota Helsinki
-🇩🇰|Denmark|Eropa Utara, ibu kota Kopenhagen
-🇮🇸|Islandia;Iceland|Eropa Utara, negara pulau vulkanik
-🇮🇪|Irlandia;Ireland|Eropa Barat, ibu kota Dublin
-🇵🇱|Polandia;Poland|Eropa Tengah, ibu kota Warsawa
-🇨🇿|Ceko;Republik Ceko;Czechia;Czech|Eropa Tengah, ibu kota Praha
-🇭🇺|Hungaria;Hungary|Eropa Tengah, ibu kota Budapest
-🇬🇷|Yunani;Greece|Eropa Selatan, ibu kota Athena
-🇷🇺|Rusia;Russia|Eropa Timur & Asia Utara, ibu kota Moskow
-🇺🇦|Ukraina;Ukraine|Eropa Timur, ibu kota Kyiv
-🇭🇷|Kroasia;Croatia|Eropa Tenggara, terkenal dengan jersey kotak-kotak
-🇷🇸|Serbia|Eropa Tenggara, ibu kota Beograd
-🇷🇴|Rumania;Romania|Eropa Tenggara, ibu kota Bukares
-🇻🇦|Vatikan;Vatican|Negara terkecil di dunia, dikelilingi Roma
-🇪🇬|Mesir;Egypt|Afrika Utara, terkenal dengan Piramida & Sungai Nil
-🇲🇦|Maroko;Morocco|Afrika Utara, ibu kota Rabat
-🇳🇬|Nigeria|Afrika Barat, negara berpenduduk terbanyak di Afrika
-🇿🇦|Afrika Selatan;Afsel;South Africa|Afrika bagian selatan, memiliki tiga ibu kota
-🇰🇪|Kenya|Afrika Timur, terkenal dengan wisata safari
-🇬🇭|Ghana|Afrika Barat, ibu kota Accra
-🇪🇹|Ethiopia|Afrika Timur, ibu kota Addis Ababa`
-
-const ENTRIES = RAW.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
-  const [flag, rawNames, ...h] = l.split('|')
-  const names = rawNames.split(';').map((s) => s.trim()).filter(Boolean)
-  return { flag: flag.trim(), name: names[0], names, hint: h.join('|').trim() }
-}).filter((e) => e.flag && e.names.length && e.hint)
-
-const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')
+// Data negara dipakai bersama .tebaknegara (_inti/datanegara.js)
+// Emoji yang tampil (hampir) sama persis: kawasan langsung disebut di soal supaya tetap bisa dijawab adil
+const KEMBAR = new Set(['🇮🇩', '🇲🇨', '🇹🇩', '🇷🇴', '🇳🇱', '🇱🇺'])
+const ENTRIES = NEGARA.map((e) => ({
+  flag: e.flag, name: e.name, names: e.names,
+  hint: `${e.region}, ibu kota ${samarkan(e.capital, e.names)}`,
+  kembar: KEMBAR.has(e.flag) ? `\n👀 Bendera ini punya kembaran. Kawasan: ${e.region}` : '',
+}))
 
 module.exports = (api) => {
   const games = new Map()
@@ -175,7 +102,7 @@ module.exports = (api) => {
     const cur = games.get(jid)
     if (cur) {
       const sisa = Math.max(1, Math.ceil((TIME_MS - (Date.now() - cur.started)) / 1000))
-      return reply(`🚩 Masih ada soal berjalan: ${cur.entry.flag}\n⏱️ Sisa ${sisa} detik. Jawab langsung di chat, atau *.tebakbendera nyerah*.`)
+      return reply(`🚩 Masih ada soal berjalan: ${cur.entry.flag}${cur.entry.kembar}\n⏱️ Sisa ${sisa} detik. Jawab langsung di chat, atau *.tebakbendera nyerah*.`)
     }
     const wait = NEXT_DELAY_MS - (Date.now() - (lastEnd.get(jid) || 0))
     if (wait > 0) return reply(`⏳ Tunggu ${Math.ceil(wait / 1000)} detik lagi untuk soal baru.`)
@@ -185,7 +112,7 @@ module.exports = (api) => {
     }
     const g = startGame(jid)
     api.log(`🚩 tebakbendera dimulai di ${jid}: ${g.entry.name}`)
-    return reply(`🚩 *TEBAK BENDERA*\n${api.THIN}\nNegara apakah ini?\n\n${g.entry.flag}\n\n⏱️ Waktu ${TIME_MS / 1000} detik. Jawab langsung di chat, tanpa perintah!\n🎁 Hadiah: ${api.rp(REWARD_WALLET)} + ${REWARD_XP} XP (perlu .daftar)`)
+    return reply(`🚩 *TEBAK BENDERA*\n${api.THIN}\nNegara apakah ini?\n\n${g.entry.flag}${g.entry.kembar}\n\n⏱️ Waktu ${TIME_MS / 1000} detik. Jawab langsung di chat, tanpa perintah!\n🎁 Hadiah: ${api.rp(REWARD_WALLET)} + ${REWARD_XP} XP (perlu .daftar)`)
   }
 
   async function onText(c) {

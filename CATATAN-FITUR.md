@@ -206,6 +206,16 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Tanpa kunci `pengaturan.ini` dan tanpa file data baru** (`.gitignore` tidak berubah). Waktu dan hadiah sengaja di kode seperti kuis lain, bukan di `pengaturan.ini`.
 - **Verifikasi (otomatis, di luar repo, modul asli + `api` tiruan):** 30/35/45 soal terbaca tanpa soal dilewati; kunci TWK/TIU/TKP sama dengan dokumen; setiap pengacakan tetap punya tepat satu jawaban benar dengan teks yang sama; opsi angka/sila tetap urut dan "Tidak dapat…" tetap terakhir; salah → ❌ + terkunci; benar → menang sekali; tidak terdaftar tanpa hadiah, terdaftar +wallet/+XP; batas 20×/jam; mode campuran memunculkan ketiganya; `api.quiz` terkunci/lepas; ditolak saat `tebakkata` berjalan; `flush()` bersih. **Belum diuji langsung di WhatsApp.**
 
+### `.tebakbendera` `.tebaknegara` `.tebakprovinsi`
+
+- **Data negara satu sumber:** `_inti/datanegara.js` (193 anggota PBB + Vatikan, Palestina, Taiwan, Kosovo), dipakai `.tebakbendera` dan `.tebaknegara`. Format di kepala berkas. Data provinsi (38) ada di `modul/tebakprovinsi/index.js`.
+- **Soal tidak boleh bocor:** kolom ciri khas tidak boleh memuat nama/alias jawabannya. Ibu kota yang memuat nama jawaban (Gorontalo, Kuwait City) disamarkan `samarkan` (`_inti/kuistebak.js`).
+- **Alias jawaban harus unik** setelah `norm`. Contoh: "Kongo" saja sengaja tidak diterima karena ada dua negara.
+- **Bendera kembar:** Indonesia/Monako, Chad/Rumania, Belanda/Luksemburg tampil (hampir) sama, jadi `.tebakbendera` langsung menyebut kawasannya di soal (`KEMBAR`).
+- **Hadiah:** `.tebaknegara` dan `.tebakprovinsi` Rp2.500 + 15 XP, 20×/jam per game per pemain; belum `.daftar` tetap boleh main tanpa hadiah. Konstanta di kode, seperti kuis lain.
+- **Data bisa basi:** ibu kota dan jumlah provinsi bisa berubah (mis. Guinea Khatulistiwa pindah ke Ciudad de la Paz, Januari 2026).
+- **Verifikasi:** uji di luar repo dengan `api` tiruan (menang terdaftar/tidak, waktu habis, nyerah, batas per jam, `flush`, alias unik, soal tidak bocor). **Belum diuji langsung di WhatsApp.**
+
 ### `makeJsonStore` / `userSave()` / `judolSave()` (`modul/_inti/pemain.js`)
 
 - **Gejala:** `user.json` atau `dataplayerjudol.json` tiba-tiba berisi `null` → pembacaan berikutnya menganggap file rusak, me-rename jadi `<file>.json.rusak-<ts>`, dan semua pemain hilang dari pandangan bot (datanya masih ada di file `.rusak-*`).

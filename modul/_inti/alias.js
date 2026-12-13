@@ -126,6 +126,8 @@ const PERINTAH = {
   '.tebakangka': ['.tebakno'],
   '.tebakkata': ['.tebakkalimat'],
   '.tebakbendera': ['.bendera', '.flag'],
+  '.tebaknegara': ['.negara'],
+  '.tebakprovinsi': ['.provinsi'],
   '.tebaktokoh': ['.tebakfigure'],
   '.tebakunsur': ['.unsur', '.kimia'],
   '.math': ['.mtk', '.hitung'],
