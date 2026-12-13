@@ -191,6 +191,15 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Tanpa kunci `pengaturan.ini` dan tanpa file data baru** (`.gitignore` tidak berubah). Waktu dan hadiah sengaja di kode seperti kuis lain, bukan di `pengaturan.ini`.
 - **Verifikasi (otomatis, di luar repo, modul asli + `api` tiruan):** 30/35/45 soal terbaca tanpa soal dilewati; kunci TWK/TIU/TKP sama dengan dokumen; setiap pengacakan tetap punya tepat satu jawaban benar dengan teks yang sama; opsi angka/sila tetap urut dan "Tidak dapat…" tetap terakhir; salah → ❌ + terkunci; benar → menang sekali; tidak terdaftar tanpa hadiah, terdaftar +wallet/+XP; batas 20×/jam; mode campuran memunculkan ketiganya; `api.quiz` terkunci/lepas; ditolak saat `tebakkata` berjalan; `flush()` bersih. **Belum diuji langsung di WhatsApp.**
 
+### `userSave()` / `judolSave()` (`modul/_inti/pemain.js`)
+
+- **Gejala:** `user.json` atau `dataplayerjudol.json` tiba-tiba berisi `null` → pembacaan berikutnya menganggap file rusak, me-rename jadi `<file>.json.rusak-<ts>`, dan semua pemain hilang dari pandangan bot (datanya masih ada di file `.rusak-*`).
+- **Penyebab:** `makeJsonStore.save()` menulis apa pun yang dikirim tanpa cek; `userData`/`judolData` masih `null` bila save dipanggil sebelum load.
+- **Pengaman:** `if (!userData) return` di awal `userSave` dan `if (!judolData) return` di awal `judolSave`. Konsekuensi yang perlu diingat: saat data belum dimuat, `userSave()` jadi no-op **dan `userSaveHooks` tidak dipanggil**. Modul `level` aman karena `dirty` baru bernilai true setelah `userData` terisi (hook-nya hanya mematikan `dirty`).
+- **Saat ini semua pemanggil sudah memuat data lebih dulu** (lewat `playerSelf`/`userFind`/`judolEnsure`/`userLoad`), termasuk `wager.recover()` saat `require` (`credit` → `getUser` → `userLoad`). Jadi ini pengaman terhadap pemanggil baru yang salah urutan, bukan perbaikan gejala yang sedang aktif.
+- **Verifikasi (modul asli + core tiruan, file sementara):** `userSave()`/`judolSave()` sebelum load tidak membuat file apa pun; setelah load tersimpan objek normal (bukan `null`); perubahan pemain tertulis; `userSaveHooks` jalan saat data ada dan dilewati saat guard aktif; tidak ada `.rusak-*` yang terbentuk.
+- **Belum ditangani:** akar masalahnya ada di `makeJsonStore.save()` yang bersedia menulis `null`. Guard di `save()` akan melindungi semua file data sekaligus (`user.json`, `dataplayerjudol.json`, `fumo.json`, `inves.json`, `fx.json`, `status.json`, `afk.json`) — kandidat perbaikan berikutnya.
+
 ## 9.14 Whitelist chat pribadi (`.whitelist`)
 
 - **Tujuan:** saat aktif, chat pribadi hanya diproses untuk owner dan nomor terdaftar. Nomor lain **didiamkan** (tanpa balasan) dan hanya dicatat `🔐 Whitelist: chat pribadi dari … diabaikan`, paling banyak 1×/60 dtk per pengirim (`canNotify`). **Grup tidak terpengaruh**: akses grup tetap diatur `.aktif`/`.nonaktif`.
