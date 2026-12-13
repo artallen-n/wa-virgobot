@@ -878,6 +878,8 @@ const CMD_ALIASES = new Map(Object.entries({
   '.stiker': '.s',
   '.pinterest': '.pin',
   '.unduh': '.dl',
+  '.bc': '.announcement',
+  '.broadcast': '.announcement',
 }))
 const CORE_CMDS = ['.menu', '.help', '.aktif', '.nonaktif']
 const isKnownCmd = (c) => CORE_CMDS.includes(c) || PLAYER_CMDS.has(c) || MOD_CMDS.has(c) || DIRECT_CMDS.has(c)

@@ -23,6 +23,7 @@ VirgoBot adalah bot WhatsApp berbasis [Baileys](https://github.com/WhiskeySocket
 - [Instalasi cepat](#instalasi-cepat)
 - [Memakai bot di WhatsApp](#memakai-bot-di-whatsapp)
 - [Konfigurasi](#konfigurasi)
+- [Broadcast / pengumuman](#broadcast--pengumuman-owner-asli)
 - [Whitelist chat pribadi (opsional)](#whitelist-chat-pribadi-opsional)
 - [Gambar lokal & API cadangan](#gambar-lokal--api-cadangan)
 - [Alat bantu](#alat-bantu)
@@ -52,7 +53,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaktokoh` `.tebakunsur` `.tebakangka` `.math` `.family100` `.deretangka` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sambutan anggota baru |
-| ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.announcement` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke semua grup |
+| ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke grup pilihan |
 | 📖 **Lainnya** | `.ping` `.info` `.del` `.kontakowner` | Kesehatan bot & batas aktif, hapus pesan hasil bot, kontak owner |
 
 **Sorotan teknis**
@@ -199,6 +200,22 @@ cpu_maks_persen = 33       # batas CPU (Windows, lewat batas-ram.ps1)
 ### 3. `config.json` (lewat perintah WhatsApp)
 
 Dibuat otomatis saat pengaturan pertama diubah lewat perintah. Pengaturan seperti grup aktif, blacklist, whitelist, nama pack stiker, batas durasi stiker bersuara, dan fps diubah **lewat perintah** (`.setpack`, `.setlimitsa`, `.setfps`, `.antilink`, ...), jadi tidak perlu diedit manual.
+
+---
+
+## Broadcast / pengumuman (owner asli)
+
+`.bc <teks>` (sama dengan `.broadcast` dan `.announcement`) mengirim teks **polos, persis tulisanmu** ke grup yang **sudah `.aktif` dan masuk list bc**. Grup di luar list tidak dikirimi. List awalnya kosong.
+
+| Perintah | Fungsi |
+|---|---|
+| `.addbc` / `.delbc` (di grup) | masukkan / keluarkan grup itu |
+| `.listbc` (chat pribadi) | lihat grup aktif + tanda mana yang masuk list |
+| `.addbc 1,3` / `.delbc 2` (chat pribadi) | atur memakai nomor dari `.listbc` |
+| `.bc <teks>` | kirim (jeda 4–8 detik antar grup, laporan ke owner) |
+| `.bc stop` | batalkan yang sedang berjalan |
+
+Broadcast tidak bisa dilakukan selama `.privatebot` aktif. Daftar disimpan di `config.json` (`bcGroups`).
 
 ---
 

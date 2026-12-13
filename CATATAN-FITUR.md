@@ -157,9 +157,18 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **<kata kunci>:** gejala … → penyebab … → letaknya di `<fungsi>` (`<berkas>`) → cara verifikasi …
 ```
 
-<!-- Tulis catatan baru di bawah komentar ini. Hapus komentar ini bila sudah ada isinya. -->
+### `.bc` / `.broadcast` / `.announcement` (`modul/announcement/index.js`)
 
-_(belum ada catatan baru)_
+- **Alias:** `.bc` dan `.broadcast` ada di `CMD_ALIASES` (`virgobot.js`), target `.announcement`. Di log keduanya tampil sebagai `.announcement`.
+- **Teks polos:** yang dikirim ke grup persis `rawArg` milik owner (baris baru utuh, spasi di awal/akhir dipangkas), tanpa kepala `📢 PENGUMUMAN`. Laporan ke owner tetap berkepala. Hanya teks; gambar/video ber-caption tidak ikut terkirim.
+- **List bc (opt-in):** tujuan = `config.json: bcGroups` ∩ `groups` (`bcTargets`). Grup aktif yang tidak didaftarkan tidak dikirimi. List kosong = tidak ada tujuan, jadi setelah update owner harus `.addbc` dulu.
+- **`.nonaktif` tidak menghapus entri list:** grup hanya dilewati, dan ikut lagi bila di-`.aktif` kembali. Keluarkan permanen dengan `.delbc` sebelum `.nonaktif` (atau `.delbc <ID grup>` di chat pribadi).
+- **Nomor `.listbc` bisa bergeser:** nomor = urutan `groups`; setelah ada `.nonaktif`, lihat `.listbc` lagi sebelum `.addbc`/`.delbc`.
+- **Perintah terpisah, bukan `.bc add`:** supaya pengumuman yang diawali kata "add"/"list" tidak terbaca sebagai perintah. Satu-satunya kata khusus di `.bc` adalah `stop`.
+- **Privasi:** `.listbc` dan memilih grup lain hanya lewat chat pribadi, supaya nama grup lain tidak terbaca anggota.
+- **Mode privat:** `.bc` ditolak dengan pesan selama `api.privateMode()` true; `.bc stop` dan pengelolaan list tetap jalan. Bila `.privatebot on` dinyalakan di tengah pengiriman, loop `broadcast` berhenti sebelum grup berikutnya dan laporan berstatus `dihentikan (mode privat aktif)`.
+- **Daftar tujuan diambil saat mulai:** `.delbc` di tengah pengiriman tidak mengubah yang sedang berjalan (pakai `.bc stop`).
+- **Verifikasi di WhatsApp:** (1) `.addbc` di grup A saja, lalu `.bc halo` → hanya A menerima `halo` polos. (2) `.privatebot on` lalu `.bc tes` → ditolak. (3) `.listbc` di chat pribadi menandai A dengan ✅.
 
 ## 9.14 Whitelist chat pribadi (`.whitelist`)
 

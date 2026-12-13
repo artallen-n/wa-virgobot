@@ -47,7 +47,7 @@ Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` di
 | `family100/` | .family100 | non-direct |
 | `deretangka/` | .deretangka (deret angka TIU CPNS) | non-direct |
 | `doa/` | .doa | non-direct |
-| `announcement/` | .announcement | non-direct |
+| `announcement/` | .announcement .addbc .delbc .listbc | non-direct |
 | `_contoh/` | template fitur baru (tidak dimuat) | — |
 
 ## Bentuk modul
