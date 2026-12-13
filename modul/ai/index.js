@@ -96,12 +96,14 @@ module.exports = (api) => {
 
   // Unduh lalu ubah jadi JPG: video = frame pada detik ai_video_frame_detik (terlalu pendek = frame pertama), animasi = frame pertama, transparan diratakan ke latar putih, ukuran besar diperkecil.
   async function siapkanGambar(sock, sumber) {
-    const { cleanTmp, execFileP, isAnimatedWebp, loadSticker, uid, webpToPng, PENGATURAN } = api.core
+    const { cleanTmp, execFileP, isAnimatedWebp, loadSticker, uid, unwrapDoc, webpToPng, PENGATURAN } = api.core
     const B = PENGATURAN.v
     const maksMb = sumber.media?.isVideo ? B.video_maks_mb : B.foto_maks_mb
     const maks = maksMb * 1024 * 1024
     const asli = sumber.media?.target.message
-    const msgMedia = asli?.ephemeralMessage?.message || asli
+    // Dokumen yang dikirim dengan caption dibungkus documentWithCaptionMessage: tanpa dibuka, fileLength
+    // tidak terbaca dan ukurannya baru ketahuan setelah seluruh file diunduh.
+    const msgMedia = unwrapDoc(asli?.ephemeralMessage?.message || asli)
     const info = sumber.stiker?.sticker || msgMedia?.imageMessage || msgMedia?.videoMessage || msgMedia?.documentMessage
       || sumber.stiker?.message?.documentMessage
     const besar = () => new Error(`ukuran file lebih dari ${maksMb} MB`)
