@@ -59,7 +59,7 @@ Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang mem
 10. **Mode slot `adaptif` jangan diubah** (fitur satir owner). Teks hasil `slotText` harus sama di semua mode supaya pemain tidak bisa menebak setelan.
 11. **Data pengguna dan rahasia jangan masuk git** (`auth/`, `auth_rusak-*`, `*.json` data, `start.bat`, `cookies.txt`, `pengaturan.ini`; lihat `.gitignore`). Kalau membuat file data baru, tambahkan ke `.gitignore`.
 12. **Hasil taruhan/animasi:** hasil ditentukan dan saldo diubah **lebih dulu**, animasi hanya menampilkan hasil final. Jangan membalik urutan ini.
-13. **Lisensi:** repo ini **bukan open source**. `LICENSE` = PolyForm Noncommercial 1.0.0 (*source-available*): orang boleh melihat, mempelajari, dan memakai secara nonkomersial, tapi **tidak boleh menjual/menguangkan** tanpa izin pemilik. Jangan mengganti `LICENSE`, menghapus baris `Required Notice:`, atau menambahkan klaim MIT untuk seluruh repo; bagian pihak ketiga tetap lisensinya sendiri (`THIRD_PARTY_NOTICES.md`).
+13. **Lisensi:** repo ini **MIT** (open source). Orang boleh memakai, mengubah, dan **menjual/menguangkan**, asalkan notice hak cipta + izin ikut disertakan. Jangan mengganti `LICENSE`, menghapus notice hak cipta, atau mengubah jenis lisensi tanpa keputusan tegas pemilik repo; bagian pihak ketiga tetap lisensinya sendiri (`THIRD_PARTY_NOTICES.md`).
 
 ---
 
@@ -77,7 +77,7 @@ wa-virgobot/
 ├─ start.example.sh       contoh peluncur Linux/Mac (opsi yang disengaja); start.sh TIDAK ikut repo
 ├─ restore-auth.js        pulihkan auth/ dari auth_backup/ (bot harus mati): node restore-auth.js [list|2]
 ├─ cek-cookies.js         diagnosa cookies.txt + env/API: node cek-cookies.js [file] [--fix] [--live]
-├─ LICENSE                PolyForm Noncommercial 1.0.0 (source-available, BUKAN open source; §1 butir 13)
+├─ LICENSE                MIT License (open source; §1 butir 13)
 ├─ THIRD_PARTY_NOTICES.md notice MIT untuk kode yang diadaptasi (WAudioSticker, whatsapp-figurinhas-com-som)
 ├─ CATATAN-FITUR.md       catatan keputusan/jebakan per fitur (isi §9; tulis catatan baru di sini)
 ├─ modul/
@@ -483,7 +483,7 @@ Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 - Nama perintah di log/pesan bisa berbeda dari yang diketik: semua alias tampil sebagai **perintah asli** (mis. `.ytmp4` → `.yt`, `.twitter` → `.x`).
 - Beberapa kalimat bantuan menyebut alias secara manual, tidak lewat `aliasTeks` (§9.16).
 - **Atribusi pihak ketiga:** `computeAudioStreamingSidecar` dan patch encode/decode stiker bersuara serta `relaySound` (`_inti/stiker.js`), `refreshSessions` dan `cacheSent` (`_inti/infra.js`), wrapper `sock.sendMessage` dan opsi `makeWASocket` (`virgobot.js`) diadaptasi dari WAudioSticker dan mengacu ke whatsapp-figurinhas-com-som (keduanya MIT). **Jangan hapus komentar atribusi di atas fungsi-fungsi itu maupun `THIRD_PARTY_NOTICES.md`**; kalau fungsinya dipindah atau ditulis ulang total, perbarui keduanya.
-- **Lisensi proyek bukan MIT:** `LICENSE` = PolyForm Noncommercial 1.0.0 (*source-available*, bukan open source OSI). Jangan mengganti `LICENSE`, menghapus baris `Required Notice:`, atau menyatakan seluruh repo open source. Hanya bagian yang memang diadaptasi dari proyek MIT yang tetap MIT.
+- **Lisensi proyek MIT:** `LICENSE` = MIT License. Jangan mengganti `LICENSE`, menghapus notice hak cipta, atau mengubah jenis lisensi tanpa keputusan tegas pemilik repo. Bagian yang diadaptasi dari proyek MIT lain tetap mencantumkan notice-nya di `THIRD_PARTY_NOTICES.md`.
 
 ---
 
