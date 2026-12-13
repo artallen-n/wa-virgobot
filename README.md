@@ -50,7 +50,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🖼️ **Cari gambar** | `.pin` `.pixiv` `.sauce` | Pinterest, Pixiv, dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe) |
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
 | 💰 **Ekonomi** | `.wallet` `.daily` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian, transfer, slot, pinjaman, investasi koin, forex fiktif |
-| 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaktokoh` `.tebakunsur` `.tebakangka` `.math` `.family100` `.deretangka` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah |
+| 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaktokoh` `.tebakunsur` `.tebakangka` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke grup pilihan |
@@ -312,7 +312,7 @@ wa-virgobot/
 ├─ cek-cookies.js         diagnosa cookie & kunci API
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    38 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    39 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 
