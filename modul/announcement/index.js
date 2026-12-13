@@ -1,5 +1,5 @@
 // modul/announcement/index.js — broadcast pengumuman ke grup aktif yang masuk list bc (khusus owner asli)
-// Alias .bc / .broadcast ada di modul/_inti/alias.js. Teks dikirim polos, persis tulisan owner.
+// Alias .bc / .broadcast / .pengumuman ada di modul/_inti/alias.js. Teks dikirim polos, persis tulisan owner.
 // Target = conf.bcGroups (list bc) yang juga ada di conf.groups (grup aktif).
 const DELAY_MIN = 4000
 const DELAY_MAX = 8000
@@ -145,7 +145,7 @@ module.exports = (api) => {
       return reply('🛑 Pengumuman dibatalkan. Laporan akhir akan dikirim sebentar lagi.')
     }
     if (api.privateMode()) return reply('❌ Broadcast tidak bisa dilakukan selama *.privatebot* aktif. Matikan dulu dengan *.privatebot off*.')
-    if (!raw) return reply('📢 Gunakan: *.bc <teks>* (boleh beberapa baris; sama dengan *.broadcast* / *.announcement*)\n*.bc stop* — batalkan yang sedang berjalan\n*.addbc* · *.delbc* · *.listbc* — atur grup tujuan')
+    if (!raw) return reply('📢 Gunakan: *.bc <teks>* (boleh beberapa baris; juga *.broadcast* / *.pengumuman*)\n*.bc stop* — batalkan yang sedang berjalan\n*.addbc* · *.delbc* · *.listbc* — atur grup tujuan')
     if (active) return reply('❌ Masih ada pengumuman yang sedang dikirim. Tunggu selesai atau ketik *.bc stop*.')
     if (raw.length > TEXT_MAX) return reply(`❌ Teks terlalu panjang (maksimal ${TEXT_MAX} karakter).`)
     const groups = bcTargets(api.loadConf())
@@ -163,7 +163,7 @@ module.exports = (api) => {
     name: 'announcement',
     menuOrder: 50,
     menus: {
-      pengaturan: `▸ *.bc <teks>* — kirim teks polos ke grup di list bc (owner asli; juga *.broadcast* / *.announcement*)
+      pengaturan: `▸ *.bc <teks>* — kirim teks polos ke grup di list bc (owner asli; juga *.broadcast* / *.pengumuman*)
 ▸ *.bc stop* — batalkan
 ▸ *.addbc* / *.delbc* — masukkan / keluarkan grup dari list bc
 ▸ *.listbc* — lihat list bc (chat pribadi)`,

@@ -203,13 +203,13 @@ Dibuat otomatis saat pengaturan pertama diubah lewat perintah. Pengaturan sepert
 
 ### 4. Gambar donasi (`.donasi`)
 
-Letakkan gambar QRIS di folder utama bot dengan nama **`qris.jpg`** (boleh juga `qris.png`). Perintah `.donasi` mengirim gambar itu beserta penjelasan bahwa uang donasi dipakai untuk keperluan server bot dan pengembangan bot. Repo hanya menyertakan `qris.png` contoh; gambar QRIS aslimu berformat `.jpg`/`.jpeg` tidak ikut ter-commit (lihat `.gitignore`).
+Letakkan gambar QRIS di folder utama bot dengan nama **`qris.jpg`** (boleh juga `qris.png`). Perintah `.donasi` (alias `.donate` / `.donation`) mengirim gambar itu beserta penjelasan bahwa uang donasi dipakai untuk keperluan server bot dan pengembangan bot. Repo hanya menyertakan `qris.png` contoh; gambar QRIS aslimu berformat `.jpg`/`.jpeg` tidak ikut ter-commit (lihat `.gitignore`).
 
 ---
 
 ## Broadcast / pengumuman (owner asli)
 
-`.bc <teks>` (sama dengan `.broadcast` dan `.announcement`) mengirim teks **polos, persis tulisanmu** ke grup yang **sudah `.aktif` dan masuk list bc**. Grup di luar list tidak dikirimi. List awalnya kosong.
+`.bc <teks>` (sama dengan `.broadcast` dan `.pengumuman`) mengirim teks **polos, persis tulisanmu** ke grup yang **sudah `.aktif` dan masuk list bc**. Grup di luar list tidak dikirimi. List awalnya kosong.
 
 | Perintah | Fungsi |
 |---|---|
@@ -248,7 +248,7 @@ Untuk `.hd`, `.rembg`, dan `.ai` aturannya: **lokal dulu, API cadangan kedua.** 
 
 ### `.hd` — perbesar gambar anime
 
-(alias `.remini` `.upscale` `.waifu2x`)
+(alias `.remini` `.upscale` `.waifu2x` `.enhance` `.perjelas`)
 
 1. Unduh rilis Windows dari [waifu2x-ncnn-vulkan](https://github.com/nihui/waifu2x-ncnn-vulkan/releases) dan ekstrak ke **`tools/waifu2x/`** (harus ada `waifu2x-ncnn-vulkan.exe` dan folder `models-cunet`).
 2. Atau pakai [Real-CUGAN](https://github.com/nihui/realcugan-ncnn-vulkan/releases): ekstrak ke **`tools/realcugan/`** dan set `hd_mesin = realcugan`.
@@ -256,7 +256,7 @@ Untuk `.hd`, `.rembg`, dan `.ai` aturannya: **lokal dulu, API cadangan kedua.** 
 
 ### `.rembg` — hapus background
 
-(alias `.removebg` `.nobg`)
+(alias `.removebg` `.nobg` `.hapusbg`)
 
 ```bash
 pip install "rembg[cli]" onnxruntime

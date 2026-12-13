@@ -269,7 +269,7 @@ module.exports = (api) => {
     menus: {
       unduh: `▸ *.dl <link>* — video IG, TikTok, FB, YouTube, X, Niconico, Pinterest
 ▸ *.dla <link>* — MP3 dari platform di atas atau Spotify
-▸ Per platform: *.ig .tt .fb .yt .x .twitter .nnd <link>*
+▸ Per platform: *.ig .tt .fb .yt .x .nnd <link>* (alias: .instagram .tiktok .facebook .youtube .twitter .niconico)
 ▸ *.nndsearch <kata kunci>* — 10 video Niconico terpopuler, pilih nomor`,
       audio: `▸ *.play <judul/link>* — cari & kirim lagu
 ▸ *.spotify <link/judul>* — lagu Spotify (audio dari YouTube Music)`,

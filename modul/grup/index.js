@@ -89,6 +89,9 @@ module.exports = (api) => {
     return reply('✅ Gambar sambutan memakai gambar custom.')
   }
 
+  // Status sambutan: 'aktif'/'nonaktif' resmi, 'on'/'off' diterima sebagai sinonim (disimpan tetap aktif/nonaktif).
+  const sambutStatus = (v) => (v === 'aktif' || v === 'on' ? 'aktif' : v === 'nonaktif' || v === 'off' ? 'nonaktif' : null)
+
   // .hidetag .kick .setppgc .setnamagc .setdeskripsigc .sambutmember
   async function cmd_hidetag(mctx) {
     const { arg, cmd, first, from, isOwner, jid, m, msg, react, reply, send, sock, submit, text } = mctx
@@ -105,15 +108,14 @@ module.exports = (api) => {
       const c = loadConf()
       const cur = getWelcome(c, jid)
       if (!value) {
-        return reply(`Status sambutan: *${cur.status}*\nPesan custom: ${cur.pesanCustom || '(kosong)'}\n\nGunakan: *.sambutmember aktif/nonaktif* atau *.sambutmember <pesan>*`)
+        return reply(`Status sambutan: *${cur.status}*\nPesan custom: ${cur.pesanCustom || '(kosong)'}\n\nGunakan: *.sambutmember aktif/nonaktif* (boleh *.sambutmember on/off*) atau *.sambutmember <pesan>*`)
       }
-      const v = value.toLowerCase()
-      const isStatus = v === 'aktif' || v === 'nonaktif'
-      if (isStatus) cur.status = v; else cur.pesanCustom = value
+      const status = sambutStatus(value.toLowerCase())
+      if (status) cur.status = status; else cur.pesanCustom = value
       c.sambutMember = { ...c.sambutMember, [jid]: cur }
       saveConf(c)
-      if (isStatus) return reply(`✅ Sambutan member ${v === 'aktif' ? 'diaktifkan' : 'dinonaktifkan'}.`)
-      return reply(`✅ Pesan sambutan disimpan.${cur.status === 'aktif' ? '' : '\nℹ️ Status masih nonaktif. Ketik *.sambutmember aktif*.'}`)
+      if (status) return reply(`✅ Sambutan member ${status === 'aktif' ? 'diaktifkan' : 'dinonaktifkan'}.`)
+      return reply(`✅ Pesan sambutan disimpan.${cur.status === 'aktif' ? '' : '\nℹ️ Status masih nonaktif. Ketik *.sambutmember aktif* (atau *.sambutmember on*).'}`)
     }
 
     if (!meta) return reply('❌ Data grup tidak bisa diambil, coba lagi.')
@@ -294,7 +296,7 @@ _Admin_
 ▸ *.setppgc* — ganti foto grup
 ▸ *.setnamagc <nama>* — ganti nama grup
 ▸ *.setdeskripsigc <teks>* — ganti deskripsi
-▸ *.sambutmember aktif/nonaktif/<pesan>* — sambutan anggota baru
+▸ *.sambutmember aktif/nonaktif/<pesan>* — sambutan anggota baru (*on/off* juga bisa)
 ▸ *.setgambarsm pp/custom* — gambar sambutan`,
       pengaturan: `▸ *.tambahkegrup <link>* — masukkan bot ke grup lewat link (owner)`,
     },
