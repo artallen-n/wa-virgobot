@@ -268,6 +268,9 @@ Model diunduh otomatis saat pemakaian pertama.
 
 - **Ollama lokal:** pasang [Ollama](https://ollama.com), unduh model, lalu atur lewat `.aimodel` (owner).
 - **Lanjut obrolan:** reply jawaban AI (atau pesan teks lain) lalu ketik `.ai <pertanyaan>`; isi pesan itu ikut dibaca sebagai konteks. AI tidak menyimpan ingatan, jadi yang terbaca hanya pesan yang di-reply, bukan seluruh obrolan sebelumnya.
+- **Lihat foto, stiker, dan video:** kirim foto/video dengan caption `.ai <pertanyaan>`, atau reply foto/stiker/video lalu ketik `.ai <pertanyaan>` (tanpa pertanyaan, AI menjelaskan isinya). Video, GIF, dan stiker animasi hanya dibaca satu frame (tanpa suara): frame pertama, atau untuk video/GIF pada detik `ai_video_frame_detik` di `pengaturan.ini`; stiker Lottie belum didukung.
+  - Model harus mendukung gambar. Bawaan `gemma3:1b` **tidak bisa**. Untuk lokal, pasang model vision (`ollama pull gemma3:4b`, lalu `.aimodel gemma3:4b`), atau pakai API cadangan.
+  - Bila model lokal tidak bisa melihat gambar, gambarnya dikirim ke API cadangan (layanan pihak ketiga). Isi `ai_api_gambar = tidak` kalau tidak mau.
 - **API cadangan:** isi bagian `[ai]` di `pengaturan.ini`. Penyedia: `openai` (apa pun yang kompatibel dengan `/chat/completions`) atau `gemini` (API resmi Google).
 - Setiap pertanyaan memotong sedikit saldo virtual pemain (bawaan Rp1.000, diubah owner lewat `.aiharga`) dan dikembalikan bila AI gagal.
 

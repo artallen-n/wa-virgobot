@@ -1,4 +1,5 @@
-// modul/ai.js — .ai: tanya AI (tanpa ingatan, 1 proses = 1 jawaban; pesan yang di-reply ikut dibaca sebagai konteks). Urutan: Ollama lokal dulu, API cadangan kedua (ai_api_* di pengaturan.ini;
+// modul/ai.js — .ai: tanya AI (tanpa ingatan, 1 proses = 1 jawaban; pesan yang di-reply ikut dibaca sebagai konteks;
+// foto/stiker/video yang dikirim atau di-reply ikut dilihat (video: frame pada detik ai_video_frame_detik; stiker animasi: frame pertama) bila modelnya mendukung gambar). Urutan: Ollama lokal dulu, API cadangan kedua (ai_api_* di pengaturan.ini;
 // ai_lokal = tidak melewati Ollama; ai_api_provider = openai atau gemini)
 // Aturan:
 //  - hanya pemain terdaftar; pemain sudahmati ditolak
@@ -7,6 +8,9 @@
 //  - biaya dipotong lewat wager.lock; kalau AI gagal/timeout biaya dikembalikan (refund)
 //    dan kalau bot crash di tengah proses, taruhan.json merefundnya saat bot start lagi
 //  - model, system prompt, harga, dan temperature diatur owner, disimpan di ai_config.json
+const { downloadMediaMessage } = require('@whiskeysockets/baileys')
+const fs = require('fs')
+const pino = require('pino')
 const { chatOpenAI, chatGemini, bersih } = require('../_inti/apicadangan')
 
 module.exports = (api) => {
@@ -67,9 +71,81 @@ module.exports = (api) => {
   }
   const installedModels = async (c) => ((await ollama(c, '/api/tags')).models || []).map((m) => String(m.name || m.model || '')).filter(Boolean)
 
+  // Apakah model Ollama bisa melihat gambar. Ollama baru menyebutnya di `capabilities`; versi lama dikenali dari bagian "vision"/"clip" modelnya.
+  async function cekVision(c) {
+    const info = await ollama(c, '/api/show', { model: c.model })
+    if (Array.isArray(info?.capabilities)) return info.capabilities.includes('vision')
+    return Object.keys(info?.projector_info || {}).length > 0
+      || Object.keys(info?.model_info || {}).some((k) => k.includes('.vision.'))
+      || (info?.details?.families || []).some((f) => f === 'clip' || f === 'mllama')
+  }
+  const alasanOllama = (c, e) => (/fetch failed|ECONNREFUSED|timeout|aborted/i.test(String(e.message) + String(e.cause?.code || '') + e.name)
+    ? 'Ollama tidak bisa dihubungi'
+    : e.status === 404 ? `model *${c.model}* tidak ditemukan di Ollama`
+    : String(e.message).split('\n')[0].slice(0, 120))
+
+  // Media untuk AI: foto/video yang dikirim bersama .ai, lalu stiker/foto/video yang di-reply.
+  function sumberGambar(msg, m) {
+    const found = api.core.resolveMedia(msg, m)
+    const media = found && { jenis: !found.isVideo ? 'gambar' : found.gif ? 'GIF' : 'video', media: found }
+    if (found?.target === msg) return media
+    const st = api.core.findStickerSource(msg, m)
+    if (st) return st.lottie ? { lottie: true } : { jenis: st.sticker ? 'stiker' : 'gambar', stiker: st }
+    return media
+  }
+
+  // Unduh lalu ubah jadi JPG: video = frame pada detik ai_video_frame_detik (terlalu pendek = frame pertama), animasi = frame pertama, transparan diratakan ke latar putih, ukuran besar diperkecil.
+  async function siapkanGambar(sock, sumber) {
+    const { cleanTmp, execFileP, isAnimatedWebp, loadSticker, uid, webpToPng, PENGATURAN } = api.core
+    const B = PENGATURAN.v
+    const maksMb = sumber.media?.isVideo ? B.video_maks_mb : B.foto_maks_mb
+    const maks = maksMb * 1024 * 1024
+    const asli = sumber.media?.target.message
+    const msgMedia = asli?.ephemeralMessage?.message || asli
+    const info = sumber.stiker?.sticker || msgMedia?.imageMessage || msgMedia?.videoMessage || msgMedia?.documentMessage
+      || sumber.stiker?.message?.documentMessage
+    const besar = () => new Error(`ukuran file lebih dari ${maksMb} MB`)
+    if (Number(info?.fileLength?.toNumber?.() ?? info?.fileLength ?? 0) > maks) throw besar()
+
+    let timer
+    const unduh = sumber.stiker
+      ? loadSticker(sock, sumber.stiker).then((r) => r.buf)
+      : downloadMediaMessage(sumber.media.target, 'buffer', {}, { reuploadRequest: sock.updateMediaMessage, logger: pino({ level: 'silent' }) })
+    const buf = await Promise.race([
+      unduh,
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('unduhan melewati batas waktu')), B.api_timeout_detik * 1000) }),
+    ]).finally(() => clearTimeout(timer))
+    if (buf.length > maks) throw besar()
+
+    const prefix = `ai_${uid()}`
+    try {
+      let inF = `tmp/${prefix}_in`
+      fs.writeFileSync(inF, buf)
+      const gerak = isAnimatedWebp(buf)
+      if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+        const pngF = `tmp/${prefix}.png`
+        await webpToPng(inF, pngF)
+        inF = pngF
+      }
+      const px = B.ai_gambar_maks_px
+      const outF = `tmp/${prefix}.jpg`
+      const ambil = (detik) => execFileP('ffmpeg', ['-y', '-v', 'error', ...(detik > 0 ? ['-ss', String(detik)] : []), '-i', inF, '-filter_complex',
+        `scale='min(${px},iw)':'min(${px},ih)':force_original_aspect_ratio=decrease,format=rgba,split[a][b];[a]drawbox=c=white:t=fill:replace=1[bg];[bg][b]overlay=format=auto`,
+        '-frames:v', '1', '-q:v', '3', outF])
+      let detik = sumber.media?.isVideo ? B.ai_video_frame_detik : 0
+      if (detik > 0) {
+        // Video lebih pendek dari detik yang diminta tidak menghasilkan frame: kembali ke frame pertama.
+        try { await ambil(detik) } catch {}
+        if (!fs.existsSync(outF) || !fs.statSync(outF).size) detik = 0
+      }
+      if (!detik) await ambil(0)
+      return { mime: 'image/jpeg', b64: fs.readFileSync(outF).toString('base64'), gerak, detik }
+    } finally { cleanTmp(prefix) }
+  }
+
   // Teks pesan yang di-reply (teks biasa atau caption). Footer jawaban .ai (waktu, saldo, pinjol) dibuang.
   const quotedText = (m) => {
-    const raw = m.extendedTextMessage?.contextInfo?.quotedMessage
+    const raw = (m.extendedTextMessage || m.imageMessage || m.documentMessage)?.contextInfo?.quotedMessage
     const q = api.core.unwrapDoc(raw?.ephemeralMessage?.message || raw)
     let t = String(q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || q?.documentMessage?.caption || '')
     const footer = t.lastIndexOf(`\n${THIN}\n⏱️ `)
@@ -87,7 +163,7 @@ module.exports = (api) => {
   }
 
   async function cmdAi(c) {
-    const { arg, m, reply } = c
+    const { arg, m, msg, reply, sock } = c
     const me = await playerSelf(c)
     if (!me.key) return reply(NEED_DAFTAR)
     if (judolGet(me.key)?.sudahmati) return reply(DEAD_TEXT.taruhan.replace('bertaruh', 'bertanya ke AI'))
@@ -95,7 +171,10 @@ module.exports = (api) => {
     let q = String(arg || '').trim()
     let konteks = quotedText(m) // .ai <teks> + reply pesan = isi pesan itu jadi konteks
     if (!q) { q = konteks.text; konteks = { text: '', dariAi: false } } // .ai tanpa teks + reply = isi pesan itu pertanyaannya
-    if (!q) return reply(`🤖 *TANYA AI*\n${THIN}\nGunakan: *.ai <pertanyaan>*\nBisa juga reply pesan lalu ketik *.ai*\nReply jawaban AI + *.ai <pertanyaan>* untuk melanjutkan obrolan\n💰 Biaya: ${rp(cf.price)} per pertanyaan (dikembalikan kalau AI gagal)\n🧠 Tanpa ingatan: AI hanya membaca pertanyaanmu dan pesan yang kamu reply.\n⏳ AI hanya melayani 1 orang pada satu waktu.`)
+    const sumber = sumberGambar(msg, m)
+    if (sumber?.lottie) return reply('❌ Stiker jenis Lottie belum bisa dibaca AI.')
+    if (!q && sumber) q = `Jelaskan isi ${sumber.jenis} ini.`
+    if (!q) return reply(`🤖 *TANYA AI*\n${THIN}\nGunakan: *.ai <pertanyaan>*\nBisa juga reply pesan lalu ketik *.ai*\n🖼️ Foto/stiker/video: kirim foto/video dengan caption *.ai*, atau reply medianya; video & animasi hanya satu frame (model AI harus mendukung gambar)\nReply jawaban AI + *.ai <pertanyaan>* untuk melanjutkan obrolan\n💰 Biaya: ${rp(cf.price)} per pertanyaan (dikembalikan kalau AI gagal)\n🧠 Tanpa ingatan: AI hanya membaca pertanyaanmu, gambarnya, dan pesan yang kamu reply.\n⏳ AI hanya melayani 1 orang pada satu waktu.`)
     if (q.length > Q_MAX) return reply(`❌ Pertanyaan terlalu panjang (${q.length} karakter). Maksimal ${Q_MAX}.`)
     if (running) return reply('⏳ AI sedang memproses pertanyaan lain. Coba lagi sebentar lagi (saldomu tidak dipotong).')
 
@@ -104,7 +183,43 @@ module.exports = (api) => {
     running = { key: me.key, since: Date.now(), ctrl }
     let holdId = null
     try {
-      const tanya = susunTanya(q, konteks)
+      const B = api.core.PENGATURAN.v
+      const provider = B.ai_api_provider === 'gemini' ? 'gemini' : 'openai'
+      const apiLabel = provider === 'gemini' ? 'Gemini' : 'API'
+      const adaApi = provider === 'gemini' ? !!B.ai_api_key : !!B.ai_api_url // Gemini cukup key; OpenAI butuh URL
+
+      // Gambar diperiksa dan disiapkan SEBELUM biaya dipotong. Gambar tidak pernah dibuang diam-diam:
+      // model yang tidak bisa melihat dilewati, supaya AI tidak mengarang isi gambar.
+      let pakaiLokal = B.ai_lokal
+      let alasanLokal = 'lokal dimatikan (ai_lokal = tidak)'
+      const apiLihat = !sumber || B.ai_api_gambar
+      let gambar = null
+      if (sumber) {
+        if (pakaiLokal) {
+          try {
+            if (!await cekVision(cf)) { pakaiLokal = false; alasanLokal = `model *${cf.model}* tidak bisa melihat gambar` }
+          } catch (e) { pakaiLokal = false; alasanLokal = alasanOllama(cf, e) }
+        }
+        if (!pakaiLokal && !(adaApi && apiLihat)) {
+          const alasanApi = !adaApi ? 'API cadangan belum diisi' : 'ai_api_gambar = tidak'
+          log(`⚠️ .ai gambar ditolak (${me.key}): ${alasanLokal}; ${alasanApi}`)
+          return reply(`❌ AI belum bisa melihat ${sumber.jenis}: ${alasanLokal}; ${alasanApi}.\n💰 Saldomu tidak dipotong.`)
+        }
+        try { gambar = await siapkanGambar(sock, sumber) }
+        catch (e) {
+          log(`⚠️ .ai gagal membaca ${sumber.jenis} (${me.key}): ${String(e.message).split('\n')[0]}`)
+          const nama = sumber.jenis[0].toUpperCase() + sumber.jenis.slice(1)
+          const sebab = /^ukuran file/.test(e.message) ? `${nama} terlalu besar: ${e.message}.` : `${nama} tidak bisa dibaca. Coba kirim ulang, lalu ulangi *.ai*.`
+          return reply(`❌ ${sebab}\n💰 Saldomu tidak dipotong.`)
+        }
+      }
+      const teks = susunTanya(q, konteks)
+      // Beri tahu AI apa yang dilihatnya, supaya frame pertama tidak disangka gambar diam.
+      const keterangan = !sumber ? ''
+        : sumber.media?.isVideo ? `[Terlampir: 1 ${sumber.jenis} dari pengguna; yang terlihat hanya ${gambar.detik ? `satu frame pada detik ke-${gambar.detik}` : 'frame pertamanya'}, tanpa gerakan dan suara]`
+        : gambar.gerak ? `[Terlampir: 1 ${sumber.jenis} animasi dari pengguna; yang terlihat hanya frame pertamanya]`
+        : `[Terlampir: 1 ${sumber.jenis} dari pengguna]`
+      const tanya = sumber ? `${keterangan}\n${teks}` : teks
       const pr = pinjolSettle(me.key) // auto-debet pinjol dulu, seperti perintah game lain
       if (cf.price > 0) {
         const r = wager.lock(me.key, cf.price, 'ai')
@@ -115,19 +230,18 @@ module.exports = (api) => {
         holdId = r.id
       }
       // URUTAN: (1) Ollama lokal -> (2) API cadangan (ai_api_* di pengaturan.ini). Biaya hanya terpakai kalau salah satunya menjawab.
-      const B = api.core.PENGATURAN.v
       const t0 = Date.now()
       let text = ''
       let via = ''
       const gagal = [] // alasan tiap tahap yang gagal
-      if (B.ai_lokal) {
+      if (pakaiLokal) {
         const timer = setTimeout(() => ctrl.abort(), cf.timeoutSec * 1000)
         try {
           const data = await ollama(cf, '/api/chat', {
             model: cf.model,
             stream: false,
             keep_alive: '10m',
-            messages: [{ role: 'system', content: cf.prompt }, { role: 'user', content: tanya }], // tidak ada riwayat: 1 proses 1 jawaban
+            messages: [{ role: 'system', content: cf.prompt }, { role: 'user', content: tanya, ...(gambar && { images: [gambar.b64] }) }], // tidak ada riwayat: 1 proses 1 jawaban
             options: { num_predict: cf.maxTokens, temperature: cf.temperature },
           }, ctrl)
           text = String(data?.message?.content || '').trim()
@@ -138,12 +252,9 @@ module.exports = (api) => {
             : e.status === 404 ? `model *${cf.model}* tidak ditemukan di Ollama`
             : String(e.message).split('\n')[0].slice(0, 120))
         } finally { clearTimeout(timer) }
-      } else gagal.push('lokal dimatikan (ai_lokal = tidak)')
+      } else gagal.push(alasanLokal)
 
-      const provider = B.ai_api_provider === 'gemini' ? 'gemini' : 'openai'
-      const apiLabel = provider === 'gemini' ? 'Gemini' : 'API'
-      const adaApi = provider === 'gemini' ? !!B.ai_api_key : !!B.ai_api_url // Gemini cukup key; OpenAI butuh URL
-      if (!text && adaApi && !api.isShuttingDown()) {
+      if (!text && adaApi && apiLihat && !api.isShuttingDown()) {
         if (B.ai_lokal) log(`⚠️ .ai lokal gagal (${gagal[gagal.length - 1]}), pindah ke ${apiLabel}`)
         const ctrl2 = new AbortController()
         running.ctrl = ctrl2
@@ -151,7 +262,7 @@ module.exports = (api) => {
         try {
           const o = {
             url: B.ai_api_url, key: B.ai_api_key, model: B.ai_api_model,
-            messages: [{ role: 'system', content: cf.prompt }, { role: 'user', content: tanya }],
+            messages: [{ role: 'system', content: cf.prompt }, { role: 'user', content: tanya, ...(gambar && { images: [gambar] }) }],
             temperature: cf.temperature, maxTokens: cf.maxTokens, signal: ctrl2.signal,
           }
           text = provider === 'gemini' ? await chatGemini(o) : await chatOpenAI(o)
@@ -159,6 +270,8 @@ module.exports = (api) => {
         } catch (e) {
           gagal.push(ctrl2.signal.aborted && api.isShuttingDown() ? 'bot sedang dimatikan' : `${apiLabel}: ${bersih(e.message, B.ai_api_key)}`)
         } finally { clearTimeout(timer2) }
+      } else if (!text && !apiLihat) {
+        gagal.push('API cadangan tidak dipakai untuk gambar (ai_api_gambar = tidak)')
       } else if (!text) {
         gagal.push(provider === 'gemini' ? 'kunci Gemini (ai_api_key) belum diisi' : 'API cadangan belum diisi')
       }
@@ -172,7 +285,7 @@ module.exports = (api) => {
       if (holdId) { wager.pay(holdId, 0); holdId = null } // jawaban sudah ada: biaya resmi terpakai
       if (text.length > ANSWER_MAX) text = text.slice(0, ANSWER_MAX).trimEnd() + '…'
       const sec = ((Date.now() - t0) / 1000).toFixed(1)
-      log(`🤖 .ai ${me.key} via=${via} model=${via === 'lokal' ? cf.model : B.ai_api_model} temp=${cf.temperature} ${sec}s ${text.length} karakter${konteks.text ? ` (+konteks ${konteks.text.length})` : ''}`)
+      log(`🤖 .ai ${me.key} via=${via} model=${via === 'lokal' ? cf.model : B.ai_api_model} temp=${cf.temperature} ${sec}s ${text.length} karakter${konteks.text ? ` (+konteks ${konteks.text.length})` : ''}${sumber ? ` (+${sumber.jenis})` : ''}`)
       const saldo = cf.price > 0 ? `\n💰 -${rp(cf.price)} • sisa ${rp(me.rec.wallet)}` : ''
       // Jawaban langsung tampil tanpa header/nama model; info kecepatan & saldo di bawah.
       return reply(`${text}\n${THIN}\n⏱️ ${sec} dtk${via !== 'lokal' ? ` • via ${via}` : ''}${saldo}` + pinjolTail(pr))
@@ -189,7 +302,9 @@ module.exports = (api) => {
     let list = null; let err = ''
     try { list = await installedModels(cf) } catch (e) { err = /fetch failed|ECONNREFUSED|timeout|aborted/i.test(String(e.message) + String(e.cause?.code || '') + e.name) ? 'Ollama tidak bisa dihubungi' : String(e.message).split('\n')[0] }
     if (!name) {
-      return reply(`🧠 *MODEL AI*\n${THIN}\nAktif: *${cf.model}*\nHost: ${cf.host}\nTerpasang: ${list ? (list.length ? list.map((x) => (x === cf.model ? `*${x}* ✅` : x)).join(', ') : '(kosong)') : `⚠️ ${err}`}\n\nGanti: *.aimodel <nama>* (contoh: .aimodel gemma3:270m)`)
+      let lihat = ''
+      if (list) { try { lihat = `\nBisa lihat gambar: ${await cekVision(cf) ? 'ya ✅' : 'tidak ❌'}` } catch {} }
+      return reply(`🧠 *MODEL AI*\n${THIN}\nAktif: *${cf.model}*${lihat}\nHost: ${cf.host}\nTerpasang: ${list ? (list.length ? list.map((x) => (x === cf.model ? `*${x}* ✅` : x)).join(', ') : '(kosong)') : `⚠️ ${err}`}\n\nGanti: *.aimodel <nama>* (contoh: .aimodel gemma3:270m)`)
     }
     if (!/^[A-Za-z0-9._:\/-]{1,100}$/.test(name)) return reply('❌ Nama model tidak valid.')
     if (!list) return reply(`❌ Tidak bisa memeriksa daftar model: ${err}.\nModel tidak diganti.`)
@@ -249,7 +364,7 @@ module.exports = (api) => {
     name: 'ai',
     menuOrder: 40,
     menus: {
-      hiburan: `▸ *.ai <pertanyaan>* — tanya AI lokal/API; reply pesan untuk jadi konteks (berbayar wallet, tanpa ingatan)`,
+      hiburan: `▸ *.ai <pertanyaan>* — tanya AI lokal/API; reply pesan untuk jadi konteks, bisa lihat foto/stiker/video (berbayar wallet, tanpa ingatan)`,
       pengaturan: `▸ *.aimodel [nama]* — lihat/ganti model Ollama (owner)
 ▸ *.aiprompt [teks/reset]* — lihat/ganti system prompt (owner)
 ▸ *.aiharga [jumlah]* — lihat/ganti biaya (owner)

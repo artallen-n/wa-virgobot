@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **39 modul fitur**, **75 kunci `pengaturan.ini`** (44 angka + 31 teks), `virgobot.js` ±1.450 baris, versi menu `1.2.0 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **39 modul fitur**, **78 kunci `pengaturan.ini`** (46 angka + 32 teks), `virgobot.js` ±1.450 baris, versi menu `1.2.0 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -158,7 +158,7 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (tabel di `_inti/alia
 - **Dua pintu ke inti:**
   - `api.*` (`modApi`): daftar kecil untuk modul ekonomi/game: `userData/userLoad/userSave/userFind`, `playerSelf`, `judolGet/Ensure`, `rp`, `THIN`, `log/sleep/rand/num`, `wager`, `quiz`, `warnJudi`, `findPlayerTarget`, `parseAmount`, `parseTargetAmount`, `playerMention`, `pinjolSettle/Tail`, `pinjolAktif`, `makeJsonStore`, `loadConf`, `onUserSave/onUserDelete`, `getSock()`, `isShuttingDown()`, `privateMode()`, `abortPrivateGames()`, `DEAD_TEXT`, `NEED_DAFTAR`, `WALLET_MAX`, `OWNER_IDS`, `OWNER_LID`, `fmtAfkDur`, `rawArg`, `senderNums`.
   - `api.core.*` (`modApi.core`): ratusan getter ke mesin inti, dipakai modul folder (stiker, unduh, grup, dst.). Dibaca saat dipakai, jadi selalu terbaru.
-  - Modul ekonomi/game murni (`inves`, `fx`, `tebak*`, dst.) hanya memakai `api.*`. Pengecualian yang ada: `ai` membaca `api.core.PENGATURAN` dan `api.core.unwrapDoc`, dan `gacha` memakai `api.core.gameAsk`.
+  - Modul ekonomi/game murni (`inves`, `fx`, `tebak*`, dst.) hanya memakai `api.*`. Pengecualian yang ada: `ai` membaca `api.core.PENGATURAN` dan `api.core.unwrapDoc`, dan `gacha` memakai `api.core.gameAsk`. `ai` juga memakai helper media `api.core` (`resolveMedia`, `findStickerSource`, `loadSticker`, `webpToPng`, `execFileP`, `uid`, `cleanTmp`).
 - **`expose`:** `level` → `api.level.levelUpText`/`addXp`/`levelOf`/`xpFor`/`rewardFor`; `gacha` → `profileLine`/`go`; `unduh` → `modApi.unduh.pending`; `stiker` → `modApi.stiker.pending`; `status` → `modApi.status.onStatus`.
 - **Hook:** `onAny(c)` (semua pesan), `onText(c)` (teks non-perintah; `true` = pesan terpakai, hentikan pemrosesan), `flush()` dipanggil `shutdown()` (game menyimpan/refund state, timer dibersihkan), `abortPrivate()` dipanggil `abortPrivateGames()` saat `.privatebot on` (dan saat timeout tiap game) — membatalkan permainan berjalan + mengembalikan taruhan, jumlah yang dibatalkan dikembalikan sebagai angka (§9.15).
 - **Menu:** tiap modul membawa teks menunya. Bagian: `stiker efek audio unduh alatgambar carigambar akun ekonomi game hiburan grup pengaturan lainnya` + tersembunyi `rahasia`, `status`. Kategori kosong disembunyikan. Builder (`buildMenu*`, `MENU_ALIASES`) ada di `virgobot.js`.
@@ -189,7 +189,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `sistem/` | .ping .info .dlplatformcepat | lainnya, pengaturan | direct; angka dari `_inti/sistem.js`. `.ping` (1×/10 dtk per pengguna) & `.info` untuk semua orang; `.dlplatformcepat` owner |
 | `hiburan/` | .fc .rawr .kontakowner .donasi .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | hiburan, lainnya, rahasia | direct; `.ragnamok` jangan diubah (§1); `.donasi` gambar `qris.jpg`/`qris.png`; §9.7 |
 | `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman | tersembunyi (`.menu status`, owner) | direct; `status.json`; §9.8 |
-| `ai/` | .ai .aimodel .aiprompt .aiharga .aitemp | hiburan, pengaturan | non-direct; Ollama → API; biaya wallet via `wager.lock`; `ai_config.json`; §9.9 |
+| `ai/` | .ai .aimodel .aiprompt .aiharga .aitemp | hiburan, pengaturan | non-direct; Ollama → API; biaya wallet via `wager.lock`; `ai_config.json`; bisa lihat foto/stiker/video (satu frame); §9.9 |
 | `akun/` | .daftar .profile .setbio .deluser | akun, rahasia | non-direct; memakai `api.gacha.profileLine` |
 | `wallet/` | .wallet .daily .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | ekonomi, pengaturan | non-direct |
 | `judi/` | .slot .tobat .settingslot .kirimbansos | ekonomi, rahasia | non-direct; mesin `_inti/slot.js`, `taruhan.js`; §9.10 |
@@ -319,16 +319,16 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 | media | `stiker_maks_detik` · `stiker_sd_maks_detik` · `pudin_maks_detik` · `burikin_maks_detik` | 6 · 6 · 300 · 300 | `S_MAX_SECONDS` · `SD_MAX_SECONDS` · `PUDIN_MAX_SECONDS` · `BURIKIN_MAX_SECONDS` |
 | media | `tunggu_audio_smix_detik` | 60 | dibaca `stiker/index.js` |
 | status | `status_aman_jeda_min_detik` · `_maks_detik` | 5 · 20 | dibaca `modul/status`; tidak tampil di `.info` (fitur tersembunyi) |
-| gambar | `hd_skala` · `hd_input_maks_px` · `hd_timeout_menit` · `waifu2x_noise` · `realcugan_noise` · `rembg_timeout_menit` · `api_timeout_detik` · `api_hasil_maks_mb` | 2 · 2560 · 5 · 1 · -1 · 3 · 60 · 40 | dibaca `hd/`, `rembg/`, `ai/` lewat `core.PENGATURAN.v` |
+| gambar | `hd_skala` · `hd_input_maks_px` · `hd_timeout_menit` · `waifu2x_noise` · `realcugan_noise` · `rembg_timeout_menit` · `api_timeout_detik` · `api_hasil_maks_mb` · `ai_gambar_maks_px` · `ai_video_frame_detik` | 2 · 2560 · 5 · 1 · -1 · 3 · 60 · 40 · 1024 · 0 | dibaca `hd/`, `rembg/`, `ai/` lewat `core.PENGATURAN.v` |
 | peluncur | `ram_maks_gb` · `cpu_maks_persen` | 4 · 33 | dibaca **hanya** `batas-ram.ps1` (job object Windows) |
 
-**Kunci teks** (`DEFS_TEKS`, 31 kunci, di `[gambar]` dan `[ai]`): `hd_lokal`, `hd_mesin` (`waifu2x`/`realcugan`), `hd_kirim_sebagai` (`dokumen`/`gambar`), `waifu2x_*`, `realcugan_*`, `hd_api_*`, `rembg_lokal`, `rembg_*`, `rembg_api_*`, `ai_lokal`, `ai_api_provider` (`openai`/`gemini`), `ai_api_url`, `ai_api_key`, `ai_api_model`. Kunci bertanda `rahasia` (`*_api_key`) **tidak pernah** dicetak.
+**Kunci teks** (`DEFS_TEKS`, 32 kunci, di `[gambar]` dan `[ai]`): `hd_lokal`, `hd_mesin` (`waifu2x`/`realcugan`), `hd_kirim_sebagai` (`dokumen`/`gambar`), `waifu2x_*`, `realcugan_*`, `hd_api_*`, `rembg_lokal`, `rembg_*`, `rembg_api_*`, `ai_lokal`, `ai_api_provider` (`openai`/`gemini`), `ai_api_url`, `ai_api_key`, `ai_api_model`, `ai_api_gambar`. Kunci bertanda `rahasia` (`*_api_key`) **tidak pernah** dicetak.
 
 **Cara kerja**
 
 - `virgobot.js` (paling atas) → `baca-pengaturan.js` → objek `BATAS`/`PENGATURAN`. Konstanta lama tetap ada dengan nama sama; nilainya kini berasal dari `BATAS`. Modul membaca `core.PENGATURAN.v` / `core.PENGATURAN_DEFS` (dipakai `.info`).
 - **Validasi:** tiap kunci punya rentang. Salah (bukan angka/bulat, di luar rentang, kunci hilang) → **nilai bawaan + peringatan `⚠️ pengaturan.ini ...`**; bot tidak mati. Kunci tak dikenal dan kunci ganda ikut diperingatkan.
-- **Log start:** `⚙️ pengaturan.ini dimuat: 75 nilai, diubah dari bawaan: ...` (atau `(semua nilai = bawaan)`).
+- **Log start:** `⚙️ pengaturan.ini dimuat: 78 nilai, diubah dari bawaan: ...` (atau `(semua nilai = bawaan)`).
 - **Kunci baru setelah update:** file pengguna tidak diubah otomatis. Bot memberi satu peringatan `⚠️ pengaturan.ini tidak memuat kunci ...` dan memakai bawaan.
 - **Tiga tempat harus sama:** nilai bawaan di `DEFS`/`DEFS_TEKS` (`baca-pengaturan.js`) = yang tertulis di `pengaturan.contoh.ini`. Menambah batas baru = (1) baris di `DEFS`/`DEFS_TEKS`, (2) baris + komentar di `pengaturan.contoh.ini`, (3) pakai `BATAS.<kunci>` di tempat batas dipakai, (4) tampilkan di `.info`/`.ping` bila perlu. Jangan lupa memperbarui jumlah kunci di dokumen ini.
 - **`tmp_maks_gb`:** kalau kunci tidak sah/tidak ada, env `BOT_DISK_LIMIT_GB` (lama) dipakai sebagai cadangan.
@@ -495,7 +495,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 |---|---|
 | menambah/menghapus folder modul | §5 (tabel), angka "39" di §0, §8.3, §10 |
 | menambah getter/berkas di `_inti` | §6.3, §6.4 (dan §6.1 bila urutan `require` berubah) |
-| menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 75), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
+| menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 78), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
 | menambah kunci `config.json` | §7.2 (daftar kunci + catatan bila `loadConf()` tidak mengisi bawaannya), `README.md` §3 bila terlihat pengguna |
 | menambah alias | cukup `modul/_inti/alias.js`; perbarui jumlah alias di §8.3 |
 | mengubah urutan pemrosesan di `handle()` | §3 |

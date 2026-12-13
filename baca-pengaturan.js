@@ -62,6 +62,9 @@ const DEFS = [
   ['rembg_timeout_menit', 3, 1, 60, false],
   ['api_timeout_detik', 60, 10, 600, false],
   ['api_hasil_maks_mb', 40, 1, 200, true],
+  // .ai melihat gambar
+  ['ai_gambar_maks_px', 1024, 256, 4096, true],
+  ['ai_video_frame_detik', 0, 0, 600, false],
   // peluncur (dipakai batas-ram.ps1; di sini hanya divalidasi supaya salah ketik ketahuan)
   ['ram_maks_gb', 4, 0.5, 1024, false],
   ['cpu_maks_persen', 33, 1, 100, true],
@@ -109,6 +112,7 @@ const DEFS_TEKS = [
   ['ai_api_url', '', 'url'],
   ['ai_api_key', '', 'teks', null, true],
   ['ai_api_model', '', 'teks'],
+  ['ai_api_gambar', true, 'ya'],
 ]
 const YA = new Set(['ya', 'y', 'on', 'true', '1', 'aktif', 'yes'])
 const TIDAK = new Set(['tidak', 'n', 'off', 'false', '0', 'nonaktif', 'no', 'skip', 'lewati'])

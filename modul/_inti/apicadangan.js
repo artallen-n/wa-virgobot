@@ -117,6 +117,11 @@ async function postGambar(o) {
   return { buf: out, ext }
 }
 
+// Pesan boleh membawa gambar: { role, content, images: [{ mime, b64 }] }. Tiap API punya bentuk sendiri.
+const pesanOpenAI = ({ images, ...m }) => (images?.length
+  ? { ...m, content: [{ type: 'text', text: m.content }, ...images.map((g) => ({ type: 'image_url', image_url: { url: `data:${g.mime};base64,${g.b64}` } }))] }
+  : m)
+
 // Chat kompatibel OpenAI. o: { url, key, model, messages, temperature, maxTokens, signal }
 async function chatOpenAI(o) {
   if (!o.url) throw bikinGalat('API belum diisi', o.key, { kode: 'kosong' })
@@ -129,7 +134,7 @@ async function chatOpenAI(o) {
     res = await fetch(url, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ model: o.model, messages: o.messages, temperature: o.temperature, max_tokens: o.maxTokens, stream: false }),
+      body: JSON.stringify({ model: o.model, messages: o.messages.map(pesanOpenAI), temperature: o.temperature, max_tokens: o.maxTokens, stream: false }),
       signal: o.signal,
     })
   } catch (e) {
@@ -181,7 +186,7 @@ async function chatGemini(o) {
   const system = (o.messages || []).filter((m) => m.role === 'system').map((m) => String(m.content || '')).join('\n\n').trim()
   const contents = (o.messages || []).filter((m) => m.role !== 'system').map((m) => ({
     role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: String(m.content || '') }],
+    parts: [{ text: String(m.content || '') }, ...(m.images || []).map((g) => ({ inlineData: { mimeType: g.mime, data: g.b64 } }))],
   }))
   const body = { contents }
   if (system) body.systemInstruction = { parts: [{ text: system }] }
