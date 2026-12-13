@@ -87,6 +87,18 @@ module.exports = (api) => {
     return n
   }
 
+  // Grup di-.nonaktif: batalkan + kembalikan taruhan.
+  function batalGrup(s) {
+    cancel(s)
+    api.log(`⭕ ttt ${s.id} dibatalkan (grup nonaktif)`)
+    groupSend(s, '❎ Bot dinonaktifkan di grup ini. Tic-tac-toe dibatalkan' + (s.bet ? ' dan taruhan dikembalikan.' : '.'))
+  }
+  function abortGroup(jid) {
+    const list = [...sessions.values()].filter((s) => s.jid === jid)
+    list.forEach(batalGrup)
+    return list.length
+  }
+
   function arm(s, ms, fn) {
     clearTimeout(s.timer)
     s.timer = setTimeout(fn, ms)
@@ -148,6 +160,7 @@ module.exports = (api) => {
 
   function onTurnTimeout(s) {
     if (sessions.get(s.id) !== s || s.phase !== 'play') return
+    if (api.groupOff?.(s.jid)) return batalGrup(s)
     // Jaring pengaman: mode privat bisa menyala tanpa lewat .privatebot (mis. config.json diedit langsung).
     // Pemain yang tidak jalan memang tidak bisa mengirim langkah, jadi jangan anggap dia kalah.
     if (api.privateMode?.()) {
@@ -374,6 +387,7 @@ module.exports = (api) => {
     cmds: ['.ttt'],
     run,
     abortPrivate,
+    abortGroup,
     flush: () => { for (const s of [...sessions.values()]) cancel(s) },
     _sim: { winner, forcedDraw, draw, applyMove, LINES, sessions, byUser, cancel, startPlay },
   }

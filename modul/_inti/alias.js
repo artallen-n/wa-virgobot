@@ -67,6 +67,7 @@ const PERINTAH = {
   '.getpp': ['.pp'],
   '.getppgc': ['.ppgc'],
   '.tambahkegrup': ['.addgc', '.addgroup'],
+  '.listgrup': ['.listgroup', '.listgc', '.daftargrup'],
   '.setnamagc': ['.setnamagrup'],
   '.setdeskripsigc': ['.setdescgc'],
   '.setppgc': ['.setgambargc', '.setppgrup'],

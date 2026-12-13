@@ -1,9 +1,11 @@
 // modul/announcement/index.js — broadcast pengumuman ke grup aktif yang masuk list bc (khusus owner asli)
 // Alias .bc / .broadcast / .pengumuman ada di modul/_inti/alias.js. Teks dikirim polos, persis tulisan owner.
 // Target = conf.bcGroups (list bc) yang juga ada di conf.groups (grup aktif).
+const daftar = require('../_inti/daftargrup')
 const DELAY_MIN = 4000
 const DELAY_MAX = 8000
 const TEXT_MAX = 4000
+const BUKAN_CHAT_OWNER = 'ℹ️ Daftar grup hanya bisa dibuka di chat pribadi owner dengan bot, atau di chat bot dengan dirinya sendiri.'
 
 module.exports = (api) => {
   let active = null // { cancel, total, sent, failed:[], jid } selama broadcast berjalan
@@ -46,21 +48,25 @@ module.exports = (api) => {
     }
   }
 
-  // .addbc / .delbc — di grup: grup itu sendiri; di chat pribadi: nomor urut dari .listbc atau ID grup
+  // .addbc / .delbc — di grup: grup itu sendiri; di chat pribadi: nomor dari daftar terakhir (.listbc / .listgrup) atau ID grup
   async function editList(c) {
-    const { cmd, sock, jid, isGroup, text, first, from, reply } = c
+    const { cmd, sock, msg, jid, isGroup, text, first, from, reply } = c
+    if (!isGroup && !api.chatOwner(sock, msg)) return reply(BUKAN_CHAT_OWNER)
     const add = cmd === '.addbc'
     const tokens = api.rawArg(text, first).split(/[\s,;]+/).filter(Boolean)
     // nama/ID grup lain tidak ditampilkan di dalam grup, supaya tidak terbaca anggota
     if (isGroup && tokens.length) return reply(`ℹ️ Di grup cukup ketik *${cmd}* (untuk grup ini). Memilih grup lain lewat chat pribadi.`)
-    if (!isGroup && !tokens.length) return reply(`Gunakan: *${cmd} <nomor>* (lihat nomornya di *.listbc*), boleh beberapa: *${cmd} 1,3*\nAtau ketik *${cmd}* langsung di grupnya.`)
+    if (!isGroup && !tokens.length) return reply(`Gunakan: *${cmd} <nomor>* (lihat nomornya di *.listbc* atau *.listgrup*), boleh beberapa: *${cmd} 1,3*\nAtau ketik *${cmd}* langsung di grupnya.`)
+
+    const terlihat = isGroup ? null : daftar.ambil(jid)
+    if (!isGroup && !terlihat && tokens.some((t) => /^\d+$/.test(t))) return reply(`ℹ️ Ketik *.listbc* atau *.listgrup* dulu untuk melihat nomornya, lalu ulangi *${cmd} <nomor>*.`)
 
     const conf = api.loadConf()
     const groups = activeGroups(conf)
     const list = new Set(bcList(conf))
     const done = []; const skipped = []
     for (const t of (isGroup ? [jid] : tokens)) {
-      const gid = /^\d+$/.test(t) ? groups[Number(t) - 1] : t
+      const gid = /^\d+$/.test(t) ? terlihat[Number(t) - 1]?.gid : t
       if (!gid || !(groups.includes(gid) || (!add && list.has(gid)))) { skipped.push({ t, why: 'bukan nomor/ID grup aktif' }); continue }
       if (add) {
         if (list.has(gid)) skipped.push({ t, gid, why: 'sudah ada di list' })
@@ -86,13 +92,15 @@ module.exports = (api) => {
 
   // .listbc — semua grup aktif, ditandai mana yang masuk list bc (chat pribadi saja)
   async function showList(c) {
-    const { sock, isGroup, reply } = c
+    const { sock, msg, jid, isGroup, reply } = c
     if (isGroup) return reply('ℹ️ Pakai *.listbc* di chat pribadi, supaya daftar grup tidak terbaca anggota.')
+    if (!api.chatOwner(sock, msg)) return reply(BUKAN_CHAT_OWNER)
     const conf = api.loadConf()
     const groups = activeGroups(conf)
     if (!groups.length) return reply('ℹ️ Belum ada grup aktif. Ketik *.aktif* di grupnya dulu.')
     const list = new Set(bcList(conf))
     const names = await groupNames(sock)
+    daftar.simpan(jid, groups.map((gid) => ({ gid, nama: names.get(gid) || gid })))
     const rows = groups.map((gid, i) => `${i + 1}. ${list.has(gid) ? '✅' : '▫️'} ${names.get(gid) || gid}`)
     return reply(`📋 *LIST BC*\n${api.THIN}\n${rows.join('\n')}\n${api.THIN}\n✅ = dikirimi bc (${bcTargets(conf).length}/${groups.length} grup aktif)\n*.addbc <nomor>* · *.delbc <nomor>*`)
   }
@@ -155,8 +163,9 @@ module.exports = (api) => {
     const estMin = Math.max(1, Math.round((groups.length * (DELAY_MIN + DELAY_MAX) / 2) / 60000))
     api.log(`📢 pengumuman dimulai: ${groups.length} grup`)
     // Laporan ke DM owner utama; kalau perintah dijalankan dari DM, laporan dikirim di chat itu
-    broadcast(state, groups, raw, isGroup ? null : jid).catch((e) => { active = null; api.log(`❌ pengumuman: ${String(e.message || e).split('\n')[0]}`) })
-    return reply(`✅ Pengumuman dikirim di background ke ${groups.length} grup (jeda 4-8 detik antar grup, perkiraan ±${estMin} menit).\nBot tetap bisa dipakai. *.bc stop* untuk membatalkan; laporan akhir dikirim ke ${isGroup ? 'DM owner' : 'chat ini'}.`)
+    const chatLaporan = !isGroup && api.chatOwner(c.sock, c.msg) ? jid : null // laporan memuat nama grup
+    broadcast(state, groups, raw, chatLaporan).catch((e) => { active = null; api.log(`❌ pengumuman: ${String(e.message || e).split('\n')[0]}`) })
+    return reply(`✅ Pengumuman dikirim di background ke ${groups.length} grup (jeda 4-8 detik antar grup, perkiraan ±${estMin} menit).\nBot tetap bisa dipakai. *.bc stop* untuk membatalkan; laporan akhir dikirim ke ${chatLaporan ? 'chat ini' : 'DM owner'}.`)
   }
 
   return {

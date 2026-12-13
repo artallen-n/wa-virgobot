@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **39 modul fitur**, **82 kunci `pengaturan.ini`** (49 angka + 33 teks), `virgobot.js` ±1.450 baris, versi menu `1.2.0 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **40 modul fitur**, **82 kunci `pengaturan.ini`** (49 angka + 33 teks), `virgobot.js` ±1.450 baris, versi menu `1.2.0 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -84,7 +84,7 @@ wa-virgobot/
 │  ├─ _inti/              MESIN BERSAMA (bukan perintah). Lihat §6.
 │  │  ├─ alias.js         SEMUA alias perintah + kategori .menu (§9.16)
 │  │  └─ limitharian.js   jatah harian .ai/.hd/.rembg (helper murni, §6.3, §9.13)
-│  ├─ <fitur>/index.js    39 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js)
+│  ├─ <fitur>/index.js    40 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
 │  └─ README.md           ringkasan singkat folder modul
 ├─ menu.png  sambutmember.png  qris.png  meme.ttf   aset opsional (versi .jpg/.jpeg pribadi diabaikan git)
@@ -123,7 +123,7 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (tabel di `_inti/alia
 1. Mode privat (`conf.privateBot`): non-owner diabaikan — **grup maupun chat pribadi**. Karena permainan yang menunggu pilihan/giliran pemain tidak bisa dilanjutkan, `.privatebot on` membatalkan permainan bertaruhan yang sedang berjalan (`abortPrivateGames()` → `abortPrivate()` tiap game) dan timeout tiap game juga membatalkan alih-alih menghukum kalah bila `privateMode()` true (§9.15).
 2. Bangun konteks `ctx`: `sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd, send, reply, react, submit (antrean), cutNotice`. Sesudahnya **`.whitelist`** (`whitelist.allowed`, hanya chat pribadi non-owner): saat aktif, nomor yang tidak terdaftar **didiamkan** (tanpa balasan, log 1×/60 dtk) dan grup tidak terpengaruh (grup tetap diatur `.aktif`). Karena langkah 1 sudah memuat `privateBot`, whitelist tidak berpengaruh saat mode privat aktif. Pengecualian: pilihan/nyerah `.suit` grup lewat chat pribadi (`modApi.suit.dmPick`); fitur grup lain yang meminta balasan lewat chat pribadi harus ditambahkan sebagai pengecualian di sini. Rincian di §9.14.
 3. **AFK:** `rememberPushName` + `afkOnMessage` (dilewati untuk perintah `.afk`; tidak menghalangi perintah).
-4. **Grup:** `.aktif`/`.nonaktif` diproses sebelum cek grup aktif. Grup belum aktif → berhenti. Lalu **`antilinkGuard`** (hapus link dari member biasa; bila terhapus → berhenti). Chat pribadi: `.aktif`/`.nonaktif` dibalas "hanya di grup".
+4. **Grup:** `.aktif`/`.nonaktif` diproses sebelum cek grup aktif. Grup belum aktif → berhenti. Lalu **`antilinkGuard`** (hapus link dari member biasa; bila terhapus → berhenti). Chat pribadi: `.aktif`/`.nonaktif` dari owner asli diteruskan ke `modApi.daftargrup.ubah` (nomor dari `.listgrup`); selain itu dibalas "hanya di grup".
 5. **`modHooks`**: `onAny` semua modul (mis. XP level), lalu `onText` (jawaban game: tebakkata, math, family100, suit, tebakangka, dst.). `onText` **dilewati** bila pesan sedang menunggu balasan pilihan (`gamePending`, `dlPending`, `saucePending`, `playPending`, `nndSearchPending`) atau bila pesan diawali `.`.
 6. **Balasan angka `gamePending`** (gender `.daftar`, bansos `.slot`, pilihan `.gacha`, persetujuan `.pinjol`, verifikasi `.vasektomi`/`.jualorgan`) → `playerReply`. Kunci: `jid|from|stanzaId` (reply ke pesan bot).
 7. **`modApi.unduh.pending(ctx)`**: balasan angka untuk `.dl`, `.sauce`, `.nndsearch`, `.play`. Lalu **`modApi.stiker.pending(ctx)`**: balasan audio `.smix`/`.smixd`.
@@ -161,14 +161,14 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (tabel di `_inti/alia
   - `api.core.*` (`modApi.core`): ratusan getter ke mesin inti, dipakai modul folder (stiker, unduh, grup, dst.). Dibaca saat dipakai, jadi selalu terbaru.
   - Modul ekonomi/game murni (`inves`, `fx`, `tebak*`, dst.) hanya memakai `api.*`. Pengecualian yang ada: `ai` membaca `api.core.PENGATURAN` dan `api.core.unwrapDoc`, dan `gacha` memakai `api.core.gameAsk`. `ai` juga memakai helper media `api.core` (`resolveMedia`, `findStickerSource`, `loadSticker`, `webpToPng`, `execFileP`, `uid`, `cleanTmp`).
 - **`expose`:** `level` → `api.level.levelUpText`/`addXp`/`levelOf`/`xpFor`/`rewardFor`; `gacha` → `profileLine`/`go`; `unduh` → `modApi.unduh.pending`; `stiker` → `modApi.stiker.pending`; `status` → `modApi.status.onStatus`.
-- **Hook:** `onAny(c)` (semua pesan), `onText(c)` (teks non-perintah; `true` = pesan terpakai, hentikan pemrosesan), `flush()` dipanggil `shutdown()` (game menyimpan/refund state, timer dibersihkan), `abortPrivate()` dipanggil `abortPrivateGames()` saat `.privatebot on` (dan saat timeout tiap game) — membatalkan permainan berjalan + mengembalikan taruhan, jumlah yang dibatalkan dikembalikan sebagai angka (§9.15).
+- **Hook:** `onAny(c)` (semua pesan), `onText(c)` (teks non-perintah; `true` = pesan terpakai, hentikan pemrosesan), `flush()` dipanggil `shutdown()` (game menyimpan/refund state, timer dibersihkan), `abortGroup(jid)` dipanggil `abortGroupGames()` saat `.nonaktif` (batalkan + refund game di grup itu), `abortPrivate()` dipanggil `abortPrivateGames()` saat `.privatebot on` (dan saat timeout tiap game) — membatalkan permainan berjalan + mengembalikan taruhan, jumlah yang dibatalkan dikembalikan sebagai angka (§9.15).
 - **Menu:** tiap modul membawa teks menunya. Bagian: `stiker efek audio unduh alatgambar carigambar akun ekonomi game hiburan grup pengaturan lainnya` + tersembunyi `rahasia`, `status`. Kategori kosong disembunyikan. Builder (`buildMenu*`, `MENU_ALIASES`) ada di `virgobot.js`.
 - **Alias (semuanya di `modul/_inti/alias.js`, §9.16):** `PERINTAH` (`'.asli': ['.alias']`) jadi `CMD_ALIASES`; `KATEGORI`/`KATEGORI_GABUNGAN`/`MENU_SEMUA` untuk argumen `.menu`. `handle()` menghitung `cmd = CMD_ALIASES.get(cmd0) || cmd0` sebelum routing, jadi alias berlaku di semua jalur dan modul hanya melihat perintah asli. `text`/`first`/`arg` tidak diubah. Alias bentrok/menunjuk perintah tak ada dilewati dengan `⚠️ Alias ...`. Modul hanya mendaftarkan perintah asli di `cmds`. Pengecualian: `.menu`/`.help`/`.aktif`/`.nonaktif` tetap **ditangani** di `virgobot.js` (§1 butir 1), tetapi aliasnya (mis. `.on` → `.aktif`) boleh ada di tabel `PERINTAH` karena `handle()` menerjemahkannya sebelum routing.
 - **Shutdown:** `shutdown()` memanggil `flush()` tiap modul, lalu backup auth.
 
 ---
 
-## 5. Daftar modul (39)
+## 5. Daftar modul (40)
 
 `direct` = dilayani `handle()` langkah 8. Selain itu lewat `playerCommand`.
 
@@ -185,6 +185,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `crop/` | .crop | alatgambar | direct; potong tengah via ffmpeg; §9.6 |
 | `alat/` | .qr .qrscan | alatgambar | direct; pustaka `_inti/qr.js` |
 | `grup/` | .listadmin .infogc .getppgc .getpp .hidetag .kick .setppgc .setnamagc .setdeskripsigc .sambutmember .setgambarsm .tambahkegrup | grup, pengaturan | direct; helper `_inti/grup.js`; `.sambutmember` menerima `on/off` selain `aktif/nonaktif` (§9.13) |
+| `daftargrup/` | .listgrup | pengaturan | direct; daftar semua grup bot + `.aktif`/`.nonaktif <nomor>` dari chat pribadi (owner asli); `expose.ubah`; §9.13 |
 | `keamanan/` | .antitlp .antilink .privatebot .testowner .blacklist .unblacklist .listblacklist .whitelist .unwhitelist .listwhitelist | grup, pengaturan | direct; penjaga `_inti/keamanan.js`; `.whitelist` = batasi chat pribadi (owner, §9.14) |
 | `afk/` | .afk | grup | direct; pengecekan pesan masuk di `_inti/afk.js` |
 | `sistem/` | .ping .info .dlplatformcepat | lainnya, pengaturan | direct; angka dari `_inti/sistem.js`. `.ping` (1×/10 dtk per pengguna) & `.info` untuk semua orang; `.dlplatformcepat` owner |
@@ -199,11 +200,11 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `level/` | .level .toplevel | akun | non-direct; `onAny` (XP); `expose` level |
 | `inves/` | .inves .cekinves .cekkoin .tarikinves | ekonomi | non-direct; `inves.json`; §9.12 |
 | `fx/` | .fx .cekfx .tarikfx | ekonomi | non-direct; `fx.json`; §9.12 |
-| `balap/` | .balap | game | non-direct; hanya grup; `api.wager`; §9.11 |
+| `balap/` | .balap | game | non-direct; hanya grup; `api.wager`; `abortGroup` (hanya fase `open`); §9.11, §9.15 |
 | `gacha/` | .gacha .koleksi .pajang .copot | game | non-direct; `fumo.json`; §9.11 |
-| `blackjack/` | .bj | game | non-direct; `api.wager`; `abortPrivate` (§9.15) |
-| `suit/` | .suit | game | non-direct; `api.wager`; `expose.dmPick` = pengecualian whitelist untuk pilihan lewat chat pribadi (§9.14); `abortPrivate` (§9.15) |
-| `tictactoe/` | .ttt | game | non-direct; `api.wager`; `abortPrivate` (§9.15) |
+| `blackjack/` | .bj | game | non-direct; `api.wager`; `abortPrivate` + `abortGroup` (§9.15) |
+| `suit/` | .suit | game | non-direct; `api.wager`; `expose.dmPick` = pengecualian whitelist untuk pilihan lewat chat pribadi (§9.14); `abortPrivate` + `abortGroup` (§9.15) |
+| `tictactoe/` | .ttt | game | non-direct; `api.wager`; `abortPrivate` + `abortGroup` (§9.15) |
 | `tebakangka/` | .tebakangka | game | non-direct; `api.quiz` + `api.level`; §9.12 |
 | `tebakkata/` `tebakbendera/` `tebaktokoh/` `tebakunsur/` | .tebakkata .tebakbendera .tebaktokoh .tebakunsur | game | non-direct; `api.quiz` + `api.level` |
 | `math/` `family100/` `deretangka/` | .math .family100 .deretangka | game | non-direct; `api.quiz` + `api.level` (`deretangka` = soal TIU CPNS) |
@@ -220,7 +221,15 @@ Pemain/ekonomi: `akun/ wallet/ judi/ pinjol/ takdir/` hanya berisi perintah. Dat
 
 Dimuat `virgobot.js` lewat `require('./modul/_inti/<x>')(intiCore)`. Setiap file berbentuk `module.exports = (core) => { ...; return { ... } }`. **`intiCore`** adalah objek getter (`get X() { return X }`) di `virgobot.js`; file `_inti` memakai `core.X` untuk apa pun milik file lain.
 
-Empat file **bukan** pola `(core) =>`: `alias.js` (data murni semua alias; di-`require` langsung oleh `virgobot.js` dan modul yang menulis alias di menu, di luar urutan §6.1 karena tidak bergantung pada apa pun), `apicadangan.js`, `cariprogram.js`, dan `limitharian.js` adalah helper murni (`module.exports = { ... }`), di-`require` langsung oleh modul `hd`, `rembg`, `ai` (`../_inti/...`). Keempatnya tidak membaca pengaturan sendiri; nilainya dikirim pemanggil dari `pengaturan.ini`. `limitharian.js` juga tidak membuka `fs`: penyimpanan `limit_harian.json` lewat `makeJsonStore` yang dikirim pemanggil.
+Lima file **bukan** pola `(core) =>`. Semuanya helper murni (`module.exports = { ... }`) yang di-`require` langsung oleh pemakainya:
+
+- `alias.js` — data murni semua alias; dipakai `virgobot.js` dan modul yang menulis alias di menu. Di luar urutan §6.1 karena tidak bergantung pada apa pun.
+- `apicadangan.js` — klien API cadangan; dipakai modul `hd`, `rembg`, dan `ai`.
+- `cariprogram.js` — pencari program lokal; dipakai modul `hd` dan `rembg`.
+- `limitharian.js` — jatah harian `.ai`/`.hd`/`.rembg`; dipakai modul `hd`, `rembg`, dan `ai`.
+- `daftargrup.js` — daftar grup terakhir per chat; dipakai modul `daftargrup` dan `announcement`.
+
+Kelimanya tidak membaca pengaturan sendiri; nilainya dikirim pemanggil dari `pengaturan.ini`. `limitharian.js` juga tidak membuka `fs`: penyimpanan `limit_harian.json` lewat `makeJsonStore` yang dikirim pemanggil.
 
 ### 6.1 Urutan `require` (WAJIB dijaga)
 
@@ -265,6 +274,7 @@ Kenapa penting:
 | `alias.js` | semua alias (helper murni) | `ALIAS_PERINTAH`, `ALIAS_MENU`, `MENU_SEMUA`, `aliasTeks`, `masalah`; §9.16 |
 | `apicadangan.js` | klien API cadangan (helper murni) | `postGambar`, `chatOpenAI`, `chatGemini`, `isImg`, `bersih`, `parseParam`, `cariGambar`. Key API dibersihkan dari semua pesan galat (`bersih`) |
 | `cariprogram.js` | cari program lokal (helper murni) | `cariProgram` (urutan: nilai `pengaturan.ini` → `tools/` → PATH), `ROOT` |
+| `daftargrup.js` | daftar grup terakhir per chat (helper murni) | `simpan`, `ambil`; nomor `.aktif`/`.nonaktif`/`.addbc`/`.delbc` |
 | `limitharian.js` | jatah harian `.ai` `.hd` `.rembg` (helper murni) | `cek` (tanpa menaikkan), `ambil` (naik 1 + `token`), `kembalikan(token)`, `teksHabis`, `teksSisa`, `teksReset`, `hariIni`; owner = `{ bebas: true }` tanpa menyentuh file; §9.13 |
 
 \* = `let` yang diakses lewat getter (§6.2 butir 3).
@@ -287,8 +297,10 @@ infra.js  ◄─ hampir semua (antrean `submit`, cache hasil, tmp)
 grup.js   ◄─ keamanan (isAdminP, getMeta), afk, kick/hidetag, sambutan
 apicadangan.js + cariprogram.js ◄─ hd, rembg, ai (langsung, bukan lewat core)
 limitharian.js ◄─ ai, hd, rembg (jatah harian; langsung, bukan lewat core)  ·  limit_harian.json
+daftargrup.js ◄─ daftargrup, announcement (nomor `.aktif`/`.nonaktif`/`.addbc`/`.delbc`; langsung, bukan lewat core)
 keamanan.js (whitelist) ◄─ virgobot.js `handle()` (gerbang chat pribadi)  ·  suit (expose `dmPick`) ◄─ virgobot.js `handle()`
 virgobot.js `abortPrivateGames()` ──► `abortPrivate()` di suit, tictactoe, blackjack (dipanggil `.privatebot on`, §9.15)
+virgobot.js `abortGroupGames()` ──► `abortGroup(jid)` di suit, tictactoe, blackjack, balap (dipanggil `.nonaktif`, §9.15)
 ```
 
 Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
@@ -386,6 +398,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | Blacklist / whitelist / mode privat | `isBlacklisted` (dicek di `start()`, paling awal); `privateBot` dicek di awal `handle()` (whitelist tidak berpengaruh saat aktif); `.whitelist` lewat `whitelist.allowed` (`_inti/keamanan.js`) setelah `ctx` dibangun, hanya chat pribadi non-owner; kedua daftar saling mengunci (`.unwhitelist` sebelum `.blacklist`, `.unblacklist` sebelum `.whitelist`); §9.14 |
 | Chat pribadi tidak dibalas padahal bot hidup | cek `.listwhitelist`: kalau status **aktif**, hanya owner + nomor terdaftar yang dibalas (non-terdaftar sengaja didiamkan). Matikan dengan `.whitelist off`, atau cek `.privatebot` |
 | Taruhan hilang setelah `.privatebot on` / saat mode privat menyala | seharusnya tidak terjadi lagi: `.privatebot on` memanggil `abortPrivateGames()` → `abortPrivate()` tiap game (`.suit`, `.ttt`, `.bj`) membatalkan dan me-refund, dan timeout tiap game juga membatalkan (bukan menghukum kalah) bila `privateMode()` true. Kalau masih hangus, cek game itu punya `abortPrivate` dan memakai `api.privateMode?.()` di timeout-nya; §9.15 |
+| Taruhan hilang setelah grup di-`.nonaktif` | seharusnya tidak terjadi: kedua jalur `.nonaktif` memanggil `abortGroupGames(jid)` → `abortGroup(jid)` (`.suit`, `.ttt`, `.bj`, `.balap`) membatalkan dan me-refund, log `🛑 N permainan dibatalkan karena grup dinonaktifkan`. Kalau masih hangus, cek game itu punya `abortGroup` dan memakai `api.groupOff?.(jid)` di timeout-nya; §9.15 |
 | Bot lambat / "antrean ke-N" / "penyimpanan penuh" | `submit` di `handle()`; `_inti/infra.js` (`queue`, `runQueue`, `ensureDiskRoom`); batas `antrean_maks`, `proses_bersamaan_maks`, `tmp_maks_gb` |
 | Mengubah batas tapi bot tidak berubah / `⚠️ pengaturan.ini ...` | matikan lalu jalankan ulang; baca peringatan di terminal; cek baris `⚙️ pengaturan.ini dimuat`; RAM/CPU hanya lewat `batas-ram.ps1` |
 | `pengaturan.ini` hilang / baru clone | normal: disalin otomatis dari `pengaturan.contoh.ini`; kalau contoh juga hilang, memakai `DEFS` |
@@ -439,7 +452,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 
 ### 8.3 Pola log
 
-`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 39 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 168) · `📩 .cmd dari …` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
+`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 40 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 171) · `📩 .cmd dari …` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
 
 ---
 
@@ -475,7 +488,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
    PowerShell: `Get-ChildItem modul -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }`
 2. Tidak ada identifier tak terdefinisi (khususnya `X` yang seharusnya `core.X`). Di **modul fitur**, `fs`/pustaka Node lain di-`require` langsung; `modApi.core` tidak membuka `fs` (§8.2).
-3. Jalankan bot: log menunjukkan **39 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
+3. Jalankan bot: log menunjukkan **40 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
 4. Coba perintah yang disentuh di WhatsApp, termasuk jalur galat dan jalur grup vs pribadi.
 5. Bila menyentuh `pengaturan.contoh.ini` atau `DEFS`: pastikan peringatan `⚠️ pengaturan.ini ...` tidak muncul pada file contoh bersih.
 
@@ -502,7 +515,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 
 | Kalau kamu... | Perbarui |
 |---|---|
-| menambah/menghapus folder modul | §5 (tabel), angka "39" di §0, §8.3, §10 |
+| menambah/menghapus folder modul | §5 (tabel), angka "40" di §0, §8.3, §10 |
 | menambah getter/berkas di `_inti` | §6.3, §6.4 (dan §6.1 bila urutan `require` berubah) |
 | menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 82), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
 | menambah kunci `config.json` | §7.2 (daftar kunci + catatan bila `loadConf()` tidak mengisi bawaannya), `README.md` §3 bila terlihat pengguna |
@@ -510,7 +523,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 | mengubah urutan pemrosesan di `handle()` | §3 |
 | menemukan jebakan baru | `CATATAN-FITUR.md` (bagian `§9.x` yang sesuai; tulis di §9.13 bila belum ada) atau §8.2 (galat umum) |
 | membuat bagian catatan fitur baru | daftar isi `CATATAN-FITUR.md`, plus rujukan `§9.x` di §5/§8.1 |
-| menambah game bertaruhan / timer giliran | `abortPrivate` di modul itu (batalkan + refund) dan cek `api.privateMode?.()` di timeout; `CATATAN-FITUR.md` §9.15 |
+| menambah game bertaruhan / timer giliran | `abortGroup` (untuk `.nonaktif`) dan `abortPrivate` di modul itu (batalkan + refund) dan cek `api.privateMode?.()` di timeout; `CATATAN-FITUR.md` §9.15 |
 | menambah file data | §2, §7.3, `.gitignore` |
 | menambah/mengubah kredit atau lisensi pihak ketiga | `THIRD_PARTY_NOTICES.md`, bagian "Terima kasih" di `README.md`, `CATATAN-FITUR.md` §9 / §11 bila menyangkut fungsi tertentu |
 | mengubah cara instalasi/pemakaian untuk pengguna | `README.md` (bukan dokumen ini) |

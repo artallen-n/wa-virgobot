@@ -540,6 +540,9 @@ const modApi = {
   isShuttingDown: () => shuttingDown,
   privateMode: () => loadConf().privateBot === true, // game memakai ini di timeout: pemain tidak bisa membalas selama mode privat
   abortPrivateGames,
+  groupOff: (jid) => String(jid).endsWith('@g.us') && !loadConf().groups.includes(jid), // idem, untuk grup yang di-.nonaktif
+  abortGroupGames,
+  chatOwner,
   onUserSave: (fn) => { userSaveHooks.push(fn) },
   onUserDelete: (fn) => { userDeleteHooks.push(fn) },
 }
@@ -904,6 +907,28 @@ function abortPrivateGames(why = 'mode privat') {
 }
 
 
+// Grup yang di-.nonaktif tidak dibaca lagi, jadi permainan di situ tidak bisa dilanjutkan. Modul game bertaruhan
+// menyediakan abortGroup(jid) untuk membatalkan + mengembalikan taruhan (dipanggil dari kedua jalur .nonaktif).
+function abortGroupGames(jid) {
+  let total = 0
+  for (const mod of MODS) {
+    if (typeof mod.abortGroup !== 'function') continue
+    try { total += Number(mod.abortGroup(jid)) || 0 }
+    catch (e) { log(`⚠️ Modul ${mod.name} (abortGroup): ${String(e.message).split('\n')[0]}`) }
+  }
+  if (total) log(`🛑 ${total} permainan dibatalkan karena grup dinonaktifkan: ${jid}`)
+  return total
+}
+
+// Apakah chat pribadi ini chat owner dengan bot, atau chat bot dengan dirinya sendiri. realOwner saja tidak cukup:
+// pesan yang diketik dari nomor bot di chat orang lain juga realOwner, tapi balasannya terbaca orang itu.
+function chatOwner(sock, msg) {
+  return [msg.key.remoteJid, msg.key.remoteJidAlt].filter(Boolean).some((j) => {
+    const n = num(j)
+    return OWNER_IDS.includes(n) || infraInti.ownerAliasSet.has(n) || [sock.user?.id, sock.user?.lid].some((u) => u && num(u) === n)
+  })
+}
+
 async function playerCommand(c) {
   try {
     const mod = MOD_CMDS.get(c.cmd)
@@ -1013,6 +1038,7 @@ async function handle(sock, msg, isOwner) {
       if (!aktif) return reply('ℹ️ Bot memang belum aktif di grup ini.')
       conf.groups = conf.groups.filter((g) => g !== jid); saveConf(conf)
       log(`🛑 Grup dinonaktifkan: ${jid}`)
+      abortGroupGames(jid)
       return reply('✅ Bot dinonaktifkan di grup ini.')
     }
     if (!aktif) return
@@ -1020,6 +1046,8 @@ async function handle(sock, msg, isOwner) {
     // .antilink (modul/_inti/keamanan.js): link dari member biasa dihapus tanpa balasan
     if (await antilinkGuard(sock, msg, { jid, from, text, isOwner, conf })) return
   } else if (cmd === '.aktif' || cmd === '.nonaktif') {
+    // Owner asli bisa mengatur grup dari chat pribadi: .aktif <nomor dari .listgrup> (modul/daftargrup)
+    if (realOwner && modApi.daftargrup) return modApi.daftargrup.ubah(ctx)
     return reply('ℹ️ Perintah ini hanya dapat digunakan di dalam grup.')
   }
 

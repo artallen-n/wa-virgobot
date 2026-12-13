@@ -4,7 +4,7 @@
 
 Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` diabaikan loader. Modul yang rusak hanya dilewati (`❌ Modul X gagal dimuat`), bot tidak crash.
 
-## Modul fitur (39)
+## Modul fitur (40)
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
@@ -21,6 +21,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `crop/` | .crop (potong gambar ke rasio bebas) | direct |
 | `alat/` | .qr .qrscan | direct |
 | `grup/` | .listadmin .infogc .getppgc .setgambarsm .hidetag .kick .setppgc .setnamagc .setdeskripsigc .sambutmember .getpp .tambahkegrup | direct |
+| `daftargrup/` | .listgrup (+ `.aktif`/`.nonaktif <nomor>` dari chat pribadi; owner asli) | direct |
 | `keamanan/` | .antitlp .antilink .privatebot .testowner .blacklist .unblacklist .listblacklist .whitelist .unwhitelist .listwhitelist | direct |
 | `afk/` | .afk (pengecekan AFK saat pesan masuk ada di `_inti/afk.js`) | direct |
 | `sistem/` | .ping .info .dlplatformcepat | direct |
@@ -93,6 +94,7 @@ Folder berawalan `_` tidak dimuat loader perintah. `virgobot.js` me-require file
 | `dasar.js` `takdir.js` `slot.js` `pinjol.js` `pemain.js` `taruhan.js` `balasan.js` | data pemain, judol, pinjol, taruhan, balasan angka |
 | `alias.js` | semua alias perintah dan kategori `.menu` (helper murni, di-require langsung) |
 | `apicadangan.js` | klien API cadangan untuk `hd`, `rembg`, `ai` (helper murni, di-require langsung oleh modulnya) |
+| `daftargrup.js` | daftar grup terakhir per chat untuk `daftargrup` dan `announcement` (helper murni) |
 | `cariprogram.js` | pencari program lokal (waifu2x, rembg) untuk `hd` dan `rembg` (helper murni) |
 
 Variabel `let` yang dipakai lintas file (`running`, `qrLib`, `jsQrLib`, `afkData`) diakses lewat getter (`infraInti.running`, dst.), bukan salinan, supaya nilainya selalu terbaru.

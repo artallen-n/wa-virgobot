@@ -53,7 +53,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaktokoh` `.tebakunsur` `.tebakangka` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sambutan anggota baru |
-| ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke grup pilihan |
+| ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke grup pilihan |
 | 📖 **Lainnya** | `.ping` `.info` `.del` `.kontakowner` `.donasi` | Kesehatan bot & batas aktif, hapus pesan hasil bot, kontak owner, dukungan donasi lewat QRIS |
 
 **Sorotan teknis**
@@ -146,6 +146,7 @@ Sesi login disimpan di folder `auth/`. **Jangan di-commit atau dibagikan.** Siap
 ## Memakai bot di WhatsApp
 
 1. **Di grup:** owner mengetik `.aktif` agar bot merespons di grup itu (`.nonaktif` untuk mematikan). Di chat pribadi bot langsung merespons.
+   - **Tanpa masuk grup:** owner asli mengetik `.listgrup` di chat pribadi untuk melihat semua grup yang diikuti bot (✅ aktif, ▫️ belum), lalu `.aktif 1,3` atau `.nonaktif 2`. Nomor mengikuti daftar terakhir yang ditampilkan (`.listgrup` atau `.listbc`); setelah bot restart, tampilkan daftarnya lagi. Daftar hanya muncul di chat owner dengan bot atau chat bot dengan dirinya sendiri. Menonaktifkan grup membatalkan game bertaruhan yang berjalan di sana dan mengembalikan taruhannya.
 2. Ketik **`.menu`** untuk melihat semua fitur.
 3. **Fitur ekonomi dan game** butuh akun: ketik **`.daftar`** dulu.
 4. **Perintah khusus owner** (kategori pengaturan) hanya jalan untuk nomor yang kamu isi di `OWNER`, ditambah owner uji yang ditambahkan lewat `.testowner`.
@@ -219,7 +220,7 @@ Letakkan gambar QRIS di folder utama bot dengan nama **`qris.jpg`** (boleh juga 
 |---|---|
 | `.addbc` / `.delbc` (di grup) | masukkan / keluarkan grup itu |
 | `.listbc` (chat pribadi) | lihat grup aktif + tanda mana yang masuk list |
-| `.addbc 1,3` / `.delbc 2` (chat pribadi) | atur memakai nomor dari `.listbc` |
+| `.addbc 1,3` / `.delbc 2` (chat pribadi) | atur memakai nomor dari daftar terakhir (`.listbc` / `.listgrup`) |
 | `.bc <teks>` | kirim (jeda 4–8 detik antar grup, laporan ke owner) |
 | `.bc stop` | batalkan yang sedang berjalan |
 
@@ -324,7 +325,7 @@ wa-virgobot/
 ├─ cek-cookies.js         diagnosa cookie & kunci API
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    39 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    40 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 

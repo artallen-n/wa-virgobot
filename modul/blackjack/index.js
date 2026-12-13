@@ -58,6 +58,8 @@ module.exports = (api) => {
       if (hands.get(h.key) !== h) return
       const bet = h.bet
       const hold = h.hold
+      // Jaring pengaman: tangan yang dibuat tepat saat grup di-.nonaktif tidak bisa dilanjutkan.
+      if (api.groupOff?.(h.jid)) { batalGrup(h); return }
       // Jaring pengaman: selama mode privat pemain tidak bisa mengirim *.bj hit/stand*, jadi
       // taruhannya jangan dihanguskan. Batalkan dan kembalikan.
       if (api.privateMode?.()) {
@@ -91,6 +93,20 @@ module.exports = (api) => {
       if (sock && jid) sock.sendMessage(jid, { text: `❎ Mode privat diaktifkan. Blackjack dibatalkan dan taruhan ${api.rp(bet)} dikembalikan.` }).catch(() => {})
     }
     return n
+  }
+
+  // Grup di-.nonaktif: batalkan + kembalikan taruhan.
+  function batalGrup(h) {
+    const { bet, jid } = h
+    clearHand(h, true)
+    api.log(`🃏 bj ${h.key} dibatalkan (grup nonaktif)`)
+    const sock = api.getSock()
+    if (sock && jid) sock.sendMessage(jid, { text: `❎ Bot dinonaktifkan di grup ini. Blackjack dibatalkan dan taruhan ${api.rp(bet)} dikembalikan.` }).catch(() => {})
+  }
+  function abortGroup(jid) {
+    const list = [...hands.values()].filter((h) => h.jid === jid)
+    list.forEach(batalGrup)
+    return list.length
   }
 
   function finish(h) {
@@ -188,6 +204,7 @@ module.exports = (api) => {
     cmds: ['.bj'],
     run,
     abortPrivate,
+    abortGroup,
     flush: () => { for (const h of [...hands.values()]) clearHand(h, true) },
     _sim: { handValue, isBlackjack, payoutOf, freshDeck },
   }

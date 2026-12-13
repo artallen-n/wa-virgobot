@@ -163,6 +163,16 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **<kata kunci>:** gejala … → penyebab … → letaknya di `<fungsi>` (`<berkas>`) → cara verifikasi …
 ```
 
+### `.listgrup` dan `.aktif` dari chat pribadi (`modul/daftargrup/index.js`)
+
+- **Alur:** `.listgrup` (chat pribadi, owner asli) → `groupFetchAllParticipating`, induk komunitas dibuang, urut nama → `.aktif 1,3` / `.nonaktif 2`. `.aktif`/`.nonaktif` tanpa nomor di chat pribadi = tampilkan daftar.
+- **Nomor:** merujuk ke daftar terakhir yang ditampilkan di chat itu, dari `.listgrup` **atau** `.listbc` (`_inti/daftargrup.js`, hanya memori). Berlaku untuk `.aktif`, `.nonaktif`, `.addbc`, `.delbc`. Jangan menghitung ulang nomor dari `conf.groups`: urutan kedua daftar berbeda. Setelah restart harus tampilkan daftar lagi.
+- **Grup basi:** `.aktif <nomor>` mengambil ulang daftar grup; grup yang sudah ditinggalkan bot dilewati.
+- **Game berjalan:** kedua jalur `.nonaktif` memanggil `abortGroupGames(jid)` → `abortGroup(jid)` di suit, tictactoe, blackjack, balap (refund). Timeout suit/ttt/bj juga mengecek `api.groupOff` sebagai jaring pengaman. Game bertaruhan baru wajib menyediakan `abortGroup`.
+- **Chat yang boleh:** `realOwner` belum cukup, karena pesan dari nomor bot di chat orang lain juga `realOwner`. Semua balasan berisi nama grup dicek `api.chatOwner(sock, msg)` (termasuk laporan `.bc`).
+- **Owner asli saja:** owner sementara (`.testowner`) tetap hanya bisa `.aktif` di dalam grup, supaya tidak melihat daftar semua grup.
+- **Tes lapangan:** `.listgrup` → `.aktif <no>` → kirim `.ping`/`.menu` di grup itu → `.nonaktif <no>` → grup diam lagi; coba juga dari non-owner dan di dalam grup.
+
 ### `.bc` / `.broadcast` / `.announcement` (`modul/announcement/index.js`)
 
 - **Alias:** `.bc`, `.broadcast`, dan `.pengumuman` ada di `modul/_inti/alias.js` (§9.16), target `.announcement`. Di log semuanya tampil sebagai `.announcement`.
@@ -254,6 +264,12 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Game tanpa timer / tidak terdampak:** `.balap` (taruhan hanya di jendela 60 dtk, hasil ditentukan `closeRace`, bukan dari pesan pemain), `.slot`, `.gacha` (tanpa giliran), kuis `tebak*`/`math`/`family100`/`deretangka`/`.tebakangka` (hadiah kuis, bukan taruhan terkunci). Kalau nanti ada game baru yang menunggu pesan pemain **dan** mengunci taruhan, wajib menambah `abortPrivate` + cek `api.privateMode?.()` di timeout-nya.
 - **Celah yang tersisa (diketahui):** peringatan judi (`warnJudi`/`gameAsk`) yang sedang menunggu jawaban **angka** tidak ikut dibatalkan — pemain tidak bisa menjawab selama mode privat, tetapi `armWarnTimeout` hanya berjalan untuk sesi `suit`/`tictactoe` (dan di sana sudah ikut dibatalkan), sedangkan `.slot`/`.gacha`/`.pinjol` memakai `gamePending` yang hangus sendiri tanpa memotong saldo. Tidak ada taruhan yang hilang di jalur ini.
 - **Verifikasi:** uji otomatis (di luar repo) memuat modul asli dengan `api` tiruan dan `setTimeout` yang bisa dipicu manual: `.suit` fase `pick` dengan satu pemain sudah memilih → `abortPrivate()` mengembalikan saldo kedua pemain utuh dan `holds` kosong; `.ttt` fase `play` idem; `.bj` idem; timeout saat `privateMode()` true = batal/refund; tanpa mode privat timeout tetap dihitung kalah (regresi). Di WhatsApp: nyalakan `.privatebot on` saat suit bertaruhan menunggu pilihan → grup menerima `❎ Mode privat diaktifkan. Suit dibatalkan dan taruhan dikembalikan.` dan `.wallet` kedua pemain tidak berubah.
+
+### `.nonaktif` grup vs permainan berjalan (`abortGroup`)
+
+- **Gejala sama, sebab lain:** grup yang di-`.nonaktif` tidak dibaca lagi, jadi pemain yang masih menunggu giliran tidak bisa membalas dan taruhannya hangus saat timeout. `.nonaktif` dalam grup dan `.nonaktif <nomor>` dari chat pribadi sama-sama memanggil `abortGroupGames(jid)` (`virgobot.js`) → `abortGroup(jid)` tiap modul, lalu log `🛑 N permainan dibatalkan karena grup dinonaktifkan`.
+- **Yang punya `abortGroup`:** `suit`, `tictactoe`, `blackjack` (batalkan + refund penuh), `balap` (hanya fase `open`; fase `run` dibiarkan karena hasil dan saldo sudah diputuskan sebelum animasi, §1 butir 12). Timeout `suit`/`ttt`/`bj` juga mengecek `api.groupOff?.(jid)` sebagai jaring pengaman.
+- **Beda dari `abortPrivate`:** `groupOff` melihat `conf.groups`, bukan `privateBot`, dan hanya berlaku untuk JID berakhiran `@g.us`. Game bertaruhan baru wajib menyediakan keduanya (`abortPrivate` + `abortGroup`) bila menunggu pesan pemain dan mengunci taruhan.
 
 ## 9.16 Alias perintah dan kategori menu
 

@@ -142,6 +142,18 @@ module.exports = (api) => {
     if (races.get(r.jid) === r) races.delete(r.jid)
   }
 
+  // Grup di-.nonaktif: balapan yang masih menerima taruhan dibatalkan + taruhan dikembalikan.
+  // Fase 'run' dibiarkan: hasil dan saldonya sudah diputuskan sebelum animasi.
+  function abortGroup(jid) {
+    const r = races.get(jid)
+    if (!r || r.phase !== 'open') return 0
+    refundAll(r)
+    drop(r)
+    api.log(`🏇 balap ${jid} dibatalkan (grup nonaktif)`)
+    sock()?.sendMessage(jid, { text: '❎ Bot dinonaktifkan di grup ini. Balapan dibatalkan dan taruhan dikembalikan.' }).catch(() => {})
+    return 1
+  }
+
   async function playAnimation(r, frames, finalText) {
     const edit = (key, text) => sock().sendMessage(r.jid, { text, edit: key })
     const fallback = () => sock()?.sendMessage(r.jid, { text: finalText }).catch((e) => api.log(`⚠️ balap kirim hasil gagal: ${String(e.message).split('\n')[0]}`))
@@ -273,6 +285,7 @@ module.exports = (api) => {
     },
     cmds: ['.balap'],
     run,
+    abortGroup,
     flush: () => { for (const r of [...races.values()]) { if (r.phase === 'open') refundAll(r); drop(r) } },
     _sim: { races, pickRaceHorses, pickWinner, finishOrder, raceFrames, settleRace, closeRace, HORSE_POOL },
   }

@@ -67,6 +67,18 @@ module.exports = (api) => {
     return n
   }
 
+  // Grup di-.nonaktif: batalkan + kembalikan taruhan.
+  function batalGrup(s) {
+    cancel(s)
+    api.log(`✊ suit ${s.id} dibatalkan (grup nonaktif)`)
+    groupSend(s, '❎ Bot dinonaktifkan di grup ini. Suit dibatalkan' + (s.bet ? ' dan taruhan dikembalikan.' : '.'))
+  }
+  function abortGroup(jid) {
+    const list = [...sessions.values()].filter((s) => s.jid === jid)
+    list.forEach(batalGrup)
+    return list.length
+  }
+
   function arm(s, ms, fn) {
     clearTimeout(s.timer)
     s.timer = setTimeout(fn, ms)
@@ -168,6 +180,7 @@ module.exports = (api) => {
 
   function onPickTimeout(s) {
     if (sessions.get(s.id) !== s || s.phase !== 'pick') return
+    if (api.groupOff?.(s.jid)) return batalGrup(s)
     // Jaring pengaman: mode privat bisa menyala tanpa lewat .privatebot (mis. config.json diedit langsung).
     // Yang tidak memilih bukan berarti kalah — dia memang tidak bisa mengirim pilihan.
     if (api.privateMode?.()) {
@@ -440,6 +453,7 @@ module.exports = (api) => {
     run,
     onText,
     abortPrivate,
+    abortGroup,
     expose: { dmPick },
     flush: () => { for (const s of [...sessions.values()]) cancel(s) },
     _sim: { beats, sessions, byUser, settle, cancel, startPlay, PICKS },
