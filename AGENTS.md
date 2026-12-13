@@ -86,7 +86,7 @@ wa-virgobot/
 │  ├─ <fitur>/index.js    38 modul fitur, dimuat otomatis (unduh/ juga punya kit.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
 │  └─ README.md           ringkasan singkat folder modul
-├─ menu.png  sambutmember.png  meme.ttf     aset opsional (versi .jpg/.jpeg pribadi diabaikan git)
+├─ menu.png  sambutmember.png  qris.png  meme.ttf   aset opsional (versi .jpg/.jpeg pribadi diabaikan git)
 │
 │  — dibuat otomatis saat pertama dibutuhkan/diubah, bukan semuanya saat start (semuanya di .gitignore) —
 ├─ config.json            runtime: grup aktif, blacklist, whitelist chat pribadi (whitelistOn), antiLink, antiTelepon, privateBot, pack/author, mode slot, dst.
@@ -187,7 +187,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `keamanan/` | .antitlp .antilink .privatebot .testowner .blacklist .unblacklist .listblacklist .whitelist .unwhitelist .listwhitelist | grup, pengaturan | direct; penjaga `_inti/keamanan.js`; `.whitelist` = batasi chat pribadi (owner, §9.14) |
 | `afk/` | .afk | grup | direct; pengecekan pesan masuk di `_inti/afk.js` |
 | `sistem/` | .ping .info .dlplatformcepat | lainnya, pengaturan | direct; angka dari `_inti/sistem.js`. `.ping` (1×/10 dtk per pengguna) & `.info` untuk semua orang; `.dlplatformcepat` owner |
-| `hiburan/` | .fc .rawr .kontakowner .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | hiburan, lainnya, rahasia | direct; `.ragnamok` jangan diubah (§1); §9.7 |
+| `hiburan/` | .fc .rawr .kontakowner .donasi .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | hiburan, lainnya, rahasia | direct; `.ragnamok` jangan diubah (§1); `.donasi` gambar `qris.jpg`/`qris.png`; §9.7 |
 | `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman | tersembunyi (`.menu status`, owner) | direct; `status.json`; §9.8 |
 | `ai/` | .ai .aimodel .aiprompt .aiharga .aitemp | hiburan, pengaturan | non-direct; Ollama → API; biaya wallet via `wager.lock`; `ai_config.json`; §9.9 |
 | `akun/` | .daftar .profile .setbio .deluser | akun, rahasia | non-direct; memakai `api.gacha.profileLine` |
@@ -409,6 +409,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | Menu salah/kosong/urutan | `menus`/`menuOrder` di modul terkait; `buildMenu*` + `MENU_ALIASES` di `virgobot.js` |
 | `.bc` tidak terkirim / grup terlewat | `announcement/index.js`; grup harus `.aktif` **dan** ada di `.listbc`; ditolak selama `.privatebot` aktif; §9.13 |
 | `.ping`, `.info` | `sistem/index.js` + `_inti/sistem.js` |
+| `.donasi` gambarnya tidak muncul | `hiburan/index.js` (`cmd_donasi`); taruh `qris.jpg`/`qris.png` di folder utama bot. `qris.jpg` pribadi diabaikan git; `qris.png` di repo cuma placeholder |
 | Login/koneksi/QR/pairing/backup auth | `virgobot.js` bagian "Auth" dan "Koneksi" (`start`, `reconnectLoop`, `backupAuth`, `restoreAuthFromBackup`); pemulihan manual `restore-auth.js` |
 
 ### 8.2 Galat umum → artinya
@@ -417,6 +418,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 |---|---|
 | `ReferenceError: X is not defined` di file `_inti` | `X` milik file lain: pakai `core.X`, pastikan getter ada di `intiCore` |
 | `TypeError: core.X is not a function` / `undefined` | getter `X` belum ada di `intiCore`, atau `X` tidak diekspor file asalnya (cek `return {...}` di akhir) |
+| `Cannot read properties of undefined (reading 'existsSync')` (atau `readFileSync`, dst.) | modul fitur memakai `core.fs`, padahal `modApi.core` **tidak membuka `fs`**. Modul fitur me-`require('fs')` sendiri di baris atas (contoh: `stiker/`, `unduh/`, `sistem/`); `core.fs` hanya ada untuk file `_inti` |
 | `Cannot access 'X' before initialization` | kode saat-muat memakai nama dari file yang di-require lebih akhir (§6.1) |
 | Nilai variabel tidak pernah berubah | `let` di-destructure (salinan basi): pakai getter (§6.2 butir 3) |
 | `❌ Modul X gagal dimuat, dilewati` | galat di modul itu; baca pesan setelahnya; perintahnya hilang dari menu |
@@ -426,7 +428,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 
 ### 8.3 Pola log
 
-`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 38 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 26) · `📩 .cmd dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
+`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 38 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 26) · `📩 .cmd dari …` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
 
 ---
 
@@ -461,7 +463,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
    ```
 
    PowerShell: `Get-ChildItem modul -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }`
-2. Tidak ada identifier tak terdefinisi (khususnya `X` yang seharusnya `core.X`).
+2. Tidak ada identifier tak terdefinisi (khususnya `X` yang seharusnya `core.X`). Di **modul fitur**, `fs`/pustaka Node lain di-`require` langsung; `modApi.core` tidak membuka `fs` (§8.2).
 3. Jalankan bot: log menunjukkan **38 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
 4. Coba perintah yang disentuh di WhatsApp, termasuk jalur galat dan jalur grup vs pribadi.
 5. Bila menyentuh `pengaturan.contoh.ini` atau `DEFS`: pastikan peringatan `⚠️ pengaturan.ini ...` tidak muncul pada file contoh bersih.

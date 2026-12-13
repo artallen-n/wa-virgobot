@@ -171,6 +171,14 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Daftar tujuan diambil saat mulai:** `.delbc` di tengah pengiriman tidak mengubah yang sedang berjalan (pakai `.bc stop`).
 - **Verifikasi di WhatsApp:** (1) `.addbc` di grup A saja, lalu `.bc halo` → hanya A menerima `halo` polos. (2) `.privatebot on` lalu `.bc tes` → ditolak. (3) `.listbc` di chat pribadi menandai A dengan ✅.
 
+### `.donasi` (`modul/hiburan/index.js`)
+
+- **Perintah kecil di `hiburan/`:** `.donasi` sengaja ikut modul `hiburan` (seperti `.kontakowner`), bukan folder baru, karena hanya mengirim gambar + teks tetap. Tidak ada kunci `pengaturan.ini`, tidak ada file data, dan tidak butuh akun pemain; bekerja di chat pribadi maupun grup yang sudah `.aktif`.
+- **Gambar QRIS manual:** `cmd_donasi` mencari `./qris.jpg` → `./qris.jpeg` → `./qris.png` (urutan sama dengan `menu.png`, `.jpg` diprioritaskan). Gambar asli owner disimpan sebagai `qris.jpg` dan **diabaikan git**; `qris.png` di repo hanya salinan placeholder dari `menu.png` supaya `.donasi` tetap mengirim gambar pada clone baru. Jangan menaruh QRIS asli di `qris.png` kalau repo akan dibagikan.
+- **`fs` di-require sendiri:** `modApi.core` **tidak membuka `fs`** (hanya `intiCore` untuk file `_inti`). Versi pertama `.donasi` memakai `core.fs` dan gagal di lapangan dengan `Cannot read properties of undefined (reading 'existsSync')`; perbaikannya `const fs = require('fs')` di baris atas `hiburan/index.js` (pola modul `stiker/`, `unduh/`, `sistem/`). Saat menguji modul baru, tiruan `api.core` harus **tanpa** `fs` supaya jebakan ini ikut terdeteksi (lihat `AGENTS.md` §8.2).
+- **Teks donasi:** caption/gambar menjelaskan uang donasi dipakai untuk keperluan server bot (hosting, listrik, kuota) dan pengembangan bot (fitur baru, perbaikan bug). Gambar gagal dibaca atau tidak ada → teks saja + petunjuk minta ke owner lewat `.kontakowner`; galat baca dicatat `⚠️ .donasi gambar … gagal dibaca`.
+- **Verifikasi:** (1) `qris.jpg` + `qris.png` ada → `.jpg` yang dipakai; (2) `qris.jpg` rusak → teks saja + log `⚠️ … gagal dibaca`; (3) tanpa gambar → teks saja; (4) coba di chat pribadi + grup aktif. Log menampilkan `💝 .donasi dari …`. Saat mengetes modulnya, jalankan dari folder berisi gambar (path `./qris.*` relatif ke CWD bot).
+
 ## 9.14 Whitelist chat pribadi (`.whitelist`)
 
 - **Tujuan:** saat aktif, chat pribadi hanya diproses untuk owner dan nomor terdaftar. Nomor lain **didiamkan** (tanpa balasan) dan hanya dicatat `🔐 Whitelist: chat pribadi dari … diabaikan`, paling banyak 1×/60 dtk per pengirim (`canNotify`). **Grup tidak terpengaruh**: akses grup tetap diatur `.aktif`/`.nonaktif`.

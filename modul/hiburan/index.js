@@ -2,6 +2,9 @@
 // Dipindahkan dari virgobot.js tanpa perubahan perilaku. Modul ini dimuat otomatis oleh loader (folder modul/).
 // "direct": perintah dijalankan langsung dengan konteks lengkap (sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd,
 // send, reply, react, submit, cutNotice) dan galatnya ditangani sama seperti perintah inti. Fungsi/variabel inti diambil lewat api.core.
+// Pustaka Node (fs) di-require langsung seperti modul lain (modul/stiker, unduh, ...); api.core tidak membuka fs.
+
+const fs = require('fs')
 
 module.exports = (api) => {
   const core = api.core
@@ -264,6 +267,31 @@ module.exports = (api) => {
     return reply(KONTAK_OWNER_TEXT)
   }
 
+  // .donasi — gambar QRIS ditaruh manual di folder utama bot (qris.jpg atau qris.png).
+  // Sama seperti menu.png/sambutmember.png: file .jpg milik pribadi (tidak ikut repo),
+  // sedangkan qris.png di repo hanya contoh/placeholder.
+  const DONASI_IMAGE_CANDIDATES = ['./qris.jpg', './qris.jpeg', './qris.png']
+  const DONASI_INFO = '💝 *DONASI*\n' +
+    'Terima kasih sudah ingin mendukung VirgoBot! Uang donasi akan digunakan untuk:\n' +
+    '▸ keperluan server bot (hosting, listrik, kuota internet)\n' +
+    '▸ pengembangan bot (fitur baru, perbaikan bug, pemeliharaan)\n\n'
+  const DONASI_SCAN = `${DONASI_INFO}Silakan pindai gambar QRIS di atas. Nominal bebas, seikhlasnya. Terima kasih!`
+
+  async function cmd_donasi(mctx) {
+    const { from, msg, send, reply } = mctx
+    const { log } = core
+    log(`💝 .donasi dari ${from}`)
+    const imgPath = DONASI_IMAGE_CANDIDATES.find((p) => fs.existsSync(p))
+    if (imgPath) {
+      try {
+        return send({ image: fs.readFileSync(imgPath), caption: DONASI_SCAN }, { quoted: msg })
+      } catch (e) {
+        log(`⚠️ .donasi gambar ${imgPath} gagal dibaca: ${String(e.message).split('\n')[0]}`)
+      }
+    }
+    return reply(`${DONASI_INFO}⚠️ Gambar QRIS belum tersedia atau tidak bisa dibaca. Minta ke owner lewat *.kontakowner*.`)
+  }
+
   // .apelbusuk
   async function cmd_apelbusuk(mctx) {
     const { reply } = mctx
@@ -290,6 +318,7 @@ module.exports = (api) => {
     '.fc': cmd_fc,
     '.rawr': cmd_rawr,
     '.kontakowner': cmd_kontakowner,
+    '.donasi': cmd_donasi,
     '.apelbusuk': cmd_apelbusuk,
     '.kerangajaib': cmd_kerangajaib,
     '.omkegams': cmd_omkegams,
@@ -307,7 +336,8 @@ module.exports = (api) => {
 ▸ *.omkegams <kata>* — ubah kata ke bahasa Omke Gams
 ▸ *.omkegamstl <kata>* — kembalikan kata Omke Gams ke kata semula
 ☢️ *.ragnamok <nomor>* — Spam nomor orang dengan stiker jomok`,
-      lainnya: `▸ *.kontakowner* — kontak owner & lapor bug`,
+      lainnya: `▸ *.kontakowner* — kontak owner & lapor bug
+▸ *.donasi* — dukung server & pengembangan bot (QRIS)`,
       rahasia: `▸ *.rawr* — easter egg (semua orang)`,
     },
     direct: true,

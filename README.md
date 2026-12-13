@@ -54,7 +54,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke grup pilihan |
-| 📖 **Lainnya** | `.ping` `.info` `.del` `.kontakowner` | Kesehatan bot & batas aktif, hapus pesan hasil bot, kontak owner |
+| 📖 **Lainnya** | `.ping` `.info` `.del` `.kontakowner` `.donasi` | Kesehatan bot & batas aktif, hapus pesan hasil bot, kontak owner, dukungan donasi lewat QRIS |
 
 **Sorotan teknis**
 
@@ -200,6 +200,10 @@ cpu_maks_persen = 33       # batas CPU (Windows, lewat batas-ram.ps1)
 ### 3. `config.json` (lewat perintah WhatsApp)
 
 Dibuat otomatis saat pengaturan pertama diubah lewat perintah. Pengaturan seperti grup aktif, blacklist, whitelist, nama pack stiker, batas durasi stiker bersuara, dan fps diubah **lewat perintah** (`.setpack`, `.setlimitsa`, `.setfps`, `.antilink`, ...), jadi tidak perlu diedit manual.
+
+### 4. Gambar donasi (`.donasi`)
+
+Letakkan gambar QRIS di folder utama bot dengan nama **`qris.jpg`** (boleh juga `qris.png`). Perintah `.donasi` mengirim gambar itu beserta penjelasan bahwa uang donasi dipakai untuk keperluan server bot dan pengembangan bot. Repo hanya menyertakan `qris.png` contoh; gambar QRIS aslimu berformat `.jpg`/`.jpeg` tidak ikut ter-commit (lihat `.gitignore`).
 
 ---
 
