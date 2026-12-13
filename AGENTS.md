@@ -345,7 +345,7 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 
 File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan pertama diubah lewat perintah; `user.json`, `fumo.json`, `status.json`, `ai_config.json`, dst. baru dibuat saat pertama disimpan/dipakai. Yang dibuat saat start hanya `pengaturan.ini` (dari contoh), `tmp/`, `auth/` (saat login), dan `bot.lock`.
 
-`user.json`, `dataplayerjudol.json`, `taruhan.json`, `afk.json`, `inves.json`, `fx.json`, `fumo.json`, `status.json`, `ai_config.json`, `config.json`. Dimuat lewat `makeJsonStore`: file rusak → dibuat ulang dan yang lama disimpan sebagai `<nama>.json.rusak-…`; penulisan memakai `*.json.tmp` dulu.
+`user.json`, `dataplayerjudol.json`, `taruhan.json`, `afk.json`, `inves.json`, `fx.json`, `fumo.json`, `status.json`, `ai_config.json`, `config.json`. Dimuat lewat `makeJsonStore`: file rusak → dibuat ulang dan yang lama disimpan sebagai `<nama>.json.rusak-…`; penulisan memakai `*.json.tmp` dulu. `save(data)` **menolak data yang bukan objek** (`null`, array, dsb.) dengan log `⚠️ <file> tidak disimpan: data bukan objek` dan mengembalikan `false`, supaya file tidak pernah berisi `null` (lihat `CATATAN-FITUR.md` §9.13).
 
 ---
 

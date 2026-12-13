@@ -16,12 +16,22 @@ function makeJsonStore(file, label) {
         return {}
       }
     },
+    // Menolak data yang bukan objek (mis. null karena dipanggil sebelum data dimuat). Menulis "null"
+    // membuat file dianggap rusak saat dibaca lagi, lalu diganti nama jadi <file>.rusak-<waktu>.
     save(data) {
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        core.log(`⚠️ ${label} tidak disimpan: data bukan objek`)
+        return false
+      }
       try {
         const tmpF = `${file}.tmp`
         core.fs.writeFileSync(tmpF, JSON.stringify(data, null, 2))
         core.fs.renameSync(tmpF, file)
-      } catch (e) { core.log(`❌ Gagal menyimpan ${label}: ${String(e.message).split('\n')[0]}`) }
+        return true
+      } catch (e) {
+        core.log(`❌ Gagal menyimpan ${label}: ${String(e.message).split('\n')[0]}`)
+        return false
+      }
     },
   }
 }
