@@ -171,7 +171,7 @@ module.exports = (api) => {
 
   // Teks pesan yang di-reply (teks biasa atau caption). Footer jawaban .ai (waktu, sisa jatah) dibuang.
   const quotedText = (m) => {
-    const raw = (m.extendedTextMessage || m.imageMessage || m.documentMessage)?.contextInfo?.quotedMessage
+    const raw = (m.extendedTextMessage || m.imageMessage || m.videoMessage || m.documentMessage)?.contextInfo?.quotedMessage
     const q = api.core.unwrapDoc(raw?.ephemeralMessage?.message || raw)
     let t = String(q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || q?.documentMessage?.caption || '')
     const footer = t.lastIndexOf(`\n${THIN}\n⏱️ `)

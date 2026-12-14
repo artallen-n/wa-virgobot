@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **42 modul fitur**, **82 kunci `pengaturan.ini`** (49 angka + 33 teks), `virgobot.js` ±1.450 baris, versi menu `1.2.0 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **42 modul fitur**, **82 kunci `pengaturan.ini`** (49 angka + 33 teks), `virgobot.js` ±1.480 baris, versi menu `1.2.0 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -67,7 +67,7 @@ Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang mem
 
 ```
 wa-virgobot/
-├─ virgobot.js            INTI (~1.450 baris): pengaturan, menu, .menu, .aktif/.nonaktif, loader modul,
+├─ virgobot.js            INTI (~1.480 baris): pengaturan, menu, .menu, .aktif/.nonaktif, loader modul,
 │                         handle() (routing pesan), auth/backup, koneksi, shutdown.
 ├─ baca-pengaturan.js     pembaca + validasi pengaturan.ini (dimuat PALING AWAL; DEFS angka + DEFS_TEKS)
 ├─ pengaturan.contoh.ini  contoh batas yang ikut repo; disalin otomatis jadi pengaturan.ini
@@ -458,7 +458,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 
 ### 8.3 Pola log
 
-`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 42 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 173) · `📩 .cmd dari …` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
+`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 42 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 173) · `📩 .cmd dari …` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `📋 … ditolak: antrean penuh` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
 
 ---
 
@@ -510,6 +510,7 @@ Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.
 - Nama perintah di log/pesan bisa berbeda dari yang diketik: semua alias tampil sebagai **perintah asli** (mis. `.ytmp4` → `.yt`, `.twitter` → `.x`).
 - Beberapa kalimat bantuan menyebut alias secara manual, tidak lewat `aliasTeks` (§9.16).
+- **Banyak modul mengekspor `_sim`** (mis. `announcement`, `balap`, `gacha`, `cpns`, `fx`, `inves`, `suit`, `blackjack`, `tictactoe`, `level`, `math`, `family100`, `deretangka`, modul tebak-tebakan, dan `_inti/kuistebak.js`) sebagai kait uji untuk skrip simulasi di luar repo (repo tidak punya tes sendiri, lihat §0). Tidak dipakai kode di dalam repo. Jangan dihapus tanpa konfirmasi pemilik repo, karena skrip uji miliknya bisa bergantung padanya.
 - **Atribusi pihak ketiga:** `computeAudioStreamingSidecar` dan patch encode/decode stiker bersuara serta `relaySound` (`_inti/stiker.js`), `refreshSessions` dan `cacheSent` (`_inti/infra.js`), wrapper `sock.sendMessage` dan opsi `makeWASocket` (`virgobot.js`) diadaptasi dari WAudioSticker dan mengacu ke whatsapp-figurinhas-com-som (keduanya MIT). **Jangan hapus komentar atribusi di atas fungsi-fungsi itu maupun `THIRD_PARTY_NOTICES.md`**; kalau fungsinya dipindah atau ditulis ulang total, perbarui keduanya.
 - **Lisensi proyek MIT:** `LICENSE` = MIT License. Jangan mengganti `LICENSE`, menghapus notice hak cipta, atau mengubah jenis lisensi tanpa keputusan tegas pemilik repo. Bagian yang diadaptasi dari proyek MIT lain tetap mencantumkan notice-nya di `THIRD_PARTY_NOTICES.md`.
 
@@ -521,7 +522,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 
 | Kalau kamu... | Perbarui |
 |---|---|
-| menambah/menghapus folder modul | §5 (tabel), angka "40" di §0, §8.3, §10 |
+| menambah/menghapus folder modul | §5 (tabel), jumlah modul di §0, §8.3, §10 |
 | menambah getter/berkas di `_inti` | §6.3, §6.4 (dan §6.1 bila urutan `require` berubah) |
 | menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 82), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
 | menambah kunci `config.json` | §7.2 (daftar kunci + catatan bila `loadConf()` tidak mengisi bawaannya), `README.md` §3 bila terlihat pengguna |

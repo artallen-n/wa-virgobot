@@ -988,7 +988,11 @@ async function handle(sock, msg, isOwner) {
       if (canNotify(`busy:${from}`)) await reply('⏳ Permintaan sebelumnya masih diproses.')
       return
     }
-    if (queue.length >= MAX_QUEUE) { log(`⚠️ ${from} diabaikan: antrean penuh`); return }
+    if (queue.length >= MAX_QUEUE) {
+      log(`📋 ${from} ditolak: antrean penuh`)
+      if (canNotify(`queue:${from}`)) await reply('⏳ Antrean sedang penuh, coba lagi beberapa saat lagi.')
+      return
+    }
     activeUsers.add(from)
     try {
       await react(PROCESSING_EMOJI)
