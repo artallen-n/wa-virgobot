@@ -30,7 +30,7 @@ Chairil Anwar|Penyair angkatan 45 yang dijuluki Si Binatang Jalang, penulis puis
 Pramoedya Ananta Toer;Pramoedya|Sastrawan besar Indonesia penulis Tetralogi Buru (Bumi Manusia)
 Gajah Mada|Mahapatih Kerajaan Majapahit yang mengucapkan Sumpah Palapa
 Hayam Wuruk|Raja keempat Kerajaan Majapahit yang membawa kejayaan Nusantara bersama Gajah Mada
-Walisongo;Sunan Kalijaga|Salah satu anggota Walisongo yang berdakwah di Jawa menggunakan media wayang dan gamelan
+Sunan Kalijaga;Kalijaga|Salah satu wali penyebar Islam di Jawa yang berdakwah lewat wayang dan gamelan
 Susi Susanti|Legenda bulu tangkis putri Indonesia peraih medali emas Olimpiade Barcelona 1992
 Rudy Hartono|Legenda bulu tangkis Indonesia yang menjuarai All England sebanyak 8 kali
 Albert Einstein;Einstein|Fisikawan pencetus teori relativitas (E = mc²) dan peraih Nobel Fisika 1921
@@ -42,7 +42,7 @@ Wright Bersaudara;Orville Wright;Wilbur Wright|Dua bersaudara asal Amerika yang 
 Marie Curie;Curie|Ilmuwan wanita pertama peraih dua Hadiah Nobel (Fisika dan Kimia), penemu radium dan polonium
 Galileo Galilei;Galileo|Astronom Italia pendukung teori heliosentris yang menyempurnakan teleskop
 Charles Darwin;Darwin|Naturalis Inggris pencetus teori evolusi lewat seleksi alam dalam buku On the Origin of Species
-Louis Pasteur;Pasteur|Ilmuwan Prancis penemu teknik pasteurisasi dan vaksin rabies
+Louis Pasteur;Pasteur|Ilmuwan Prancis penemu teknik pemanasan untuk membunuh kuman pada susu, juga pembuat vaksin rabies
 Stephen Hawking;Hawking|Fisikawan teoretis Inggris penulis A Brief History of Time yang meneliti lubang hitam
 Alan Turing;Turing|Matematikawan Inggris perintis ilmu komputer dan pemecah kode Enigma pada Perang Dunia II
 Tim Berners-Lee;Berners-Lee|Ilmuwan komputer Inggris penemu World Wide Web (WWW)
@@ -69,7 +69,92 @@ Yuri Gagarin;Gagarin|Kosmonaut Uni Soviet yang menjadi manusia pertama di luar a
 Christopher Columbus;Columbus|Penjelajah asal Genoa yang memimpin pelayaran melintasi Samudra Atlantik pada 1492
 Marco Polo|Pedagang dan penjelajah asal Venesia yang menempuh Jalur Sutra hingga ke Tiongkok
 Ibnu Sina;Avicenna|Cendekiawan Muslim abad pertengahan di bidang kedokteran, penulis buku Al-Qanun fi al-Tibb
-Al-Khawarizmi;Al Khwarizmi|Matematikawan Muslim penemu konsep aljabar dan asal kata "algoritma"`
+Al-Khawarizmi;Al Khwarizmi|Matematikawan Muslim penemu konsep aljabar dan asal kata "algoritma"
+Mohammad Yamin;Muhammad Yamin;Moh Yamin|Tokoh Sumpah Pemuda yang merumuskan naskah ikrar 1928, juga sastrawan asal Sawahlunto
+Sutan Sjahrir;Sjahrir;Syahrir;Sutan Syahrir|Perdana Menteri pertama Indonesia setelah kemerdekaan
+Ahmad Yani;Jenderal Ahmad Yani|Panglima Angkatan Darat yang gugur dalam peristiwa G30S/PKI 1965
+Dr. Soetomo;Dr Soetomo;Soetomo;Sutomo;Dokter Soetomo|Dokter lulusan STOVIA yang mendirikan Budi Utomo pada 1908
+Cipto Mangunkusumo;Dr Cipto Mangunkusumo;Tjipto Mangoenkoesoemo|Dokter pergerakan nasional, salah satu dari Tiga Serangkai pendiri Indische Partij
+Douwes Dekker;Ernest Douwes Dekker;Danudirja Setiabudi;Setiabudi|Tokoh peranakan Indo-Belanda, salah satu dari Tiga Serangkai pendiri Indische Partij
+Cut Meutia|Pahlawan perempuan Aceh yang gugur pada 1910 setelah bertahun-tahun melawan Belanda
+Teuku Umar|Pejuang Aceh yang berpura-pura membantu Belanda lalu berbalik melawan mereka
+Sultan Agung;Sultan Agung Hanyokrokusumo|Raja Mataram Islam yang dua kali menyerang Batavia pada 1628 dan 1629
+Raden Wijaya|Pendiri sekaligus raja pertama Kerajaan Majapahit
+Ken Arok|Pendiri Kerajaan Singasari yang berasal dari rakyat jelata
+Purnawarman|Raja Tarumanegara yang jejak telapak kakinya diabadikan pada prasasti Ciaruteun
+Hamengkubuwono IX;Sri Sultan Hamengkubuwono IX;Sultan HB IX|Sultan Yogyakarta yang pernah menjabat Wakil Presiden RI di era Soeharto
+Adam Malik|Wakil Presiden RI ke-3 yang sebelumnya lama menjabat Menteri Luar Negeri
+Megawati Soekarnoputri;Megawati;Megawati Sukarnoputri|Presiden RI ke-5, perempuan pertama yang menjabat sebagai presiden
+Susilo Bambang Yudhoyono;SBY;Yudhoyono|Presiden pertama yang dipilih langsung oleh rakyat dan menjabat dua periode
+Joko Widodo;Jokowi|Presiden RI ke-7 yang sebelumnya menjabat Wali Kota Surakarta dan Gubernur DKI Jakarta
+Hamka;Buya Hamka|Ulama dan sastrawan penulis novel Tenggelamnya Kapal Van Der Wijck
+W.S. Rendra;WS Rendra;Rendra|Penyair dan dramawan berjuluk Burung Merak
+Ismail Marzuki|Komponis pencipta lagu Halo-Halo Bandung dan Rayuan Pulau Kelapa
+Gesang|Komponis keroncong asal Solo pencipta lagu Bengawan Solo
+Rhoma Irama|Musisi yang berjuluk Raja Dangdut dan memimpin grup Soneta
+Chrisye|Penyanyi pop legendaris yang melantunkan Lilin-Lilin Kecil dan Gita Cinta
+Taufik Hidayat|Pebulu tangkis peraih emas tunggal putra Olimpiade Athena 2004
+Alan Budikusuma|Pebulu tangkis peraih emas tunggal putra Olimpiade Barcelona 1992
+Liem Swie King|Pebulu tangkis era 1980-an yang terkenal dengan jumping smash dan tiga kali juara All England
+Bung Tomo|Pemimpin yang membakar semangat arek-arek Surabaya lewat pidato radio pada 10 November 1945
+I Gusti Ngurah Rai;Ngurah Rai|Pahlawan Bali pemimpin perang puputan di Margarana pada 1946
+Martha Christina Tiahahu;Martha Tiahahu|Pejuang perempuan belia dari Maluku yang bertempur bersama Pattimura
+Laksamana Malahayati;Malahayati|Laksamana perempuan dari Kesultanan Aceh yang memimpin armada Inong Balee
+Raja Ali Haji|Pujangga Riau penulis Gurindam Dua Belas
+Abraham Lincoln;Lincoln|Presiden AS ke-16 yang menghapus perbudakan dan berpidato di Gettysburg
+George Washington;Washington|Presiden pertama Amerika Serikat sekaligus panglima perang kemerdekaannya
+Winston Churchill;Churchill|Perdana Menteri Inggris yang memimpin negaranya pada Perang Dunia II
+Mao Zedong;Mao;Mao Tse-tung|Pemimpin yang memproklamasikan berdirinya Republik Rakyat Tiongkok pada 1949
+Sun Yat-sen;Sun Yat Sen|Bapak pendiri Republik Tiongkok modern, tokoh sentral revolusi 1911 yang menumbangkan dinasti Qing
+Ratu Elizabeth II;Elizabeth II;Queen Elizabeth;Ratu Elizabeth|Ratu Inggris dengan masa pemerintahan terpanjang, sekitar 70 tahun
+Joan of Arc;Jeanne d'Arc;Jeanne d Arc|Gadis petani Prancis yang memimpin pasukan dalam Perang Seratus Tahun dan dibakar pada 1431
+Genghis Khan;Jenghis Khan;Chinggis Khan;Gengis Khan|Pendiri Kekaisaran Mongol yang wilayahnya membentang dari Asia Timur hingga Eropa Timur
+Alexander Agung;Alexander the Great;Aleksander Agung;Iskandar Agung|Raja Makedonia yang menaklukkan Persia hingga India sebelum wafat di usia sekitar 32 tahun
+Muhammad Al-Fatih;Muhammad Al Fatih;Mehmed II;Sultan Muhammad Al-Fatih;Sultan Mehmed II|Sultan Utsmani yang menaklukkan Konstantinopel pada 1453
+Salahuddin Al-Ayyubi;Saladin;Shalahuddin Al Ayyubi;Salahuddin Al Ayyubi|Panglima Muslim yang merebut kembali Yerusalem dari pasukan Salib pada 1187
+Ibnu Khaldun;Ibn Khaldun|Cendekiawan Muslim pelopor sosiologi penulis kitab Muqaddimah
+Ibnu Battuta;Ibnu Batutah;Ibn Battuta|Penjelajah Muslim asal Maroko yang menempuh perjalanan puluhan tahun melintasi tiga benua
+Cheng Ho;Laksamana Cheng Ho;Zheng He|Laksamana Muslim Tiongkok yang memimpin armada besar berlayar hingga Nusantara pada abad ke-15
+Vasco da Gama|Penjelajah Portugal yang membuka jalur laut dari Eropa ke India pada 1498
+Ferdinand Magellan;Magellan;Magelhaens|Penjelajah yang ekspedisinya berhasil mengelilingi dunia pertama kali, namun ia sendiri tewas di Filipina
+James Cook;Kapten James Cook|Penjelajah Inggris yang memetakan Pasifik dan pantai timur Australia
+Mother Teresa;Bunda Teresa;Ibu Teresa|Biarawati peraih Nobel Perdamaian 1979 yang melayani kaum miskin di Kalkuta
+Malala Yousafzai;Malala|Aktivis pendidikan perempuan asal Pakistan, peraih Nobel Perdamaian termuda
+Anne Frank|Gadis Yahudi penulis buku harian saat bersembunyi dari Nazi di Amsterdam
+Charlie Chaplin;Chaplin|Aktor film bisu bertopi bowler dan berkumis kecil yang memerankan tokoh gelandangan
+Walt Disney|Pendiri studio animasi sekaligus pencipta tokoh Mickey Mouse
+Michael Jackson|Penyanyi berjuluk Raja Pop yang terkenal dengan lagu Thriller dan gerakan moonwalk
+Lionel Messi;Messi|Pesepak bola Argentina peraih Piala Dunia 2022 dan delapan Ballon d'Or
+Cristiano Ronaldo;Ronaldo;CR7|Penyerang asal Portugal dengan rekor gol terbanyak sepanjang masa di level internasional
+Pele;Pelé|Legenda sepak bola Brasil peraih tiga Piala Dunia
+Diego Maradona;Maradona|Legenda sepak bola Argentina pencetak gol Tangan Tuhan pada Piala Dunia 1986
+Muhammad Ali;Cassius Clay|Petinju legendaris yang menyebut dirinya Sang Terhebat dan terbang seperti kupu-kupu menyengat seperti lebah
+Usain Bolt;Bolt|Pelari asal Jamaika pemegang rekor dunia lari 100 m dan 200 m
+Michael Jordan|Legenda bola basket yang bernomor punggung 23 bersama Chicago Bulls
+Sigmund Freud;Freud|Bapak psikoanalisis asal Austria yang mempopulerkan alam bawah sadar
+Karl Marx;Marx|Filsuf Jerman penulis Das Kapital
+Plato;Platon|Filsuf Yunani murid Socrates yang mendirikan Akademi di Athena
+Pythagoras;Phytagoras|Matematikawan Yunani yang namanya melekat pada teorema segitiga siku-siku
+Archimedes|Ilmuwan Yunani yang konon berseru Eureka saat menemukan prinsip daya apung
+Gregor Mendel;Mendel|Biarawan yang menemukan hukum pewarisan sifat lewat percobaan kacang ercis
+Johannes Gutenberg;Gutenberg|Penemu mesin cetak dengan huruf bergerak di Eropa pada abad ke-15
+James Watt;Watt|Insinyur Skotlandia yang menyempurnakan mesin uap
+Ada Lovelace;Lovelace|Matematikawan Inggris yang dianggap programmer komputer pertama
+Johann Sebastian Bach;Bach|Komponis Jerman era Barok pencipta Brandenburg Concertos
+Frederic Chopin;Chopin|Komponis dan pianis romantik asal Polandia
+Claude Monet;Monet|Pelukis Prancis pelopor impresionisme yang terkenal dengan lukisan bunga teratai
+Frida Kahlo;Kahlo|Pelukis perempuan Meksiko yang terkenal lewat potret dirinya
+Salvador Dali;Dali|Pelukis surealis Spanyol yang terkenal dengan lukisan jam meleleh
+Rembrandt;Rembrandt van Rijn|Pelukis Belanda masa keemasan pencipta lukisan The Night Watch
+Michelangelo|Seniman Italia yang melukis langit-langit Kapel Sistina dan memahat patung David
+J.K. Rowling;JK Rowling;Rowling|Penulis Inggris pencipta seri petualangan penyihir bekas luka petir
+Agatha Christie;Christie|Penulis novel misteri pencipta detektif Hercule Poirot dan Miss Marple
+Leo Tolstoy;Tolstoy;Leo Tolstoi|Sastrawan Rusia penulis novel War and Peace
+Victor Hugo;Hugo|Sastrawan Prancis penulis novel Les Misérables
+Hans Christian Andersen;Andersen|Penulis dongeng asal Denmark pencipta The Little Mermaid dan Itik Buruk Rupa
+Ernest Hemingway;Hemingway|Novelis Amerika peraih Nobel Sastra penulis The Old Man and the Sea
+Mark Twain;Twain|Novelis Amerika pencipta tokoh Tom Sawyer dan Huckleberry Finn
+Rabindranath Tagore;Tagore|Penyair India yang menjadi orang Asia pertama peraih Nobel Sastra pada 1913`
 
 const ENTRIES = RAW.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
   const [rawNames, ...h] = l.split('|')

@@ -28,7 +28,9 @@ const RAW = `1|H|Hidrogen;Hydrogen|Nonlogam|Unsur paling ringan dan paling melim
 18|Ar|Argon|Gas Mulia|Gas mulia ketiga terbanyak di atmosfer Bumi (~0,93%), pengisi bola lampu pijar
 19|K|Kalium;Potassium|Logam Alkali|Logam alkali reaktif yang banyak terkandung dalam pisang dan penting bagi saraf
 20|Ca|Kalsium;Calcium|Logam Alkali Tanah|Mineral utama pembentuk tulang dan gigi serta penyusun batu kapur
+21|Sc|Skandium;Scandium|Logam Transisi|Logam ringan keperakan yang dicampurkan ke aluminium untuk rangka sepeda dan peralatan olahraga
 22|Ti|Titanium|Logam Transisi|Logam sangat kuat namun ringan dan tahan korosi, dipakai untuk implan medis dan pesawat
+23|V|Vanadium|Logam Transisi|Logam keras yang dicampurkan ke baja untuk membuat kunci pas dan perkakas tahan lama
 24|Cr|Kromium;Krom;Chromium|Logam Transisi|Logam mengilap tahan karat yang dipakai melapisi bumper kendaraan dan baja tahan karat
 25|Mn|Mangan;Manganese|Logam Transisi|Logam keras yang penting dalam pembuatan baja dan baterai kering
 26|Fe|Besi;Iron;Ferrum|Logam Transisi|Logam paling banyak dipakai di industri konstruksi dan pengangkut oksigen dalam hemoglobin
@@ -36,21 +38,50 @@ const RAW = `1|H|Hidrogen;Hydrogen|Nonlogam|Unsur paling ringan dan paling melim
 28|Ni|Nikel;Nickel|Logam Transisi|Logam tahan karat yang banyak ditambang di Indonesia untuk baja tahan karat dan baterai EV
 29|Cu|Tembaga;Copper;Cuprum|Logam Transisi|Logam kemerahan penghantar listrik yang sangat baik, bahan utama kabel listrik
 30|Zn|Seng;Zinc|Logam Transisi|Logam pelapis besi agar tidak berkarat (galvanisasi) dan bahan atap bergelombang
+31|Ga|Galium;Gallium|Logam Pasca-transisi|Logam yang bisa meleleh di telapak tangan karena titik lelehnya hanya sekitar 30°C
+32|Ge|Germanium|Metaloid|Semilogam yang dipakai pada transistor generasi awal dan serat optik
 33|As|Arsenik;Arsen;Arsenic|Metaloid|Unsur semilogam beracun yang terkenal dalam sejarah sebagai racun klasik
+34|Se|Selenium|Nonlogam|Unsur yang dibutuhkan tubuh dalam jumlah sangat sedikit dan sifat fotolistriknya dipakai pada mesin fotokopi awal
 35|Br|Bromin;Brom;Bromine|Halogen|Satu-satunya unsur nonlogam yang berwujud cair pada suhu kamar, berwarna cokelat kemerahan
 36|Kr|Kripton;Krypton|Gas Mulia|Gas mulia yang dipakai dalam lampu kilat fotografi berkecepatan tinggi
+37|Rb|Rubidium|Logam Alkali|Logam alkali lunak yang terbakar spontan di udara dan dipakai pada jam atom
+38|Sr|Stronsium;Strontium|Logam Alkali Tanah|Logam yang memberi warna merah menyala pada kembang api
+39|Y|Itrium;Yttrium|Logam Transisi|Logam yang dinamai dari sebuah desa di Swedia dan dipakai pada laser YAG serta fosfor layar tabung
+40|Zr|Zirkonium;Zirconium|Logam Transisi|Logam sangat tahan korosi yang dipakai sebagai pembungkus batang bahan bakar reaktor nuklir
+41|Nb|Niobium|Logam Transisi|Logam yang dipakai pada magnet superkonduktor dan baja kuat untuk pipa gas
+42|Mo|Molibdenum;Molybdenum|Logam Transisi|Logam bertitik leleh tinggi yang dicampurkan ke baja agar kuat pada suhu tinggi
+43|Tc|Teknesium;Technetium;Teknetium|Logam Transisi|Unsur pertama yang dibuat manusia, isotopnya banyak dipakai untuk pencitraan kedokteran nuklir
+46|Pd|Paladium;Palladium|Logam Transisi|Logam mulia sekelompok platina yang dipakai pada katalis knalpot mobil dan bisa menyerap banyak hidrogen
 47|Ag|Perak;Silver;Argentum|Logam Transisi|Logam mulia berwarna putih mengilap dengan konduktivitas listrik tertinggi
+48|Cd|Kadmium;Cadmium|Logam Transisi|Logam lunak beracun yang dulu dipakai sebagai pigmen kuning dan pada baterai isi ulang bersama nikel
+49|In|Indium|Logam Pasca-transisi|Logam lunak yang membentuk lapisan konduktor transparan pada layar sentuh
 50|Sn|Timah;Tin;Stannum|Logam Pasca-transisi|Logam lunak yang banyak ditambang di Bangka Belitung untuk solder dan pelapis kaleng
+51|Sb|Antimon;Antimony;Stibium|Metaloid|Semilogam yang dipakai pada bahan penghambat api dan campuran timbal untuk aki
+52|Te|Telurium;Tellurium|Metaloid|Semilogam langka yang dipakai sebagai lapisan pada panel surya film tipis
 53|I|Iodin;Yodium;Iodine|Halogen|Unsur halogen ungu kehitaman yang ditambahkan ke garam untuk mencegah penyakit gondok
 54|Xe|Xenon|Gas Mulia|Gas mulia berat yang dipakai pada lampu sorot mobil HID dan pendorong ion satelit
+55|Cs|Sesium;Cesium;Caesium|Logam Alkali|Logam alkali sangat reaktif yang dipakai pada jam atom penentu definisi satu detik
 56|Ba|Barium|Logam Alkali Tanah|Logam alkali tanah berat yang senyawanya dipakai dalam pemeriksaan rontgen saluran cerna
+58|Ce|Serium;Cerium|Lantanida|Lantanida paling melimpah di kerak Bumi yang dipakai pada batu korek api dan pemoles kaca
+60|Nd|Neodimium;Neodymium|Lantanida|Dipakai pada magnet permanen terkuat untuk motor listrik dan earphone
+64|Gd|Gadolinium|Lantanida|Dipakai sebagai zat kontras pada pemindaian MRI
+73|Ta|Tantalum|Logam Transisi|Logam tahan korosi yang dipakai pada kapasitor kecil di ponsel dan laptop
 74|W|Wolfram;Tungsten|Logam Transisi|Logam dengan titik leleh tertinggi di antara semua logam, dipakai sebagai filamen lampu pijar
+76|Os|Osmium|Logam Transisi|Unsur alami terpadat, dipakai pada ujung pena dan kontak listrik yang tahan aus
+77|Ir|Iridium|Logam Transisi|Logam sangat padat dan tahan korosi, lapisannya di dalam tanah dikaitkan dengan punahnya dinosaurus
 78|Pt|Platina;Platinum|Logam Transisi|Logam mulia berwarna putih keperakan yang sangat langka dan dipakai sebagai katalisator
 79|Au|Emas;Gold;Aurum|Logam Transisi|Logam mulia berwarna kuning yang tidak mudah terkorosi, standar perhiasan dan cadangan devisa
 80|Hg|Raksa;Merkuri;Mercury;Hydrargyrum|Logam Transisi|Satu-satunya logam yang berwujud cair pada suhu kamar, dulu dipakai dalam termometer
+81|Tl|Talium;Thallium|Logam Pasca-transisi|Logam lunak sangat beracun yang pernah dipakai sebagai racun tikus dan sering muncul di novel misteri
 82|Pb|Timbal;Lead;Plumbum|Logam Pasca-transisi|Logam berat lunak beracun yang dipakai pada aki mobil dan pelindung radiasi sinar-X
+83|Bi|Bismut;Bismuth|Logam Pasca-transisi|Logam dengan kristal berkilau pelangi yang senyawanya dipakai pada obat sakit perut
+86|Rn|Radon|Gas Mulia|Gas mulia radioaktif yang bisa menumpuk di ruang bawah tanah dan meningkatkan risiko kanker paru
+87|Fr|Fransium;Francium|Logam Alkali|Logam alkali radioaktif sangat langka dengan waktu paruh hanya sekitar 22 menit
 88|Ra|Radium|Logam Alkali Tanah|Unsur radioaktif yang bersinar biru redup dalam gelap, ditemukan oleh Marie dan Pierre Curie
-92|U|Uranium|Aktinida|Unsur radioaktif berat yang menjadi bahan bakar utama reaktor nuklir`
+90|Th|Torium;Thorium|Aktinida|Aktinida radioaktif yang dipertimbangkan sebagai bahan bakar nuklir alternatif pengganti uranium
+92|U|Uranium|Aktinida|Unsur radioaktif berat yang menjadi bahan bakar utama reaktor nuklir
+94|Pu|Plutonium|Aktinida|Unsur buatan radioaktif yang menjadi bahan bom atom yang dijatuhkan di Nagasaki
+95|Am|Amerisium;Americium|Aktinida|Unsur buatan radioaktif yang terdapat di dalam detektor asap rumah`
 
 const ENTRIES = RAW.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
   const [num, sym, rawNames, cat, ...h] = l.split('|')

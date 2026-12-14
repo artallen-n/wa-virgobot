@@ -161,7 +161,6 @@ pohon|Tumbuhan besar berbatang kayu
 sayur|Makanan nabati yang sering diminta ibu agar dihabiskan
 dompet|Tempat menyimpan uang dan kartu
 cokelat|Makanan manis dari biji kakao
-es|Minuman dingin yang membeku
 kopi|Minuman hitam pahit pengusir kantuk
 sabun|Pembersih tubuh yang berbusa
 handuk|Kain pengering badan sehabis mandi
@@ -175,7 +174,156 @@ mikroskop|Alat untuk melihat benda yang sangat kecil
 teleskop|Alat untuk mengamati bintang
 pelaut|Orang yang bekerja mengarungi samudra
 astronot|Orang yang bertugas di luar angkasa
-detektif|Orang yang menyelidiki kasus kejahatan`
+detektif|Orang yang menyelidiki kasus kejahatan
+zebra|Hewan Afrika mirip kuda dengan belang hitam putih di tubuhnya
+badak|Hewan bercula di hidung yang terancam punah di Ujung Kulon
+beruang|Hewan besar berbulu tebal yang suka madu dan tidur panjang saat musim dingin
+serigala|Hewan mirip anjing liar pemburu berkelompok yang melolong ke arah bulan
+rusa|Hewan bertanduk bercabang yang hidup di hutan dan padang rumput
+kuda|Hewan tunggangan yang berlari kencang dengan surai di lehernya
+sapi|Hewan ternak penghasil susu dan daging yang bersuara melenguh
+kerbau|Hewan ternak bertanduk melengkung yang suka berkubang di lumpur
+domba|Hewan ternak berbulu tebal yang bisa dicukur menjadi wol
+merpati|Burung pembawa pesan yang melambangkan perdamaian
+kelelawar|Mamalia terbang yang aktif di malam hari dan tidur bergelantungan terbalik
+belalang|Serangga hijau pelompat jauh yang memakan daun
+gurita|Hewan laut berkaki delapan yang bisa menyemburkan tinta
+kepiting|Hewan laut bercapit yang berjalan menyamping
+udang|Hewan laut berkulit keras dan melengkung yang sering digoreng dengan tepung
+bunglon|Reptil yang bisa mengubah warna kulitnya mengikuti sekitar
+orangutan|Kera besar berbulu oranye penghuni hutan Kalimantan dan Sumatra
+cendrawasih|Burung berbulu indah dari Papua yang dijuluki burung surga
+nyamuk|Serangga kecil berdengung yang menghisap darah dan menularkan demam berdarah
+lalat|Serangga kecil pembawa kuman yang suka hinggap di makanan
+cacing|Hewan lunak tanpa kaki yang menggemburkan tanah
+siput|Hewan lunak bercangkang spiral yang berjalan sangat lambat
+tupai|Hewan kecil berekor lebat yang lincah memanjat pohon dan menyimpan kacang
+landak|Hewan berduri tajam yang menggulung tubuh saat terancam
+stroberi|Buah kecil berwarna merah dengan biji di permukaan luarnya
+alpukat|Buah berdaging lembut kehijauan yang sering dijus bersama cokelat
+kelapa|Buah pohon pantai yang airnya segar dan santannya untuk memasak
+jambu|Buah bulat hijau atau merah muda yang berbiji banyak
+manggis|Ratu buah berdaging putih manis di dalam kulit ungu tebal
+nasi|Makanan pokok dari beras yang ditanak
+pempek|Makanan khas Palembang dari ikan dan tepung yang disiram kuah cuko
+siomay|Dimsum ikan kukus yang disiram bumbu kacang
+batagor|Jajanan goreng khas Bandung berisi ikan dan tahu, dimakan dengan bumbu kacang
+bubur|Makanan lembut dari beras berkuah kental yang sering untuk sarapan
+lontong|Beras yang dimasak dalam daun pisang hingga berbentuk silinder
+ketupat|Anyaman janur berisi beras yang identik dengan hari raya
+dodol|Penganan manis kenyal dari santan dan gula yang diaduk berjam-jam
+risoles|Kulit tipis berisi isian, dilumuri tepung roti, lalu digoreng
+pizza|Makanan bundar dari Italia dengan keju yang meleleh
+burger|Roti bulat berisi daging, selada, dan keju
+susu|Minuman putih bergizi yang berasal dari sapi
+madu|Cairan manis kental yang dibuat oleh lebah
+garam|Bumbu putih berbutir yang rasanya asin
+gula|Bumbu pemanis yang dibuat dari tebu
+terasi|Bumbu fermentasi dari udang yang berbau tajam dan bahan sambal
+kecap|Saus hitam manis dari kedelai
+roti|Makanan dari tepung yang dipanggang, enak dioles selai
+keju|Olahan susu yang difermentasi, berwarna kuning dan gurih
+kompor|Alat memasak yang menyala dengan gas atau minyak tanah
+panci|Wadah bergagang untuk merebus air dan memasak kuah
+wajan|Wadah cekung dan datar untuk menggoreng
+pisau|Alat tajam untuk memotong bahan makanan
+termos|Wadah yang menjaga air tetap panas dalam waktu lama
+magnet|Benda yang menarik besi dan baja
+baterai|Sumber listrik kecil untuk remote dan senter
+senter|Alat penerang genggam yang dinyalakan saat gelap
+jarum|Alat kecil runcing untuk menjahit
+benang|Tali halus yang dipakai bersama jarum untuk menjahit
+gembok|Pengunci berbentuk lengkung yang dibuka dengan anak kunci
+tangga|Alat bertingkat untuk naik ke lantai atas atau atap
+palu|Alat pemukul paku yang bergagang
+obeng|Alat pemutar baut yang ujungnya pipih atau bersilang
+kompas|Penunjuk arah dengan jarum yang selalu mengarah ke utara
+penggaris|Alat ukur panjang yang bergaris sentimeter
+ransel|Tas yang digendong di punggung
+kacamata|Alat bantu penglihatan yang dipasang di depan mata
+korek|Alat kecil penyala api untuk membakar sumbu
+lilin|Batang berminyak yang dinyalakan saat listrik padam
+sikat|Alat berbulu untuk menggosok gigi atau lantai
+ponsel|Alat komunikasi pintar yang bisa dikantongi
+laptop|Komputer lipat yang bisa dibawa ke mana-mana
+printer|Mesin pencetak dokumen di atas kertas
+radio|Alat pendengar siaran lewat gelombang udara
+mikrofon|Alat penangkap suara untuk penyanyi atau pembicara
+kantor|Tempat orang bekerja di balik meja
+bioskop|Tempat menonton film di layar lebar
+kebun|Lahan tempat menanam sayur dan buah
+taman|Ruang terbuka hijau tempat bermain dan bersantai
+terminal|Tempat bus datang dan pergi menaikkan penumpang
+pelabuhan|Tempat kapal bersandar menaikkan dan menurunkan muatan
+gurun|Hamparan pasir sangat luas yang sangat kering
+lembah|Tanah rendah di antara dua gunung
+tebing|Dinding batu terjal di tepi laut atau gunung
+bukit|Dataran tinggi yang lebih kecil dari gunung
+benteng|Bangunan kokoh berdinding tebal untuk pertahanan perang
+candi|Bangunan batu peninggalan kerajaan Hindu-Buddha, salah satunya bernama Prambanan
+istana|Rumah megah tempat tinggal raja atau presiden
+apotek|Tempat membeli obat dengan resep dokter
+salju|Butiran putih dingin yang turun di negeri empat musim
+embun|Titik air di daun pada pagi hari
+badai|Angin kencang disertai hujan lebat
+gerhana|Peristiwa matahari atau bulan tertutup bayangan
+komet|Benda langit berekor cahaya yang mengorbit matahari
+planet|Benda langit bulat yang mengelilingi bintang
+galaksi|Kumpulan miliaran bintang, salah satunya bernama Bima Sakti
+tsunami|Gelombang raksasa yang datang setelah gempa di dasar laut
+kemarau|Musim tanpa hujan yang berlangsung lama
+samudra|Lautan yang sangat luas di antara benua
+karang|Rumah ikan warna-warni di dasar laut yang dibangun hewan-hewan kecil
+lava|Batuan cair panas yang meleleh keluar dari gunung berapi
+perawat|Orang yang merawat pasien bersama dokter
+pedagang|Orang yang berjualan barang
+penyanyi|Orang yang menghibur dengan suara dan lagu
+pelukis|Orang yang membuat karya di atas kanvas
+montir|Orang yang memperbaiki mesin kendaraan
+satpam|Penjaga keamanan gedung atau perumahan
+hakim|Orang yang memutus perkara di ruang sidang
+jaksa|Orang yang menuntut terdakwa di pengadilan
+bidan|Tenaga yang membantu ibu melahirkan
+apoteker|Orang yang meracik dan menjual obat
+penjahit|Orang yang membuat pakaian dengan mesin jahit
+presiden|Kepala negara sekaligus kepala pemerintahan di Indonesia
+bupati|Kepala daerah tingkat kabupaten
+hidung|Organ penciuman yang ada di tengah wajah
+gigi|Bagian keras di dalam mulut untuk mengunyah
+kuku|Lapisan keras di ujung jari
+otak|Organ pengendali pikiran di dalam kepala
+ginjal|Organ penyaring darah berbentuk seperti kacang
+lambung|Kantong pencernaan tempat makanan diolah dengan asam
+tulang|Kerangka keras penopang tubuh
+bahagia|Perasaan senang dan puas di hati
+sedih|Perasaan yang membuat orang meneteskan air mata
+marah|Perasaan kesal yang meluap-luap
+takut|Perasaan ngeri saat menghadapi bahaya
+jujur|Sifat selalu berkata apa adanya
+sabar|Sifat tenang menunggu tanpa mengeluh
+reog|Kesenian Ponorogo dengan topeng singa berhias bulu merak
+gamelan|Seperangkat alat musik logam dari Jawa dan Bali
+rencong|Senjata tradisional Aceh yang bentuknya seperti huruf L
+mandau|Senjata tradisional suku Dayak
+songket|Kain tenun berbenang emas dari Sumatra dan tanah Melayu
+ulos|Kain tenun khas suku Batak
+sarung|Kain berbentuk tabung yang dipakai ke masjid atau bersantai
+peci|Penutup kepala hitam khas pria Indonesia
+pancasila|Dasar negara Indonesia yang memiliki lima sila
+nusantara|Nama lama untuk kepulauan Indonesia
+proklamasi|Pembacaan pernyataan kemerdekaan pada 17 Agustus 1945
+monas|Tugu setinggi 132 meter di Jakarta yang berpuncak lidah api emas
+bromo|Gunung berapi di Jawa Timur dengan lautan pasir dan pemandangan matahari terbit yang terkenal
+satelit|Benda buatan manusia yang mengorbit Bumi
+drone|Pesawat kecil tanpa awak yang berbaling-baling
+traktor|Kendaraan berat pembajak sawah
+ambulans|Mobil berlampu darurat pengangkut orang sakit
+bensin|Bahan bakar cair untuk kendaraan bermotor
+sepakbola|Olahraga dua tim berebut bola dengan kaki untuk dimasukkan ke gawang
+renang|Olahraga bergerak di dalam air kolam
+catur|Permainan papan 64 kotak dengan raja dan ratu
+domino|Permainan balok persegi panjang bertitik
+layangan|Mainan kertas yang diterbangkan dengan benang`
 const ENTRIES = RAW.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
   const [word, ...h] = l.split('|')
   return { word: word.trim(), hint: h.join('|').trim() }
