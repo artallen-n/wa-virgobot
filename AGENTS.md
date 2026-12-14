@@ -347,7 +347,7 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 | fx | `fx_leverage_maks` · `fx_leverage_maks_btc` · `fx_spread_persen` | 500 · 100 · 0,01 | kedua mode; `fx/`; §9.12 |
 | peluncur | `ram_maks_gb` · `cpu_maks_persen` | 4 · 33 | dibaca **hanya** `batas-ram.ps1` (job object Windows) |
 
-**Kunci teks** (`DEFS_TEKS`, 36 kunci, di `[gambar]`, `[ai]`, `[limit]`, dan `[fx]`): `hd_lokal`, `hd_mesin` (`waifu2x`/`realcugan`), `hd_kirim_sebagai` (`dokumen`/`gambar`), `waifu2x_*`, `realcugan_*`, `hd_api_*`, `rembg_lokal`, `rembg_*`, `rembg_api_*`, `ai_lokal`, `ai_api_provider` (`openai`/`gemini`), `ai_api_url`, `ai_api_key`, `ai_api_model`, `ai_api_gambar`, `limit_harian_aktif` (`ya`/`tidak`). Kunci bertanda `rahasia` (`*_api_key`) **tidak pernah** dicetak.
+**Kunci teks** (`DEFS_TEKS`, 36 kunci, di `[gambar]`, `[ai]`, `[limit]`, dan `[fx]`): `hd_lokal`, `hd_mesin` (`waifu2x`/`realcugan`), `hd_kirim_sebagai` (`dokumen`/`gambar`), `waifu2x_*`, `realcugan_*`, `hd_api_*`, `rembg_lokal`, `rembg_*`, `rembg_api_*`, `ai_lokal`, `ai_api_provider` (`openai`/`gemini`), `ai_api_url`, `ai_api_key`, `ai_api_model`, `ai_api_gambar`, `limit_harian_aktif` (`ya`/`tidak`), `fx_harga` (`gameplay`/`asli`), `fx_api` (`yahoo`/`twelvedata`), `fx_api_key`. Kunci bertanda `rahasia` (`*_api_key`) **tidak pernah** dicetak.
 
 **Cara kerja**
 
@@ -438,7 +438,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | Harga inves aneh / koin hilang | `inves/index.js`: `stepFactor`, `migrate` (sekali saat dimuat; log `koin dimigrasi ke model v2`), field `v: 2` |
 | Notifikasi SL/TP/likuidasi fx tak terkirim | `fx/index.js` `tick()` (butuh `api.getSock()`, `NOTIFY=true`); posisi `notified` tidak dikirim ulang |
 | `.fx` bilang pasar tutup | mode gameplay: normal Sabtu–Minggu WIB (`isWeekend`) |
-| `.fx` "harga asli tidak tersedia" | pasar asli tutup, atau API gagal/jatah habis: cek log `⚠️ fx harga …`; `fx/harga.js`; §9.12 |
+| `.fx` "harga asli tidak tersedia" | pasar asli tutup, atau API gagal/jatah habis: galat sumber dicatat `⚠️ fx harga …`, jatah habis dicatat `⚠️ fx: jatah harian API (...) habis, lanjut besok`; `fx/harga.js`; §9.12 |
 | `.siapakahaku` jawaban benar tidak diterima / soal aneh | `siapakahaku/index.js` (`onText`, `accepted`); jawaban dan alias di `siapakahaku/soal.js` (restart setelah mengubah); §9.13 |
 | `.tebakangka` tidak merespons angka | `tebakangka/index.js` `onText` (hanya grup; game hilang saat restart) |
 | Menu salah/kosong/urutan | `menus`/`menuOrder` di modul terkait; `buildMenu*` + `MENU_ALIASES` di `virgobot.js` |

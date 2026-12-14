@@ -309,7 +309,7 @@ async function checkLive() {
   }
 
   // Forex (.fx mode asli): Yahoo tanpa key; Twelve Data butuh fx_api_key.
-  // Satu permintaan di sini memakai 1 jatah harian Twelve Data.
+  // Satu permintaan di sini memakai 1 kuota penyedia Twelve Data (800/hari); hitungan fx_api_maks_harian di fx.json bot tidak tersentuh.
   if (peng.fx_harga !== 'asli') {
     console.log('   .fx      : dilewati (fx_harga = gameplay)')
   } else {
@@ -321,7 +321,7 @@ async function checkLive() {
         const j = await res.json().catch(() => null)
         if (!res.ok) warns.push(`Twelve Data menjawab HTTP ${res.status}; fx_api_key belum bisa dipastikan.`)
         else if (j?.status === 'error') warns.push(`Twelve Data menolak fx_api_key (kode ${j.code || '?'}): ${String(j.message || 'tanpa pesan').split('\n')[0]}`)
-        else if (j?.price) console.log(`   .fx      : ✅ fx_api_key diterima (Twelve Data EUR/USD ${j.price}, 1 request harian terpakai)`)
+        else if (j?.price) console.log(`   .fx      : ✅ fx_api_key diterima (Twelve Data EUR/USD ${j.price}, 1 kuota penyedia terpakai)`)
         else warns.push('Twelve Data menjawab tanpa harga; fx_api_key belum bisa dipastikan.')
       } else {
         const res = await fetchT('https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?range=1d&interval=5m', { headers: { 'User-Agent': 'Mozilla/5.0' } }, 20000)

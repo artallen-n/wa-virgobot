@@ -1,14 +1,16 @@
-// modul/fx/index.js — forex fiktif berleverage: BELI (long) atau JUAL (short), leverage x1-x20, stop loss (SL), take profit (TP).
-// PASAR GLOBAL berkelanjutan: tiap pair punya satu jalur harga deterministik (seed + waktu perdagangan), jadi semua pair selalu punya
+// modul/fx/index.js — forex fiktif berleverage: BELI (long) atau JUAL (short), leverage x1-x500 (BTC bawaan x100), stop loss (SL), take profit (TP).
+// MODE GAMEPLAY (bawaan, fx_harga = gameplay): PASAR GLOBAL berkelanjutan, tiap pair punya satu jalur harga deterministik (seed + waktu perdagangan), jadi semua pair selalu punya
 // harga, semua pemain melihat harga yang sama, dan tanpa timer harga tetap bisa dihitung ulang kapan pun. Pasar TUTUP Sabtu-Minggu (WIB):
 // harga tidak bergerak, tidak bisa buka/tutup posisi (cek tetap bisa). Simulasi murni, bukan harga pasar sungguhan.
-// MODE ASLI (pengaturan.ini: fx_harga = asli): harga sungguhan dari modul/fx/harga.js. Posisinya ditandai mode: 'asli' + src (sumber), dan step0 =
-// menit sejak 1970 (UTC). Mode dan sumber DIKUNCI saat posisi dibuka, jadi mengganti pengaturan tidak bisa dipakai memanfaatkan selisih harga.
+// MODE ASLI (pengaturan.ini: fx_harga = asli): harga sungguhan dari modul/fx/harga.js; pasar mengikuti jam pasar nyata (forex/emas tutup akhir pekan & libur, BTC 24 jam;
+// buka/tutup ditentukan kesegaran harga, bukan isWeekend). Posisinya ditandai mode: 'asli' + src (sumber), dan step0 = menit sejak 1970 (UTC).
+// Mode dan sumber DIKUNCI saat posisi dibuka, jadi mengganti pengaturan tidak bisa dipakai memanfaatkan selisih harga.
 // Hasil SL/TP/likuidasi mode asli disimpan di pos.closed (riwayat API terbatas, jadi tidak boleh dihitung ulang).
-// Data di fx.json: { salt, api: { hari, n }, pos: { "<pemain>": { "<pair>:<1|-1>": { dir, lev, modal, step0, m0, sl, tp, chat, who, notified } } } }
-// step0 = menit perdagangan terakhir yang SUDAH diperiksa (saat dibuka, atau saat SL/TP terakhir diubah); pengecekan SL/TP/likuidasi mulai dari menit
+// Data di fx.json: { salt, api: { hari, n }, pos: { "<pemain>": { "<pair>:<1|-1>": { dir, lev, modal, step0, m0, sl, tp, chat, who, notified, spread, mode?, src?, closed? } } } }
+// mode/src hanya ada di posisi asli; closed = { reason: 'sl'|'tp'|'liq', step, m } setelah kena SL/TP/likuidasi.
+// step0 = checkpoint terakhir yang SUDAH diperiksa (saat dibuka, atau saat SL/TP terakhir diubah): menit perdagangan (gameplay) atau menit UTC (asli); pengecekan SL/TP/likuidasi mulai dari menit
 // sesudahnya, jadi mengubah SL/TP tidak berlaku mundur ke harga yang sudah lewat. m0 = pengali harga saat masuk; sl/tp = pengali harga pemicu (atau null).
-// Posisi yang kena SL/TP/likuidasi tetap tercatat sampai dicairkan dengan .tarikfx. Ditulis HANYA saat buka/ubah/tutup posisi, tandai notifikasi, atau pertama kali (salt).
+// Posisi yang kena SL/TP/likuidasi tetap tercatat sampai dicairkan dengan .tarikfx. Ditulis HANYA saat buka/ubah/tutup posisi, checkpoint posisi asli maju, tandai notifikasi, atau pertama kali (salt).
 // Uang margin keluar dari wallet dan disimpan terpisah (tidak ikut .topsultan).
 const { aliasTeks } = require('../_inti/alias')
 const { buatFeed, menitKini } = require('./harga')
