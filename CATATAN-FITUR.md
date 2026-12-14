@@ -147,7 +147,7 @@ Rasio sah antara 1:5 dan 5:1; angka tiap sisi boleh besar (`1920:1080`, maks 100
 - **`inves` (model harga v2):** harga koin deterministik dari `seed + waktu` (tanpa timer), 1 langkah/menit, tanpa batas 24 jam. Harga = `0,1 + 0,9×S`, S martingale (tak bias, tak di bawah 0,1x); koin baru lebih liar. Cache harga hanya memori. `inves.json`: `{ coins: { "<koin>": { seed, start, v: 2 } }, pos: { "<pemain>": { "<koin>": { shares, modal } } } }`. Koin tanpa `v` dimigrasi otomatis saat dimuat. `.cekkoin` hanya membaca.
 - **`fx`:** pasar tutup **Sabtu–Minggu WIB** (`.cekfx` tetap bisa). `setInterval` 60 dtk (`unref`, dibersihkan di `flush()`) untuk notifikasi SL/TP/likuidasi lewat `api.getSock()`. Data `fx.json` (`salt` + `pos`).
 - **`tebakangka`:** hanya grup, state memori, `flush()` membatalkan timer. Maks 12 tebakan; 5 salah pertama bebas, mulai ke-6 hadiah menyusut dan yang salah kena jeda. Hadiah maks 20×/jam per pemain (memori). Memakai `api.quiz` (kunci satu-game-per-grup) dan `api.level`.
-- Kuis `tebak*`, `math`, `family100`, `deretangka`: hanya grup, state memori, hadiah dari `api.quiz`, XP dari `api.level`.
+- Kuis `tebak*`, `siapakahaku`, `math`, `family100`, `deretangka`: hanya grup, state memori, hadiah dari `api.quiz`, XP dari `api.level`.
 
 ## 9.13 Catatan baru (belum dikelompokkan)
 
@@ -215,6 +215,31 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Hadiah:** `.tebaknegara` dan `.tebakprovinsi` Rp2.500 + 15 XP, 20×/jam per game per pemain; belum `.daftar` tetap boleh main tanpa hadiah. Konstanta di kode, seperti kuis lain.
 - **Data bisa basi:** ibu kota dan jumlah provinsi bisa berubah (mis. Guinea Khatulistiwa pindah ke Ciudad de la Paz, Januari 2026).
 - **Verifikasi:** uji di luar repo dengan `api` tiruan (menang terdaftar/tidak, waktu habis, nyerah, batas per jam, `flush`, alias unik, soal tidak bocor). **Belum diuji langsung di WhatsApp.**
+
+### `.siapakahaku` (`modul/siapakahaku/`)
+
+- **Pola:** sama dengan `.tebakkata`: non-direct, hanya grup, state di memori, kunci satu-kuis-per-grup lewat `api.quiz` (nama `siapakahaku`), `flush()` membersihkan timer, tanpa `abortPrivate`/`abortGroup` (tidak ada taruhan). `.siapakahaku nyerah` (`menyerah`/`skip`) membuka jawaban. Tidak punya alias.
+- **Waktu & hadiah** (konstanta di `index.js`): 60 dtk, petunjuk di detik ke-30, jeda 6 dtk antar soal, Rp2.500 + 15 XP, maks 20 hadiah per jam per pemain (memori). Belum `.daftar` boleh main dan menang tanpa hadiah; `sudahmati` tanpa hadiah. Tanpa kunci `pengaturan.ini` dan tanpa file data baru.
+- **Bank soal (`soal.js`):** 300 soal dari tiga dokumen milik owner, urutan sama dengan nomor dokumen (no. 1–300). Satu baris `pertanyaan|jawaban;alias`; baris `# Nama` = kategori. `Siapakah aku?` ditambahkan `index.js`. Baris tanpa jawaban dilewati **tanpa log**, jadi setelah mengedit, cek jumlah soal di `.menu game`.
+- **Pencocokan (`accepted`, `onText`):** seluruh pesan harus sama dengan salah satu jawaban setelah dinormalisasi (`norm`); tidak ada pencocokan sebagian. Bagian dalam kurung dan pilihan "A atau B" otomatis diterima terpisah. Huruf yang tidak terurai NFKD (mis. `ø` di Søren) terbuang oleh `norm`, jadi wajib ada alias ejaan biasa. Pesan > 80 karakter diabaikan.
+- **Alias jawaban ditambahkan saat memasukkan soal** (bukan dari dokumen), termasuk jawaban lain yang juga cocok dengan petunjuk (mis. kanguru untuk "kantong di perut"). Jangan menambah alias yang bisa ditebak hanya dengan menyalin kata dari soal (mis. "kadal", "piezoelektrik").
+- **Antar soal:** shuffle bag per grup, jadi 300 soal habis dulu sebelum berulang (hilang saat restart). Beberapa jawaban memang sama di soal berbeda (mis. Mohammad Hatta, Gurita).
+- **Soal yang direvisi atas keputusan owner (berbeda dari dokumen asli, jangan dikembalikan):**
+  - 139: jawaban hanya anteater; trenggiling (ordo Pholidota) sengaja tidak diterima.
+  - 189: petunjuk diganti supaya tidak menyebut "Tibet"; "Tibet" kini diterima.
+  - 230: soal dan jawaban diganti menjadi tikus berduri Afrika (salamander bukan mamalia).
+  - 231: jawaban bintang laut; kalimat soal ikut disesuaikan karena "lima pasang lengan" dan mengeluarkan organ untuk pertahanan tidak cocok.
+  - 235: soal diganti (lahir betina lalu jadi jantan); ikan badut dan kakap putih tidak lagi diterima karena urutannya terbalik. Napoleon, kakatua, dan wrasse diterima karena cocok dengan petunjuk.
+  - 236: jawaban paus atau lumba-lumba; penyu tidak diterima. Petunjuk huruf memakai "Paus".
+  - 298: diganti menjadi wildebeest (gnu), dipindah ke kategori "Hewan dan Biologi" lewat baris `#` sebelum dan sesudahnya.
+- **Revisi lanjutan (owner memberi keleluasaan):**
+  - 114: "novel" menjadi "puisi epik".
+  - 128: petunjuk memakai kasta raja, ratu, pekerja, prajurit; lebah dan semut tidak lagi diterima ("anai-anai" diterima).
+  - 139: ditambah "berbulu tanpa sisik maupun duri" supaya trenggiling tidak cocok.
+  - 223: ditambah ciri berduri, menggulung, dan melahirkan anak, supaya hewan hibernasi lain tidak cocok.
+  - 225: petunjuk diganti (fosil hidup, darah biru untuk deteksi racun bakteri) karena ciri lama dimiliki banyak hewan.
+  - 286: "dataran tinggi" menjadi "wilayah dataran rendah".
+- **Verifikasi (di luar repo, modul asli + `api` tiruan):** 300 soal terbaca; jawaban utama tiap soal diterima; jawaban salah diabaikan; terdaftar/tidak/sudahmati; batas 20 hadiah; petunjuk, waktu habis, nyerah, kuis lain sedang berjalan, chat pribadi, `flush()`. Bot dijalankan tanpa login: 43 modul termuat, tanpa bentrok. **Belum diuji langsung di WhatsApp.**
 
 ### `makeJsonStore` / `userSave()` / `judolSave()` (`modul/_inti/pemain.js`)
 

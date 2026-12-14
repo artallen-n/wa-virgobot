@@ -50,7 +50,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🖼️ **Cari gambar** | `.pin` `.pixiv` `.sauce` | Pinterest, Pixiv, dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe) |
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
 | 💰 **Ekonomi** | `.wallet` `.daily` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian, transfer, slot, pinjaman, investasi koin, forex fiktif |
-| 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakangka` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
+| 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke grup pilihan |
@@ -156,6 +156,15 @@ Sesi login disimpan di folder `auth/`. **Jangan di-commit atau dibagikan.** Siap
    - **Peminta** hasil unduhan, `.play`, `.spotify`, `.pin`, `.pixiv`, `.sauce`, `.crop`, `.hd`, atau `.rembg` boleh menghapus hasil miliknya sendiri.
    - Di chat pribadi hanya pesan bot yang bisa dihapus. Catatan peminta hanya disimpan di memori, jadi hilang saat bot restart.
 7. **Mode privat (`.privatebot on`)** membuat bot hanya membalas owner, di grup maupun chat pribadi. Karena permainan yang sedang berjalan butuh jawaban pemain, `.suit`, `.ttt`, dan `.bj` yang belum selesai **dibatalkan dan taruhannya dikembalikan** saat mode privat dinyalakan.
+
+### Kuis `.siapakahaku`
+
+Kuis "Siapakah aku?" berisi 300 soal (tokoh, hewan, benda, profesi, tempat, dan lainnya). Hanya di grup yang sudah `.aktif`.
+
+- Ketik `.siapakahaku`, lalu jawab langsung di chat tanpa perintah. Huruf besar/kecil, spasi, dan tanda baca tidak berpengaruh; banyak soal menerima jawaban singkat (mis. `einstein`).
+- Waktu 60 detik, petunjuk tambahan (jumlah kata, huruf, huruf awal) di detik ke-30. `.siapakahaku nyerah` mengakhiri soal dan membuka jawabannya.
+- Yang sudah `.daftar` mendapat Rp2.500 + 15 XP (maksimal 20 hadiah per jam). Yang belum daftar tetap boleh main dan menang, tanpa hadiah. Pemain sudahmati juga tanpa hadiah.
+- Satu grup hanya bisa menjalankan satu kuis pada satu waktu.
 
 ---
 
@@ -325,7 +334,7 @@ wa-virgobot/
 ├─ cek-cookies.js         diagnosa cookie & kunci API
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    42 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    43 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 
