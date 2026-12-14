@@ -69,6 +69,15 @@ const DEFS = [
   ['limit_ai_harian', 5, 0, 1000, true],
   ['limit_hd_harian', 5, 0, 1000, true],
   ['limit_rembg_harian', 5, 0, 1000, true],
+  // .fx leverage & spread (modul/fx)
+  ['fx_leverage_maks', 500, 1, 500, true],
+  ['fx_leverage_maks_btc', 100, 1, 500, true],
+  ['fx_spread_persen', 0.01, 0, 1, false],
+  // .fx harga asli (modul/fx)
+  ['fx_api_cache_detik', 60, 15, 3600, false],
+  ['fx_api_cek_menit', 5, 1, 60, false],
+  ['fx_api_maks_harian', 700, 10, 100000, true],
+  ['fx_api_basi_menit', 15, 2, 120, false],
   // peluncur (dipakai batas-ram.ps1; di sini hanya divalidasi supaya salah ketik ketahuan)
   ['ram_maks_gb', 4, 0.5, 1024, false],
   ['cpu_maks_persen', 33, 1, 100, true],
@@ -117,6 +126,10 @@ const DEFS_TEKS = [
   ['ai_api_key', '', 'teks', null, true],
   ['ai_api_model', '', 'teks'],
   ['ai_api_gambar', true, 'ya'],
+  // .fx: gameplay = pasar buatan bot, asli = harga pasar sungguhan
+  ['fx_harga', 'gameplay', 'pilihan', ['gameplay', 'asli']],
+  ['fx_api', 'yahoo', 'pilihan', ['yahoo', 'twelvedata']],
+  ['fx_api_key', '', 'teks', null, true],
   // limit harian (bagian [limit]): tidak = semua orang bebas, hitungan tidak dipakai
   ['limit_harian_aktif', true, 'ya'],
 ]

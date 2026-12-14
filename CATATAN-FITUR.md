@@ -145,7 +145,15 @@ Rasio sah antara 1:5 dan 5:1; angka tiap sisi boleh besar (`1920:1080`, maks 100
 ## 9.12 Ekonomi & game lain (`inves/`, `fx/`, `tebakangka/`)
 
 - **`inves` (model harga v2):** harga koin deterministik dari `seed + waktu` (tanpa timer), 1 langkah/menit, tanpa batas 24 jam. Harga = `0,1 + 0,9×S`, S martingale (tak bias, tak di bawah 0,1x); koin baru lebih liar. Cache harga hanya memori. `inves.json`: `{ coins: { "<koin>": { seed, start, v: 2 } }, pos: { "<pemain>": { "<koin>": { shares, modal } } } }`. Koin tanpa `v` dimigrasi otomatis saat dimuat. `.cekkoin` hanya membaca.
-- **`fx`:** pasar tutup **Sabtu–Minggu WIB** (`.cekfx` tetap bisa). `setInterval` 60 dtk (`unref`, dibersihkan di `flush()`) untuk notifikasi SL/TP/likuidasi lewat `api.getSock()`. Data `fx.json` (`salt` + `pos`).
+- **`fx`:** pasar tutup **Sabtu–Minggu WIB** (`.cekfx` tetap bisa). `setInterval` 60 dtk (`unref`, dibersihkan di `flush()`) untuk notifikasi SL/TP/likuidasi lewat `api.getSock()`. Data `fx.json` (`salt` + `api` + `pos`).
+- **`fx` leverage & spread:** maks 1:500, BTC 1:100 (simulasi: BTC di 500x memberi pemain rata-rata +6% per menit karena rugi terpotong di 100% margin). Spread dari ukuran posisi, disimpan di `pos.spread` saat dibuka (posisi lama = 0). Biaya admin 2% tetap. Di harga asli, jeda cache/sumber masih bisa dimanfaatkan di leverage tinggi; kecilkan `fx_api_cache_detik` atau naikkan spread.
+- **`fx` harga asli (`fx_harga = asli`, `fx/harga.js`):**
+  - Mode dan sumber dikunci per posisi (`pos.mode`, `pos.src`). Jangan menilai posisi dengan sumber lain: basis harga beda (emas Yahoo = futures `GC=F`, Twelve Data = spot), dengan leverage jadi untung/rugi palsu.
+  - `step0` posisi asli = menit UTC sejak 1970 dan berfungsi sebagai checkpoint. Hasil SL/TP/likuidasi disimpan di `pos.closed`. Yang diperiksa harga penutupan per menit (ekor lilin diabaikan).
+  - `await` jaringan hanya di `prepare()`; sesudahnya `playerSelf` dibaca ulang dan jalur uang tetap sinkron.
+  - Transaksi butuh harga segar **dan** riwayat yang mencakup checkpoint (`liveQuote`).
+  - Batas diterima: bot mati lebih lama dari jangkauan riwayat (Yahoo ±1 bulan dengan lilin 5 menit, Twelve Data ±17 hari) = bagian itu tidak diperiksa; sumber mati = posisi tertahan sampai sumber pulih (termasuk bila `fx_api_key` dihapus untuk posisi Twelve Data); Yahoo tidak resmi dan emasnya tertunda ±10 menit (bisa dimanfaatkan pemain yang melihat harga spot).
+  - **Diagnosa `cek-cookies.js`:** kunci selalu ditampilkan tersamar di bagian "Kredensial bot" (`.fx harga`, sumber yang benar-benar dipakai, `fx_api_key`); `--live` hanya menguji sumber bila `fx_harga = asli` (Yahoo tanpa key / Twelve Data 1 request, mengurangi `fx_api_maks_harian`). Kunci yang sah 32 karakter hex; key diisi tapi `fx_api = yahoo` = tidak dipakai.
 - **`tebakangka`:** hanya grup, state memori, `flush()` membatalkan timer. Maks 12 tebakan; 5 salah pertama bebas, mulai ke-6 hadiah menyusut dan yang salah kena jeda. Hadiah maks 20×/jam per pemain (memori). Memakai `api.quiz` (kunci satu-game-per-grup) dan `api.level`.
 - Kuis `tebak*`, `siapakahaku`, `math`, `family100`, `deretangka`: hanya grup, state memori, hadiah dari `api.quiz`, XP dari `api.level`.
 

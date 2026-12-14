@@ -2,19 +2,23 @@
 // PASAR GLOBAL berkelanjutan: tiap pair punya satu jalur harga deterministik (seed + waktu perdagangan), jadi semua pair selalu punya
 // harga, semua pemain melihat harga yang sama, dan tanpa timer harga tetap bisa dihitung ulang kapan pun. Pasar TUTUP Sabtu-Minggu (WIB):
 // harga tidak bergerak, tidak bisa buka/tutup posisi (cek tetap bisa). Simulasi murni, bukan harga pasar sungguhan.
-// Data di fx.json: { salt, pos: { "<pemain>": { "<pair>:<1|-1>": { dir, lev, modal, step0, m0, sl, tp, chat, who, notified } } } }
+// MODE ASLI (pengaturan.ini: fx_harga = asli): harga sungguhan dari modul/fx/harga.js. Posisinya ditandai mode: 'asli' + src (sumber), dan step0 =
+// menit sejak 1970 (UTC). Mode dan sumber DIKUNCI saat posisi dibuka, jadi mengganti pengaturan tidak bisa dipakai memanfaatkan selisih harga.
+// Hasil SL/TP/likuidasi mode asli disimpan di pos.closed (riwayat API terbatas, jadi tidak boleh dihitung ulang).
+// Data di fx.json: { salt, api: { hari, n }, pos: { "<pemain>": { "<pair>:<1|-1>": { dir, lev, modal, step0, m0, sl, tp, chat, who, notified } } } }
 // step0 = menit perdagangan terakhir yang SUDAH diperiksa (saat dibuka, atau saat SL/TP terakhir diubah); pengecekan SL/TP/likuidasi mulai dari menit
 // sesudahnya, jadi mengubah SL/TP tidak berlaku mundur ke harga yang sudah lewat. m0 = pengali harga saat masuk; sl/tp = pengali harga pemicu (atau null).
 // Posisi yang kena SL/TP/likuidasi tetap tercatat sampai dicairkan dengan .tarikfx. Ditulis HANYA saat buka/ubah/tutup posisi, tandai notifikasi, atau pertama kali (salt).
 // Uang margin keluar dari wallet dan disimpan terpisah (tidak ikut .topsultan).
 const { aliasTeks } = require('../_inti/alias')
+const { buatFeed, menitKini } = require('./harga')
 const MIN_FX = 10000
 const FEE = 0.02 // biaya admin saat tutup, dari NILAI posisi (bukan dari untung), dibulatkan ke bawah (sama seperti .inves)
 const LEV_DEFAULT = 5
-const LEV_MAX = 20 // nilai posisi = margin x (1 + arah x leverage x perubahan harga)
+const LEV_MAX = 500 // batas mutlak; batas aktif dari pengaturan.ini (fx_leverage_maks, fx_leverage_maks_btc). nilai posisi = margin x (1 + arah x leverage x perubahan harga)
 const RUIN = 0.02 // nilai posisi <= 2% margin = likuidasi total (jarak harga = (1-RUIN)/leverage)
 const CAP_MULT = 50 // nilai maksimum 50x margin
-const SLTP_MIN_PCT = 0.1 // jarak SL/TP minimal 0,1% dari harga masuk
+const SLTP_MIN_PCT = 0.01 // jarak SL/TP minimal 0,01% dari harga masuk
 const SLTP_MAX_PCT = 95
 const MAX_NOTIFY_PER_TICK = 5
 const NOTIFY_EVERY_MS = 60 * 1000
@@ -159,17 +163,39 @@ function evalPos(market, pair, pos, ti) {
   const { dir, lev, m0 } = pos
   let closed = null
   for (let i = pos.step0 + 1; i <= ti; i++) {
-    const m = market.priceAt(pair, i)
-    if (pos.sl != null && (dir > 0 ? m <= pos.sl : m >= pos.sl)) {
-      closed = ratioAt(dir, lev, m0, m) <= RUIN ? { reason: 'liq', step: i, m } : { reason: 'sl', step: i, m }
-      break
-    }
-    if (pos.tp != null && (dir > 0 ? m >= pos.tp : m <= pos.tp)) { closed = { reason: 'tp', step: i, m: pos.tp }; break }
-    if (1 + dir * lev * (m / m0 - 1) <= RUIN) { closed = { reason: 'liq', step: i, m }; break }
+    closed = checkTick(pos, market.priceAt(pair, i), i)
+    if (closed) break
   }
   const mNow = closed ? closed.m : market.priceAt(pair, ti)
-  const ratio = closed && closed.reason === 'liq' ? 0 : ratioAt(dir, lev, m0, mNow)
-  return { ti, m: mNow, m0, closed, ratio, value: Math.max(0, Math.floor(pos.modal * ratio + 1e-6)) } // +1e-6: buang galat floating-point (mis. 105999,9999 -> 106000)
+  return viewOf(pos, ti, mNow, closed)
+}
+function checkTick(pos, m, i) {
+  const { dir, lev, m0 } = pos
+  if (pos.sl != null && (dir > 0 ? m <= pos.sl : m >= pos.sl)) return { reason: ratioAt(dir, lev, m0, m) <= RUIN ? 'liq' : 'sl', step: i, m }
+  if (pos.tp != null && (dir > 0 ? m >= pos.tp : m <= pos.tp)) return { reason: 'tp', step: i, m: pos.tp }
+  if (1 + dir * lev * (m / m0 - 1) <= RUIN) return { reason: 'liq', step: i, m }
+  return null
+}
+function viewOf(pos, ti, m, closed) {
+  const ratio = closed && closed.reason === 'liq' ? 0 : ratioAt(pos.dir, pos.lev, pos.m0, m)
+  return { ti, m, m0: pos.m0, closed, ratio, value: Math.max(0, Math.floor(pos.modal * ratio + 1e-6)) } // +1e-6: buang galat floating-point (mis. 105999,9999 -> 106000)
+}
+// Mode asli: periksa lilin baru sejak checkpoint, simpan hasilnya di posisi. entry = cache dari harga.js (boleh null).
+// Lilin terakhir masih berjalan, jadi tidak dijadikan checkpoint. view.known = false bila tidak ada harga sama sekali.
+function syncReal(pos, entry, base) {
+  let changed = false
+  const last = entry && entry.rows[entry.rows.length - 1]
+  if (!pos.closed && last && entry.since <= pos.step0) {
+    for (const [i, price] of entry.rows) {
+      if (i <= pos.step0) continue
+      const hit = checkTick(pos, price / base, i)
+      if (hit) { pos.closed = hit; changed = true; break }
+      if (i < last[0]) { pos.step0 = i; changed = true }
+    }
+  }
+  const closed = pos.closed || null
+  const m = closed ? closed.m : last ? last[1] / base : pos.m0
+  return { ...viewOf(pos, last ? last[0] : pos.step0, m, closed), known: !!(closed || last), changed }
 }
 
 const crypto32 = () => require('crypto').randomInt(0, 2 ** 32)
@@ -204,27 +230,30 @@ function openPos(d, market, key, pair, dir, amount, opt, now) {
   const bag = d.pos[key]
   if (bag && bag[pk]) return { error: 'ada' }
   if (bag && Object.keys(bag).length >= MAX_POS_PER_PLAYER) return { error: 'posmax' }
-  const step0 = tradeIndex(now)
-  const m0 = market.priceAt(pair, step0)
+  const step0 = opt.quote ? opt.quote.i : tradeIndex(now)
+  const m0 = opt.quote ? opt.quote.m : market.priceAt(pair, step0)
   let sl = null; let tp = null
   if (opt.sl) { const r = resolveLevel(opt.sl, 'sl', dir, lev, m0, PAIRS[pair].base); if (r.error) return { error: `sl-${r.error}` }; sl = r.level }
   if (opt.tp) { const r = resolveLevel(opt.tp, 'tp', dir, lev, m0, PAIRS[pair].base); if (r.error) return { error: `tp-${r.error}` }; tp = r.level }
-  const pos = { dir, lev, modal: amount, step0, m0, sl, tp, chat: opt.chat || '', who: opt.who || '', notified: false }
+  const pos = { dir, lev, modal: amount, step0, m0, sl, tp, chat: opt.chat || '', who: opt.who || '', notified: false, spread: opt.spread || 0 }
+  if (opt.quote) { pos.mode = 'asli'; pos.src = opt.quote.src }
   if (!d.pos[key]) d.pos[key] = {}
   d.pos[key][pk] = pos
   return { pos, pk }
 }
 // Tutup posisi. Tidak menyentuh wallet.
-function closePos(d, market, key, pk, ti) {
+function closePos(d, market, key, pk, ti, view) {
   const bag = d.pos[key]
   const pos = bag && bag[pk]
   if (!pos) return { error: 'none' }
   const pair = pk.split(':')[0]
-  const v = evalPos(market, pair, pos, ti)
+  const v = view || evalPos(market, pair, pos, ti)
   const fee = Math.floor(v.value * FEE)
+  // spread dihitung dari UKURAN posisi (margin x leverage) seperti broker asli; tidak pernah melebihi nilai yang tersisa
+  const spread = Math.min(v.value - fee, Math.floor(pos.modal * pos.lev * (pos.spread || 0)))
   delete bag[pk]
   if (!Object.keys(bag).length) delete d.pos[key]
-  return { pk, pair, dir: pos.dir, lev: pos.lev, modal: pos.modal, value: v.value, fee, net: v.value - fee, closed: v.closed }
+  return { pk, pair, dir: pos.dir, lev: pos.lev, modal: pos.modal, value: v.value, fee, spread, net: v.value - fee - spread, closed: v.closed, mode: pos.mode }
 }
 // Level baru SL/TP untuk posisi yang SUDAH berjalan. spec: { pct } (persen dari harga MASUK), { price } (harga mutlak) atau { entry } (tepat di harga masuk).
 // Aturan realistis: level harus di sisi yang benar dari harga SEKARANG (SL di sisi rugi, TP di sisi untung) dan berjarak minimal SLTP_MIN_PCT dari harga sekarang;
@@ -249,11 +278,11 @@ function resolveEditLevel(spec, kind, pos, mNow, base) {
 }
 // Ubah SL/TP posisi berjalan. opt.sl / opt.tp: undefined = tidak disentuh, 'off' = hapus, atau spec. Tidak menyentuh wallet.
 // Posisi yang sudah kena SL/TP/likuidasi tidak bisa diubah (tinggal dicairkan). Semua level divalidasi dulu; salah satu gagal = tidak ada yang berubah.
-function editPos(d, market, key, pk, opt, ti) {
+function editPos(d, market, key, pk, opt, ti, view) {
   const pos = d.pos[key] && d.pos[key][pk]
   if (!pos) return { error: 'none' }
   const pair = pk.split(':')[0]
-  const v = evalPos(market, pair, pos, ti)
+  const v = view || evalPos(market, pair, pos, ti)
   if (v.closed) return { error: 'closed', closed: v.closed }
   let sl = pos.sl; let tp = pos.tp
   for (const kind of ['sl', 'tp']) {
@@ -266,7 +295,7 @@ function editPos(d, market, key, pk, opt, ti) {
     }
     if (kind === 'sl') sl = level; else tp = level
   }
-  pos.sl = sl; pos.tp = tp; pos.step0 = ti // pengecekan lanjut dari menit ini; harga yang sudah lewat tidak dihitung ulang dengan level baru
+  pos.sl = sl; pos.tp = tp; pos.step0 = view ? view.ti : ti // pengecekan lanjut dari menit ini; harga yang sudah lewat tidak dihitung ulang dengan level baru
   return { pos, pk, pair, mNow: v.m }
 }
 // Buang semua posisi satu pemain (dipakai .deluser)
@@ -287,14 +316,14 @@ function parseSpec(s) {
   if (nm) { const v = Number(nm[1].replace(',', '.')); return v > 0 ? { price: v } : null }
   return null
 }
-function parseOpts(toks) {
+function parseOpts(toks, maks = LEV_MAX) {
   const out = { lev: LEV_DEFAULT, sl: null, tp: null }
   for (let j = 0; j < toks.length; j++) {
     const t = toks[j].toLowerCase()
     let m
-    if ((m = t.match(/^x(\d{1,3})$/) || t.match(/^(\d{1,3})x$/))) {
+    if ((m = t.match(/^x(\d{1,3})$/) || t.match(/^(\d{1,3})x$/) || t.match(/^1:(\d{1,3})$/))) {
       const lev = Number(m[1])
-      if (!(lev >= 1 && lev <= LEV_MAX)) return { error: `Leverage harus 1 sampai ${LEV_MAX} (contoh: x5).` }
+      if (!(lev >= 1 && lev <= maks)) return { error: `Leverage pair ini harus 1 sampai ${maks} (contoh: x100 atau 1:100).` }
       out.lev = lev
     } else if ((m = t.match(/^(sl|tp)(.*)$/))) {
       const raw = m[2] !== '' ? m[2] : (toks[++j] || '')
@@ -331,11 +360,25 @@ module.exports = (api) => {
   let market = null
   let lastTi = -1
   let scanNeeded = true
+  const cfg = api.core?.PENGATURAN?.v || {}
+  const REAL = cfg.fx_harga === 'asli' // mode untuk posisi BARU
+  const API_KEY = cfg.fx_api_key || ''
+  const SRC = cfg.fx_api === 'twelvedata' && API_KEY ? 'twelvedata' : 'yahoo'
+  const CACHE_MS = (cfg.fx_api_cache_detik || 60) * 1000
+  const CHECK_MS = (cfg.fx_api_cek_menit || 5) * 60000
+  const MAX_DAY = cfg.fx_api_maks_harian || 700
+  const STALE_MIN = cfg.fx_api_basi_menit || 15
+  const levCap = Math.min(LEV_MAX, cfg.fx_leverage_maks || LEV_MAX)
+  const levCapBtc = Math.min(levCap, cfg.fx_leverage_maks_btc || 100)
+  const maxLev = (pair) => (pair === 'btcusd' ? levCapBtc : levCap)
+  const SPREAD = (cfg.fx_spread_persen ?? 0.01) / 100
+  const feed = buatFeed({ key: API_KEY, maksHarian: MAX_DAY, log: (t) => api.log(t), hitung: () => load().api, simpan: () => persist() })
+  if (REAL && cfg.fx_api === 'twelvedata' && !API_KEY) api.log('⚠️ fx: fx_api = twelvedata tapi fx_api_key kosong, memakai yahoo')
   const load = () => {
     if (data) return data
     const raw = store.read()
     const salt = Math.floor(Number(raw.salt))
-    data = { salt: Number.isFinite(salt) && salt > 0 ? salt >>> 0 : 0, pos: isObj(raw.pos) ? raw.pos : {} }
+    data = { salt: Number.isFinite(salt) && salt > 0 ? salt >>> 0 : 0, api: isObj(raw.api) ? raw.api : { hari: '', n: 0 }, pos: isObj(raw.pos) ? raw.pos : {} }
     let fresh = false
     if (!data.salt) { data.salt = crypto32() || 1; fresh = true }
     market = makeMarket(data.salt)
@@ -348,6 +391,25 @@ module.exports = (api) => {
   if (api.onUserDelete) api.onUserDelete((key) => { if (purge(load(), key)) persist() })
 
   const price = (pair, m) => (PAIRS[pair].base * m).toFixed(PAIRS[pair].dec).replace('.', ',')
+  const isReal = (pos) => pos.mode === 'asli'
+  // Harga asli yang masih segar untuk transaksi. null = pasar tutup / sumber bermasalah.
+  const quoteOf = (src, pair) => {
+    const e = feed.get(src, pair)
+    const last = e && e.rows[e.rows.length - 1]
+    if (!last || menitKini() - last[0] > STALE_MIN || Date.now() - e.at > Math.max(CACHE_MS, 60000) + 30000) return null
+    return { src, i: last[0], m: last[1] / PAIRS[pair].base }
+  }
+  const viewPos = (pair, pos, ti) => {
+    if (!isReal(pos)) return { ...evalPos(market, pair, pos, ti), known: true }
+    const v = syncReal(pos, feed.get(pos.src, pair), PAIRS[pair].base)
+    if (v.changed) persist()
+    return v
+  }
+  const tsOf = (pos, i) => (isReal(pos) ? i * 60000 : tradeIndexToMs(i))
+  // Posisi asli hanya boleh ditransaksikan bila riwayat sejak checkpoint ikut terambil, supaya SL/TP/likuidasi tidak terlewati
+  const liveQuote = (pair, pos) => (feed.get(pos.src, pair)?.since <= pos.step0 ? quoteOf(pos.src, pair) : null)
+  const tradable = (pair, pos) => (isReal(pos) ? !!(pos.closed || liveQuote(pair, pos)) : !isWeekend(Date.now()))
+  const realClosedText = (pair) => `🔒 Harga asli *${PAIRS[pair].label}* sedang tidak tersedia: pasarnya tutup (akhir pekan/libur/jeda) atau sumber harga bermasalah. Coba lagi nanti.`
   const pct = (v, base) => {
     if (!base) return '0,0%'
     const p = ((v - base) / base) * 100
@@ -359,26 +421,44 @@ module.exports = (api) => {
     return `${p >= 0 ? '+' : '-'}${Math.abs(p).toFixed(2).replace('.', ',')}%`
   }
   const REASON_TEXT = {
-    sl: (v, pair) => `🛑 Stop loss kena ${fmtWIB(tradeIndexToMs(v.closed.step))} di ${price(pair, v.closed.m)}`,
-    tp: (v, pair) => `🎯 Take profit tercapai ${fmtWIB(tradeIndexToMs(v.closed.step))} di ${price(pair, v.closed.m)}`,
-    liq: (v) => `💥 Dilikuidasi ${fmtWIB(tradeIndexToMs(v.closed.step))}`,
+    sl: (v, pair, pos) => `🛑 Stop loss kena ${fmtWIB(tsOf(pos, v.closed.step))} di ${price(pair, v.closed.m)}`,
+    tp: (v, pair, pos) => `🎯 Take profit tercapai ${fmtWIB(tsOf(pos, v.closed.step))} di ${price(pair, v.closed.m)}`,
+    liq: (v, pair, pos) => `💥 Dilikuidasi ${fmtWIB(tsOf(pos, v.closed.step))}`,
   }
   const lineOf = (pk, pos, ti) => {
     const pair = pk.split(':')[0]
-    const v = evalPos(market, pair, pos, ti)
-    let l2 = `   masuk ${price(pair, pos.m0)} → ${v.closed ? 'keluar' : 'kini'} ${price(pair, v.m)}`
+    const v = viewPos(pair, pos, ti)
+    let l2 = `   masuk ${price(pair, pos.m0)} → ${v.closed ? 'keluar' : 'kini'} ${v.known ? price(pair, v.m) : '(harga tidak tersedia)'}`
     if (!v.closed) l2 += ` · 💥 liq ${price(pair, liqMult(pos.dir, pos.lev, pos.m0))}`
     if (pos.sl != null) l2 += ` · 🛑 SL ${price(pair, pos.sl)}`
     if (pos.tp != null) l2 += ` · 🎯 TP ${price(pair, pos.tp)}`
-    return `• *${PAIRS[pair].label}* ${dirLabel(pos.dir)} x${pos.lev} — margin ${api.rp(pos.modal)}, nilai *${api.rp(v.value)}* (${pct(v.value, pos.modal)})\n${l2}` +
-      (v.closed ? `\n   ${REASON_TEXT[v.closed.reason](v, pair)} — cairkan dengan *.tarikfx ${pair} ${pos.dir > 0 ? 'beli' : 'jual'}*` : '')
+    return `• *${PAIRS[pair].label}* ${dirLabel(pos.dir)} x${pos.lev} — margin ${api.rp(pos.modal)}, nilai *${v.known ? api.rp(v.value) : '?'}*${v.known ? ` (${pct(v.value, pos.modal)})` : ''}${isReal(pos) ? ' · 🌍 asli' : REAL ? ' · 🎮 fiktif' : ''}\n${l2}` +
+      (v.closed ? `\n   ${REASON_TEXT[v.closed.reason](v, pair, pos)} — cairkan dengan *.tarikfx ${pair} ${pos.dir > 0 ? 'beli' : 'jual'}*` : '')
   }
   const DEAD_SLTP = '💀 Kamu sudah meninggal dunia. Arwah tidak bisa mengubah stop loss atau take profit.'
   const pairList = () => Object.entries(PAIRS).map(([k, v]) => `${k} (${v.label})`).join(', ')
   const marketHead = (now) => (isWeekend(now) ? `🔴 Pasar tutup (Sabtu-Minggu), buka lagi ${fmtWIB(nextOpenMs(now))}` : `🟢 Pasar buka, tutup ${fmtWIB(nextCloseMs(now))}`)
   const changeOf = (pair, ti, back) => market.priceAt(pair, ti) / market.priceAt(pair, Math.max(0, ti - back)) - 1
   const arrow = (r) => (r > 0.00005 ? '▲' : r < -0.00005 ? '▼' : '▬')
+  function realMarketText(only) {
+    const rows = (only ? [only] : Object.keys(PAIRS)).map((pair) => {
+      const e = feed.get(SRC, pair)
+      const last = e && e.rows[e.rows.length - 1]
+      if (!last) return `▬ *${PAIRS[pair].label}* (tidak tersedia)`
+      const change = (back) => {
+        let old = e.rows[0]
+        for (const r of e.rows) { if (r[0] > last[0] - back) break; old = r }
+        return last[1] / old[1] - 1
+      }
+      const r24 = change(MIN_PER_DAY)
+      const tutup = menitKini() - last[0] > STALE_MIN ? ` 🔴 tutup, data ${fmtWIB(last[0] * 60000)}` : ''
+      const head = `${arrow(r24)} *${PAIRS[pair].label}* ${price(pair, last[1] / PAIRS[pair].base)}`
+      return only ? `${head}${tutup}\n   1 jam ${pct2(change(60))} · 24 jam ${pct2(r24)}` : `${head} (${pct2(r24)})${tutup}`
+    })
+    return `📊 *PASAR (HARGA ASLI)*\n${api.THIN}\n${rows.join('\n')}\n${api.THIN}\n_Sumber: ${SRC === 'yahoo' ? 'Yahoo Finance' : 'Twelve Data'}. Uangnya tetap virtual._`
+  }
   function marketText(now, only) {
+    if (REAL) return realMarketText(only)
     const ti = tradeIndex(now)
     const keys = only ? [only] : Object.keys(PAIRS)
     const rows = keys.map((pair) => {
@@ -389,30 +469,30 @@ module.exports = (api) => {
     return `📊 *PASAR FOREX (fiktif)*\n${api.THIN}\n${marketHead(now)}\n${rows.join('\n')}\n${api.THIN}\n_Perubahan = 24 jam perdagangan terakhir (Sabtu-Minggu tidak dihitung)._`
   }
   const closedText = (now) => `🔒 *PASAR FOREX TUTUP*\n${api.THIN}\nForex tidak bisa dimainkan Sabtu-Minggu (WIB). Buka lagi ${fmtWIB(nextOpenMs(now))}.\n*.cekfx* tetap bisa dipakai untuk melihat posisi dan harga terakhir.`
-  const usage = (pr) => `💱 *FOREX (FIKTIF)*\n${api.THIN}\nGunakan: *.fx <beli|jual> <pair> <jumlah|all> [x<leverage>] [sl <nilai>] [tp <nilai>]*\nContoh: .fx beli eurusd 50k\n.fx jual usdjpy 100k x10 sl 2% tp 5%\n• *beli* untung kalau harga naik, *jual* untung kalau harga turun\n• Leverage x1-x${LEV_MAX} (default x${LEV_DEFAULT}): harga bergerak 1% = margin berubah x%. Kalau harga melawan posisimu sekitar ${((1 - RUIN) * 100).toFixed(0)}% / leverage, margin habis (dilikuidasi)\n• *sl* (stop loss) dan *tp* (take profit) opsional. Nilai berakhiran % = persen dari harga masuk (contoh sl 2%), tanpa % = harga (contoh sl 1.0800). SL harus lebih dekat dari titik likuidasi\n• Pair: ${pairList()}\n• Satu posisi per pair per arah. Harga pair sama untuk semua pemain\n• *.fx ubah <pair> [beli|jual] [sl <nilai|masuk|off>] [tp <nilai|masuk|off>]* mengubah SL/TP posisi yang sudah berjalan (contoh: .fx ubah eurusd sl masuk)
-• *.cekfx* lihat posisi + semua pair naik/turun, *.cekfx <pair>* detail satu pair, *.tarikfx <pair|all>* tutup posisi (biaya admin ${FEE * 100}%)\n• Pasar tutup Sabtu-Minggu (WIB): tidak bisa buka/tutup posisi` + api.pinjolTail(pr)
+  const usage = (pr) => `💱 *FOREX (${REAL ? 'HARGA ASLI' : 'FIKTIF'})*\n${api.THIN}\nGunakan: *.fx <beli|jual> <pair> <jumlah|all> [x<leverage>] [sl <nilai>] [tp <nilai>]*\nContoh: .fx beli eurusd 50k\n.fx jual usdjpy 100k x10 sl 2% tp 5%\n• *beli* untung kalau harga naik, *jual* untung kalau harga turun\n• Leverage x1-x${levCap} (BTC maks x${levCapBtc}), bisa ditulis x500 atau 1:500, default x${LEV_DEFAULT}; spread ${String(SPREAD * 100).replace('.', ',')}% dari ukuran posisi: harga bergerak 1% = margin berubah x%. Kalau harga melawan posisimu sekitar ${((1 - RUIN) * 100).toFixed(0)}% / leverage, margin habis (dilikuidasi)\n• *sl* (stop loss) dan *tp* (take profit) opsional. Nilai berakhiran % = persen dari harga masuk (contoh sl 2%), tanpa % = harga (contoh sl 1.0800). SL harus lebih dekat dari titik likuidasi\n• Pair: ${pairList()}\n• Satu posisi per pair per arah. Harga pair sama untuk semua pemain\n• *.fx ubah <pair> [beli|jual] [sl <nilai|masuk|off>] [tp <nilai|masuk|off>]* mengubah SL/TP posisi yang sudah berjalan (contoh: .fx ubah eurusd sl masuk)
+• *.cekfx* lihat posisi + semua pair naik/turun, *.cekfx <pair>* detail satu pair, *.tarikfx <pair|all>* tutup posisi (biaya admin ${FEE * 100}%)\n• ${REAL ? 'Harga mengikuti pasar dunia nyata: forex/emas tutup di akhir pekan dan libur, BTC 24 jam' : 'Pasar tutup Sabtu-Minggu (WIB): tidak bisa buka/tutup posisi'}` + api.pinjolTail(pr)
 
   // Notifikasi: posisi yang kena SL/TP/likuidasi dikabari ke chat tempat posisi dibuka (satu kali per posisi).
   const NOTIF_TITLE = { sl: '🛑 *STOP LOSS KENA*', tp: '🎯 *TAKE PROFIT TERCAPAI*', liq: '💥 *POSISI DILIKUIDASI*' }
-  function tick() {
+  function scan(force) {
     try {
       if (!NOTIFY || (api.isShuttingDown && api.isShuttingDown())) return
       const sock = api.getSock && api.getSock()
       if (!sock) return
       const d = load()
       const ti = tradeIndex(Date.now())
-      if (!scanNeeded && ti === lastTi) return
+      if (!force && !scanNeeded && ti === lastTi) return
       let sent = 0; let changed = false; let more = false
       outer: for (const bag of Object.values(d.pos)) {
         for (const [pk, pos] of Object.entries(bag)) {
           if (pos.notified) continue
           const pair = pk.split(':')[0]
-          const v = evalPos(market, pair, pos, ti)
+          const v = viewPos(pair, pos, ti)
           if (!v.closed) continue
           if (sent >= MAX_NOTIFY_PER_TICK) { more = true; break outer }
           pos.notified = true; changed = true; sent++
           if (!pos.chat) continue
-          const text = `${NOTIF_TITLE[v.closed.reason]}\n${api.THIN}\n${pos.who ? `@${api.num(pos.who)} ` : ''}${PAIRS[pair].label} ${dirLabel(pos.dir)} x${pos.lev}\nMasuk ${price(pair, pos.m0)}${v.closed.reason === 'liq' ? '' : ` → keluar ${price(pair, v.closed.m)}`} (${fmtWIB(tradeIndexToMs(v.closed.step))})\nNilai posisi: ${api.rp(v.value)} dari margin ${api.rp(pos.modal)}\nCairkan dengan *.tarikfx ${pair} ${pos.dir > 0 ? 'beli' : 'jual'}*.`
+          const text = `${NOTIF_TITLE[v.closed.reason]}\n${api.THIN}\n${pos.who ? `@${api.num(pos.who)} ` : ''}${PAIRS[pair].label} ${dirLabel(pos.dir)} x${pos.lev}\nMasuk ${price(pair, pos.m0)}${v.closed.reason === 'liq' ? '' : ` → keluar ${price(pair, v.closed.m)}`} (${fmtWIB(tsOf(pos, v.closed.step))})\nNilai posisi: ${api.rp(v.value)} dari margin ${api.rp(pos.modal)}\nCairkan dengan *.tarikfx ${pair} ${pos.dir > 0 ? 'beli' : 'jual'}*.`
           Promise.resolve(sock.sendMessage(pos.chat, pos.who ? { text, mentions: [pos.who] } : { text })).catch(() => {})
         }
       }
@@ -421,12 +501,68 @@ module.exports = (api) => {
       if (changed) persist()
     } catch (e) { api.log(`⚠️ fx notifikasi: ${String(e.message).split('\n')[0]}`) }
   }
+  // Posisi asli yang masih terbuka, dikelompokkan per sumber+pair dengan checkpoint tertua (satu request untuk semua pemain)
+  function openReal() {
+    const need = new Map()
+    for (const bag of Object.values(load().pos)) {
+      for (const [pk, pos] of Object.entries(bag)) {
+        if (!isReal(pos) || pos.closed || pos.notified) continue
+        const pair = pk.split(':')[0]
+        const k = `${pos.src}:${pair}`
+        const old = need.get(k)
+        need.set(k, { src: pos.src, pair, since: old ? Math.min(old.since, pos.step0) : pos.step0 })
+      }
+    }
+    return [...need.values()]
+  }
+  let busy = false
+  function tick() {
+    const need = openReal()
+    if (!need.length) return scan(Object.values(load().pos).some((bag) => Object.values(bag).some((p) => p.closed && !p.notified)))
+    if (busy || (api.isShuttingDown && api.isShuttingDown())) return
+    busy = true
+    // Jeda cek melebar sendiri bila banyak pair, supaya pengecekan otomatis paling banyak memakai separuh jatah harian
+    const every = Math.max(CHECK_MS, Math.ceil((need.length * DAY_MS) / (MAX_DAY * 0.5)))
+    return Promise.all(need.map((n) => feed.ensure(n.src, n.pair, n.since, every - 5000)))
+      .then(() => scan(true))
+      .catch((e) => api.log(`⚠️ fx cek harga: ${String(e.message).split('\n')[0]}`))
+      .finally(() => { busy = false })
+  }
+  // Ambil harga yang dibutuhkan satu perintah, SEBELUM bagian sinkron. Pair asing/argumen salah diabaikan di sini.
+  async function prepare(c, key) {
+    const toks = c.arg.toLowerCase().split(/\s+/).filter(Boolean)
+    const need = new Map()
+    const add = (src, pair, since, age) => {
+      const k = `${src}:${pair}`
+      const old = need.get(k)
+      need.set(k, { src, pair, since: Math.min(since, old ? old.since : since), age: Math.min(age, old ? old.age : age) })
+    }
+    const named = toks.map(normPair).find(Boolean)
+    for (const [pk, pos] of Object.entries(load().pos[key] || {})) {
+      const pair = pk.split(':')[0]
+      if (isReal(pos) && !pos.closed && (!named || named === pair)) add(pos.src, pair, pos.step0, CACHE_MS)
+    }
+    if (REAL) {
+      const listing = c.cmd === '.cekfx' || ['cek', 'list', 'posisi', 'pasar', 'market', 'harga'].includes(toks[0])
+      if (listing) {
+        // daftar semua pair boleh memakai cache lebih lama supaya hemat
+        for (const pair of named ? [named] : Object.keys(PAIRS)) add(SRC, pair, menitKini(), named ? CACHE_MS : Math.max(CACHE_MS, 5 * 60000))
+      } else if (c.cmd === '.fx' && parseDir(toks[0]) && named) add(SRC, named, menitKini(), CACHE_MS)
+    }
+    await Promise.all([...need.values()].map((n) => feed.ensure(n.src, n.pair, n.since, n.age)))
+    return need.size > 0
+  }
   const timer = NOTIFY ? setInterval(tick, NOTIFY_EVERY_MS) : null
   if (timer && timer.unref) timer.unref()
 
   async function run(c) {
-    const me = await api.playerSelf(c)
+    let me = await api.playerSelf(c)
     if (!me.key) return c.reply(api.NEED_DAFTAR)
+    // Menunggu jaringan dulu, lalu baca ulang pemain: saldo/akun bisa berubah selama menunggu. Sesudah ini tidak ada await lagi di jalur uang.
+    if (await prepare(c, me.key)) {
+      me = await api.playerSelf(c)
+      if (!me.key) return c.reply(api.NEED_DAFTAR)
+    }
     const dead = !!api.judolGet(me.key)?.sudahmati
     const pr = api.pinjolSettle(me.key)
     const d = load()
@@ -458,7 +594,7 @@ module.exports = (api) => {
     if (mode === 'ubah') {
       const FMT = '\nFormat: *.fx ubah <pair> [beli|jual] [sl <nilai|masuk|off>] [tp <nilai|masuk|off>]*\nContoh: .fx ubah eurusd sl masuk tp 5%'
       if (dead) return c.reply(DEAD_SLTP + tail)
-      if (isWeekend(now)) return c.reply(closedText(now) + tail)
+      if (!REAL && isWeekend(now) && !Object.values(bag || {}).some(isReal)) return c.reply(closedText(now) + tail)
       if (!toks.length) return c.reply('✏️ *UBAH SL/TP*\n' + api.THIN + FMT + '\n• Persen dihitung dari harga masuk, tanpa % = harga. *masuk* = tepat di harga masuk, *off* = hapus.\n• SL harus di sisi rugi dan TP di sisi untung dari harga sekarang. Perubahan hanya berlaku ke depan.' + tail)
       if (!bag || !Object.keys(bag).length) return c.reply('💱 Kamu tidak punya posisi forex untuk diubah.' + tail)
       const pair = normPair(toks[0])
@@ -470,8 +606,16 @@ module.exports = (api) => {
       if (keys.length > 1) return c.reply(`❌ Kamu punya posisi BELI dan JUAL di ${PAIRS[pair].label}. Sebutkan arahnya.${FMT}` + tail)
       const opt = parseEditOpts(rest)
       if (opt.error) return c.reply(`❌ ${opt.error}${FMT}` + tail)
+      const target = bag[keys[0]]
+      let view
+      if (isReal(target)) {
+        view = viewPos(pair, target, ti)
+        const q = liveQuote(pair, target)
+        if (!view.closed && !q) return c.reply(realClosedText(pair) + tail)
+        if (q) view.ti = q.i
+      } else if (isWeekend(now)) return c.reply(closedText(now) + tail)
       // ----- bagian sinkron: validasi dan ubah tanpa await di antaranya -----
-      const r = editPos(d, market, me.key, keys[0], opt, ti)
+      const r = editPos(d, market, me.key, keys[0], opt, ti, view)
       const cur = r.mNow != null ? price(pair, r.mNow) : ''
       const E = {
         none: '❌ Posisi tidak ditemukan.',
@@ -496,7 +640,6 @@ module.exports = (api) => {
     }
 
     if (mode === 'tarik') {
-      if (isWeekend(now)) return c.reply(closedText(now) + tail)
       if (!bag || !Object.keys(bag).length) return c.reply('💱 Kamu tidak punya posisi forex untuk ditutup.' + tail)
       const first = (toks[0] || '').toLowerCase()
       let keys
@@ -513,17 +656,24 @@ module.exports = (api) => {
         if (!keys.length) return c.reply('❌ Kamu tidak punya posisi di pair itu. Ketik *.cekfx*.' + tail)
       }
       // ----- bagian sinkron: hapus posisi dan kredit wallet tanpa await di antaranya -----
-      let fee = 0; let gross = 0; let modal = 0
+      let fee = 0; let spread = 0; let gross = 0; let modal = 0
       const pulled = []
+      const held = []
       for (const pk of keys) {
-        const r = closePos(d, market, me.key, pk, ti)
+        const pair = pk.split(':')[0]
+        const pos = bag[pk]
+        // periksa SL/TP dulu, supaya posisi yang sudah kena tidak ditutup di harga sekarang
+        const view = isReal(pos) ? viewPos(pair, pos, ti) : undefined
+        if (!tradable(pair, pos)) { held.push({ pair, pos }); continue }
+        const r = closePos(d, market, me.key, pk, ti, view)
         if (r.error) continue
-        fee += r.fee; gross += r.value; modal += r.modal
+        fee += r.fee; spread += r.spread; gross += r.value; modal += r.modal
         pulled.push(r)
       }
-      if (!pulled.length) return c.reply('❌ Posisi tidak ditemukan.' + tail)
+      const heldText = held.map((h) => (isReal(h.pos) ? realClosedText(h.pair) : closedText(now))).join('\n')
+      if (!pulled.length) return c.reply((heldText || '❌ Posisi tidak ditemukan.') + tail)
       const before = me.rec.wallet
-      me.rec.wallet = Math.min(api.WALLET_MAX, before + gross - fee)
+      me.rec.wallet = Math.min(api.WALLET_MAX, before + gross - fee - spread)
       const got = me.rec.wallet - before
       persist()
       api.userSave()
@@ -533,9 +683,10 @@ module.exports = (api) => {
       const trig = pulled.filter((r) => r.closed).map((r) => `${PAIRS[r.pair].label} ${dirLabel(r.dir)}: ${{ sl: '🛑 kena stop loss', tp: '🎯 take profit tercapai', liq: '💥 dilikuidasi' }[r.closed.reason]}`)
       return c.reply(
         `💸 *TUTUP POSISI FOREX*\n${api.THIN}\nPosisi: ${names.join(', ')}\n💼 Margin: ${api.rp(modal)}\n📊 Nilai saat ditutup: ${api.rp(gross)}\n` +
-        `🧾 Biaya admin ${FEE * 100}%: ${api.rp(fee)}\n✅ Masuk ke wallet: *${api.rp(got)}*\n💰 Saldo: ${api.rp(me.rec.wallet)}` +
+        `🧾 Biaya admin ${FEE * 100}%: ${api.rp(fee)}\n↔️ Spread: ${api.rp(spread)}\n✅ Masuk ke wallet: *${api.rp(got)}*\n💰 Saldo: ${api.rp(me.rec.wallet)}` +
         (trig.length ? `\n${trig.join('\n')}` : '') +
-        (pulled.every((r) => r.closed && r.closed.reason === 'liq') ? '\n💥 Posisi sudah dilikuidasi, tidak ada yang bisa ditarik.' : '') + tail)
+        (pulled.every((r) => r.closed && r.closed.reason === 'liq') ? '\n💥 Posisi sudah dilikuidasi, tidak ada yang bisa ditarik.' : '') +
+        (heldText ? `\n\n⏸️ Belum ditutup:\n${heldText}` : '') + tail)
     }
 
     // .fx <beli|jual> <pair> <jumlah|all> [x<lev>] [sl <nilai>] [tp <nilai>]
@@ -548,9 +699,12 @@ module.exports = (api) => {
     if (!pair) return c.reply(`❌ Pair tidak dikenal. Pair: ${pairList()}` + tail)
     const amount = toks[2].toLowerCase() === 'all' ? Math.floor(me.rec.wallet) : api.parseAmount(toks[2])
     if (!amount) return c.reply(`❌ Jumlah tidak valid. Contoh: *.fx beli eurusd 50k* atau *.fx beli eurusd all* (minimal ${api.rp(MIN_FX)}).` + tail)
-    const opt = parseOpts(toks.slice(3))
+    const opt = parseOpts(toks.slice(3), maxLev(pair))
+    if (!opt.error) opt.lev = Math.min(opt.lev, maxLev(pair))
     if (opt.error) return c.reply(`❌ ${opt.error}\nFormat: *.fx <beli|jual> <pair> <jumlah|all> [x<leverage>] [sl <nilai>] [tp <nilai>]*` + tail)
-    if (isWeekend(now)) return c.reply(closedText(now) + tail)
+    const quote = REAL ? quoteOf(SRC, pair) : null
+    if (REAL && !quote) return c.reply(realClosedText(pair) + tail)
+    if (!REAL && isWeekend(now)) return c.reply(closedText(now) + tail)
     if (amount < MIN_FX) return c.reply(`❌ Minimal margin ${api.rp(MIN_FX)}.` + tail)
     // Sama seperti .inves: uang di posisi tidak bisa disita auto-debet, jadi pemain berutang tidak boleh membuka posisi
     if (api.pinjolAktif(me.key)) return c.reply('❌ Kamu masih punya utang pinjol aktif. Lunasi dulu dengan *.bayarpinjol* sebelum trading forex.' + tail)
@@ -558,8 +712,10 @@ module.exports = (api) => {
     // ----- bagian sinkron: cek ulang, buka posisi, potong wallet -----
     opt.chat = c.jid
     opt.who = c.msg?.key?.participant || c.msg?.key?.remoteJid || ''
+    opt.quote = quote
+    opt.spread = SPREAD
     const r = openPos(d, market, me.key, pair, dir, amount, opt, now)
-    const liqPct = (((1 - RUIN) * 100) / opt.lev).toFixed(1).replace('.', ',')
+    const liqPct = (((1 - RUIN) * 100) / opt.lev).toFixed(2).replace('.', ',')
     const E = {
       ada: `❌ Kamu sudah punya posisi ${dirLabel(dir)} ${PAIRS[pair].label}. Tutup dulu dengan *.tarikfx ${pair} ${dir > 0 ? 'beli' : 'jual'}*.`,
       posmax: `❌ Batas ${MAX_POS_PER_PLAYER} posisi sekaligus sudah tercapai. Tutup salah satu dulu.`,
@@ -583,8 +739,9 @@ module.exports = (api) => {
       `💱 *POSISI ${dirLabel(dir)} DIBUKA*\n${api.THIN}\n📌 Pair: *${PAIRS[pair].label}*\n💼 Margin: ${api.rp(amount)} (leverage x${p.lev})\n` +
       `🎯 Harga masuk: ${price(pair, p.m0)}\n💥 Likuidasi di: ${price(pair, liqMult(dir, p.lev, p.m0))}\n` +
       (p.sl != null ? `🛑 Stop loss: ${price(pair, p.sl)}\n` : '') + (p.tp != null ? `🎯 Take profit: ${price(pair, p.tp)}\n` : '') +
+      `📦 Ukuran posisi: ${api.rp(amount * p.lev)} · spread saat tutup ${api.rp(Math.floor(amount * p.lev * SPREAD))}\n` +
       `💰 Sisa saldo: ${api.rp(me.rec.wallet)}\n` +
-      (p.sl == null ? 'Tanpa stop loss. Tambahkan lain kali dengan: sl 2%\n' : '') +
+      (p.sl == null ? `Tanpa stop loss. Tambahkan lain kali dengan: sl ${+Math.min(2, 50 / p.lev).toFixed(2)}%\n` : '') +
       `Pantau dengan *.cekfx*, tutup dengan *.tarikfx ${pair} ${dir > 0 ? 'beli' : 'jual'}* (biaya admin ${FEE * 100}%).` + tail)
   }
 
@@ -592,8 +749,8 @@ module.exports = (api) => {
     name: 'fx',
     menuOrder: 50,
     menus: {
-      ekonomi: `_Forex fiktif_ (perlu .daftar, tutup Sabtu-Minggu WIB)
-▸ *.fx <beli/jual> <pair> <jumlah/all> [x<lev>] [sl <..>] [tp <..>]* — leverage x1-x${LEV_MAX} (default x${LEV_DEFAULT}), min Rp10.000 (alias ${aliasTeks('.fx', { tebal: true, pemisah: ' / ' })})
+      ekonomi: `_${REAL ? 'Forex harga asli, uang virtual_ (perlu .daftar)' : 'Forex fiktif_ (perlu .daftar, tutup Sabtu-Minggu WIB)'}
+▸ *.fx <beli/jual> <pair> <jumlah/all> [x<lev>] [sl <..>] [tp <..>]* — leverage x1-x${levCap}, BTC x${levCapBtc} (default x${LEV_DEFAULT}), min Rp10.000 (alias ${aliasTeks('.fx', { tebal: true, pemisah: ' / ' })})
 ▸ *.fx ubah <pair> [beli/jual] [sl <..>] [tp <..>]* — ubah SL/TP posisi berjalan
 ▸ *.cekfx [pair]* — posisi + semua pair naik/turun (alias ${aliasTeks('.cekfx', { tebal: true, pemisah: ' / ' })})
 ▸ *.tarikfx <pair/all>* — tutup posisi (admin ${FEE * 100}%, alias ${aliasTeks('.tarikfx', { tebal: true, pemisah: ' / ' })})`,
@@ -601,6 +758,6 @@ module.exports = (api) => {
     cmds: ['.fx', '.cekfx', '.tarikfx'],
     run,
     flush: () => { if (timer) clearInterval(timer) },
-    _sim: { evalPos, openPos, closePos, editPos, resolveEditLevel, parseEditOpts, purge, makeMarket, resolveLevel, parseOpts, normPair, parseDir, liqMult, tradeIndex, tradeIndexToMs, isWeekend, nextOpenMs, nextCloseMs, fmtWIB, tick, PAIRS, LEV_MAX, FEE, RUIN, get: () => data },
+    _sim: { syncReal, feed, evalPos, openPos, closePos, editPos, resolveEditLevel, parseEditOpts, purge, makeMarket, resolveLevel, parseOpts, normPair, parseDir, liqMult, tradeIndex, tradeIndexToMs, isWeekend, nextOpenMs, nextCloseMs, fmtWIB, tick, PAIRS, LEV_MAX, FEE, RUIN, get: () => data },
   }
 }

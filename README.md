@@ -49,7 +49,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🛠️ **Alat gambar** | `.hd` `.rembg` `.crop` `.qr` `.qrscan` | Perbesar gambar anime (waifu2x / Real-CUGAN), hapus background, potong rasio bebas, buat & baca QR |
 | 🖼️ **Cari gambar** | `.pin` `.pixiv` `.sauce` | Pinterest, Pixiv, dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe) |
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
-| 💰 **Ekonomi** | `.wallet` `.daily` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian, transfer, slot, pinjaman, investasi koin, forex fiktif |
+| 💰 **Ekonomi** | `.wallet` `.daily` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
 | 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sambutan anggota baru |
@@ -211,6 +211,17 @@ cpu_maks_persen = 33       # batas CPU (Windows, lewat batas-ram.ps1)
 - Setelah `git pull`, kalau ada batas baru di `pengaturan.contoh.ini`, bot memberi peringatan; salin barisnya ke `pengaturan.ini` bila ingin mengubahnya.
 - Setelah `git pull`, jalankan `npm install` lagi bila `package.json` berubah.
 
+#### `.fx` pakai harga asli
+
+Bawaannya pasar buatan bot. Untuk mengikuti pasar dunia nyata (uang tetap virtual), di `pengaturan.ini` bagian `[fx]`:
+
+```ini
+fx_harga = asli
+fx_api = yahoo        # tanpa daftar; atau twelvedata + fx_api_key (gratis, 800 request/hari)
+```
+
+Restart bot. Posisi lama tetap memakai mode saat dibuka. Yahoo bukan API resmi dan emasnya bisa tertunda sekitar 10 menit.
+
 ### 3. `config.json` (lewat perintah WhatsApp)
 
 Dibuat otomatis saat pengaturan pertama diubah lewat perintah. Pengaturan seperti grup aktif, blacklist, whitelist, nama pack stiker, batas durasi stiker bersuara, dan fps diubah **lewat perintah** (`.setpack`, `.setlimitsa`, `.setfps`, `.antilink`, ...), jadi tidak perlu diedit manual.
@@ -314,7 +325,7 @@ Model diunduh otomatis saat pemakaian pertama.
 
 | Perintah | Fungsi |
 |---|---|
-| `node cek-cookies.js` | Diagnosa `cookies.txt` dan isi `start.bat` tanpa mencetak nilai rahasia. Tambah `--fix` untuk merapikan file cookie (cadangan dibuat otomatis) dan `--live` untuk tes sungguhan ke SauceNAO, Pixiv, dan Ollama; API Gemini ikut dites hanya bila `ai_api_provider = gemini` (OpenAI belum dites) |
+| `node cek-cookies.js` | Diagnosa `cookies.txt` dan isi `start.bat` tanpa mencetak nilai rahasia. Tambah `--fix` untuk merapikan file cookie (cadangan dibuat otomatis) dan `--live` untuk tes sungguhan ke SauceNAO, Pixiv, dan Ollama; API Gemini ikut dites hanya bila `ai_api_provider = gemini` (OpenAI belum dites); sumber `.fx` harga asli (Yahoo/Twelve Data + `fx_api_key`) ikut dites bila `fx_harga = asli` |
 | `node restore-auth.js list` | Tampilkan daftar backup sesi login (bot harus **mati**) |
 | `node restore-auth.js` | Pulihkan backup sah terbaru ke `auth/`. Pakai `node restore-auth.js 2` untuk backup terbaru ke-2 |
 

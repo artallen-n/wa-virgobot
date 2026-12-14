@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Diagnosa cookies & kredensial bot: cookies.txt (Netscape) untuk yt-dlp/gallery-dl,
-// plus cek env penting (BOT_NUMBER, OWNER, PIXIV_COOKIE, SAUCENAO_API_KEY, GDL_COOKIES).
+// plus cek env penting (BOT_NUMBER, OWNER, PIXIV_COOKIE, SAUCENAO_API_KEY, GDL_COOKIES)
+// dan kunci API di pengaturan.ini (.ai, .fx).
 //
 // Pakai:
 //   node cek-cookies.js                          -> file dari GDL_COOKIES / cookies.txt
 //   node cek-cookies.js C:\stickerbot\cookies.txt
 //   node cek-cookies.js cookies.txt --fix        -> rapikan (cadangan dibuat dulu)
-//   node cek-cookies.js cookies.txt --live       -> tes sungguhan ke SauceNAO, Pixiv, Ollama, Gemini
+//   node cek-cookies.js cookies.txt --live       -> tes sungguhan ke SauceNAO, Pixiv, Ollama, Gemini, forex (.fx)
 //
 // Nilai rahasia (cookie, API key, nomor) TIDAK pernah dicetak utuh: hanya awalan/akhiran
 // dan panjangnya, supaya aman ditempel ke chat/tiket bantuan.
@@ -131,6 +132,18 @@ function checkCredentials() {
     const gk = String(peng.ai_api_key || '')
     lines.push(`   ai_api_key       : ${gk ? `ada (${mask(gk)}, ${gk.length} karakter)` : 'kosong (Gemini belum bisa dipakai)'}`)
   }
+
+  // .fx: mode harga (gameplay/gambar buatan, asli/pasar nyata) dan kunci API-nya.
+  // Yahoo tidak butuh key; Twelve Data butuh fx_api_key (kunci gratis 32 karakter).
+  const fxAsli = peng.fx_harga === 'asli'
+  const fxApi = peng.fx_api === 'twelvedata' ? 'twelvedata' : 'yahoo'
+  const fk = String(peng.fx_api_key || '')
+  const fxPakai = fxAsli ? (fxApi === 'twelvedata' && fk ? 'twelvedata' : 'yahoo') : '-'
+  lines.push(`   .fx harga        : ${fxAsli ? `asli (sumber: ${fxPakai})` : 'gameplay (pasar buatan, tanpa internet)'}`)
+  if (fk) lines.push(`   fx_api_key       : ada (${mask(fk)}, ${fk.length} karakter)${fxApi === 'twelvedata' ? '' : ' (tidak dipakai: fx_api = yahoo)'}`)
+  else lines.push(`   fx_api_key       : kosong${fxApi === 'twelvedata' ? ' (diperlukan fx_api = twelvedata)' : ' (opsional; fx_api = yahoo tidak butuh key)'}`)
+  if (fk && !/^[0-9a-f]{32}$/i.test(fk)) warns.push('fx_api_key bukan 32 karakter hex; kemungkinan salah salin dari twelvedata.com.')
+  if (fxAsli && fxApi === 'twelvedata' && !fk) warns.push('fx_harga = asli dan fx_api = twelvedata, tapi fx_api_key kosong: .fx akan memakai Yahoo Finance.')
 
   console.log(lines.join('\n'))
 }
@@ -292,6 +305,36 @@ async function checkLive() {
       } catch (e) {
         warns.push('Gemini gagal: ' + String(e.message).split(key).join('***').split('\n')[0])
       }
+    }
+  }
+
+  // Forex (.fx mode asli): Yahoo tanpa key; Twelve Data butuh fx_api_key.
+  // Satu permintaan di sini memakai 1 jatah harian Twelve Data.
+  if (peng.fx_harga !== 'asli') {
+    console.log('   .fx      : dilewati (fx_harga = gameplay)')
+  } else {
+    const key = String(peng.fx_api_key || '')
+    const tw = peng.fx_api === 'twelvedata' && key
+    try {
+      if (tw) {
+        const res = await fetchT('https://api.twelvedata.com/price?symbol=EUR/USD', { headers: { Authorization: `apikey ${key}` } }, 20000)
+        const j = await res.json().catch(() => null)
+        if (!res.ok) warns.push(`Twelve Data menjawab HTTP ${res.status}; fx_api_key belum bisa dipastikan.`)
+        else if (j?.status === 'error') warns.push(`Twelve Data menolak fx_api_key (kode ${j.code || '?'}): ${String(j.message || 'tanpa pesan').split('\n')[0]}`)
+        else if (j?.price) console.log(`   .fx      : ✅ fx_api_key diterima (Twelve Data EUR/USD ${j.price}, 1 request harian terpakai)`)
+        else warns.push('Twelve Data menjawab tanpa harga; fx_api_key belum bisa dipastikan.')
+      } else {
+        const res = await fetchT('https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?range=1d&interval=5m', { headers: { 'User-Agent': 'Mozilla/5.0' } }, 20000)
+        if (!res.ok) warns.push(`Yahoo Finance menjawab HTTP ${res.status}; .fx harga asli bisa gagal.`)
+        else {
+          const j = await res.json().catch(() => null)
+          const r = j?.chart?.result?.[0]
+          if (!r?.timestamp?.length) warns.push('Yahoo Finance terjangkau tapi datanya kosong; coba lagi nanti.')
+          else console.log('   .fx      : ✅ Yahoo Finance terjangkau (tanpa key)')
+        }
+      }
+    } catch (e) {
+      warns.push(`.fx ${tw ? 'Twelve Data' : 'Yahoo Finance'} tidak bisa dihubungi: ` + String(e.message).split(key || '\u0000').join('***').split('\n')[0])
     }
   }
 }
