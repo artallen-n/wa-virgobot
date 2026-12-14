@@ -154,7 +154,86 @@ Victor Hugo;Hugo|Sastrawan Prancis penulis novel Les Misérables
 Hans Christian Andersen;Andersen|Penulis dongeng asal Denmark pencipta The Little Mermaid dan Itik Buruk Rupa
 Ernest Hemingway;Hemingway|Novelis Amerika peraih Nobel Sastra penulis The Old Man and the Sea
 Mark Twain;Twain|Novelis Amerika pencipta tokoh Tom Sawyer dan Huckleberry Finn
-Rabindranath Tagore;Tagore|Penyair India yang menjadi orang Asia pertama peraih Nobel Sastra pada 1913`
+Rabindranath Tagore;Tagore|Penyair India yang menjadi orang Asia pertama peraih Nobel Sastra pada 1913
+Agus Salim;Haji Agus Salim|Diplomat berjuluk The Grand Old Man yang menguasai banyak bahasa
+Fatmawati;Fatmawati Soekarno|Penjahit bendera pusaka Merah Putih
+Sayuti Melik|Pengetik naskah Proklamasi Kemerdekaan
+Pangeran Antasari;Antasari|Pemimpin Perang Banjar di Kalimantan Selatan
+Sultan Ageng Tirtayasa;Ageng Tirtayasa|Raja Banten yang gigih menentang VOC pada abad ke-17
+Kertanegara|Raja terakhir Singasari yang menolak utusan Kubilai Khan
+Djuanda Kartawidjaja;Juanda;Djuanda|Perdana Menteri pencetus deklarasi yang menyatukan wilayah laut Indonesia pada 1957
+Prabowo Subianto;Prabowo|Presiden RI ke-8 yang dilantik pada Oktober 2024
+Sri Mulyani;Sri Mulyani Indrawati|Ekonom perempuan Indonesia yang pernah menjadi Direktur Pelaksana Bank Dunia
+Andrea Hirata|Penulis novel Laskar Pelangi
+Tere Liye|Penulis novel Hafalan Shalat Delisa dan serial Bumi
+Sapardi Djoko Damono;Sapardi|Penyair penulis Hujan Bulan Juni
+Affandi|Maestro lukis Indonesia yang melukis dengan memencet cat langsung dari tabung
+Benyamin Sueb;Benyamin S;Benyamin|Seniman Betawi legendaris pemeran Babe Sabeni dalam sinetron Si Doel Anak Sekolahan
+Iwan Fals|Musisi pelantun Bento dan Oemar Bakri
+Didi Kempot|Penyanyi campursari berjuluk The Godfather of Broken Heart
+Greysia Polii|Ganda putri Indonesia peraih emas Olimpiade Tokyo bersama Apriyani
+Eko Yuli Irawan;Eko Yuli|Lifter Indonesia peraih medali di empat Olimpiade berturut-turut sejak Beijing 2008
+Elvis Presley;Elvis|Penyanyi Amerika berjuluk King of Rock and Roll
+Bruce Lee|Aktor laga pendiri aliran bela diri Jeet Kune Do
+Nicolaus Copernicus;Copernicus;Kopernikus|Astronom Polandia yang menyatakan Bumi mengelilingi Matahari lewat buku De revolutionibus
+Alexander Fleming;Fleming|Ilmuwan Skotlandia penemu penisilin
+Edward Jenner;Jenner|Dokter Inggris pelopor vaksin cacar
+Dmitri Mendeleev;Mendeleev|Ilmuwan Rusia penyusun tabel periodik unsur
+Konfusius;Confucius;Kong Hu Cu|Filsuf Tiongkok kuno yang ajarannya menekankan bakti dan tata krama
+Florence Nightingale;Nightingale|Pelopor keperawatan modern berjuluk Wanita Pembawa Lampu
+Helen Keller;Keller|Penulis dan aktivis yang tunanetra sekaligus tunarungu
+Frans Kaisiepo|Pahlawan nasional dari Papua yang wajahnya ada di uang Rp10.000 emisi 2016
+Mohammad Husni Thamrin;MH Thamrin;Husni Thamrin;Thamrin|Tokoh Betawi anggota Volksraad yang namanya dipakai jalan protokol utama di Jakarta Pusat
+Sultan Mahmud Badaruddin II;Mahmud Badaruddin|Sultan Palembang yang gigih melawan Inggris dan Belanda
+Nyi Ageng Serang|Pejuang perempuan lanjut usia yang ikut memimpin pasukan dalam Perang Jawa
+Rasuna Said;HR Rasuna Said|Orator perempuan asal Sumatera Barat yang pernah dipenjara Belanda karena pidatonya
+Maria Walanda Maramis|Pelopor pendidikan perempuan Minahasa pendiri organisasi PIKAT
+Hasyim Asy'ari;KH Hasyim Asyari|Ulama pendiri Nahdlatul Ulama
+Ahmad Dahlan;KH Ahmad Dahlan|Ulama Yogyakarta pendiri Muhammadiyah
+Samanhudi;Haji Samanhudi|Pedagang batik Solo pendiri Sarekat Dagang Islam
+Tjokroaminoto;HOS Tjokroaminoto;Cokroaminoto|Pemimpin Sarekat Islam yang rumahnya di Surabaya menjadi tempat indekos para tokoh muda
+Wahidin Sudirohusodo;Dokter Wahidin|Dokter penggagas dana pelajar yang mengilhami lahirnya Budi Utomo
+Laksamana Maeda;Maeda|Perwira Jepang yang rumahnya dipakai untuk menyusun naskah Proklamasi
+Raden Patah|Sultan pertama Kesultanan Demak
+Ratu Shima;Ratu Sima|Penguasa perempuan Kerajaan Kalingga yang terkenal sangat tegas
+Sunan Kudus|Wali penyebar Islam yang mendirikan masjid bermenara mirip candi
+Sunan Ampel|Wali yang berdakwah dari kawasan Ampel Denta di Surabaya
+Butet Manurung|Perintis Sokola Rimba untuk anak-anak Orang Rimba
+Christine Hakim|Aktris senior pemeran utama film Tjoet Nja' Dhien
+Joe Taslim|Aktor Indonesia mantan atlet judo yang memerankan Sub-Zero di film Mortal Kombat
+Iko Uwais|Pesilat pemeran utama film The Raid
+Anggun;Anggun C Sasmi|Penyanyi kelahiran Jakarta yang sukses di Prancis lewat lagu Snow on the Sahara
+Lalu Muhammad Zohri;Zohri|Pelari muda asal Lombok juara dunia junior 100 meter tahun 2018
+Marcus Fernaldi Gideon;Marcus Gideon|Pasangan ganda putra Kevin Sanjaya yang dijuluki bagian dari The Minions
+Nicolas Otto;Nikolaus Otto|Insinyur Jerman pengembang mesin bensin empat langkah
+Karl Benz;Carl Benz|Insinyur Jerman pembuat mobil bermesin bensin praktis pertama
+Henry Ford|Pengusaha mobil Amerika yang memopulerkan ban berjalan untuk produksi massal
+Michael Faraday;Faraday|Ilmuwan Inggris penemu induksi elektromagnetik
+Alessandro Volta;Volta|Ilmuwan Italia pembuat baterai pertama
+John Dalton;Dalton|Ilmuwan Inggris pencetus teori atom modern yang juga meneliti buta warna
+Ernest Rutherford;Rutherford|Fisikawan kelahiran Selandia Baru yang menemukan inti atom
+Niels Bohr;Bohr|Fisikawan Denmark dengan model atom berkulit elektron
+Johannes Kepler;Kepler|Astronom Jerman perumus tiga hukum gerak planet
+Valentina Tereshkova;Tereshkova|Perempuan pertama yang terbang ke luar angkasa
+Amelia Earhart|Pilot perempuan pertama yang terbang solo melintasi Atlantik
+Edmund Hillary;Hillary|Pendaki Selandia Baru yang bersama Tenzing Norgay pertama mencapai puncak Everest
+Marco van Basten;Van Basten|Striker Belanda pencetak gol voli legendaris di final Euro 1988
+Ariana Grande|Penyanyi pop Amerika pelantun Thank U, Next
+Taylor Swift|Penyanyi Amerika di balik rangkaian konser The Eras Tour
+Freddie Mercury|Vokalis band Queen
+John Lennon;Lennon|Anggota The Beatles yang menulis lagu Imagine
+Bob Marley|Musisi Jamaika ikon musik reggae
+Hayao Miyazaki;Miyazaki|Sutradara Jepang salah satu pendiri Studio Ghibli
+Akira Toriyama|Komikus Jepang pencipta Dragon Ball
+Eiichiro Oda|Komikus Jepang pencipta One Piece
+Fujiko F. Fujio;Fujiko Fujio|Nama pena komikus pencipta Doraemon
+Arthur Conan Doyle;Conan Doyle|Penulis Inggris pencipta detektif Sherlock Holmes
+Jules Verne|Penulis Prancis Perjalanan Keliling Dunia dalam 80 Hari
+Antoine de Saint-Exupery;Saint Exupery|Penulis sekaligus pilot Prancis pengarang Pangeran Kecil
+Kubilai Khan|Cucu pendiri Kekaisaran Mongol yang mendirikan Dinasti Yuan
+Qin Shi Huang|Kaisar pertama Tiongkok bersatu yang makamnya dijaga pasukan terakota
+Simon Bolivar;Bolivar|Pembebas sejumlah negara Amerika Selatan yang namanya diabadikan sebagai nama negara
+Ho Chi Minh|Pemimpin kemerdekaan Vietnam`
 
 const ENTRIES = RAW.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
   const [rawNames, ...h] = l.split('|')

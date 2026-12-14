@@ -323,7 +323,132 @@ sepakbola|Olahraga dua tim berebut bola dengan kaki untuk dimasukkan ke gawang
 renang|Olahraga bergerak di dalam air kolam
 catur|Permainan papan 64 kotak dengan raja dan ratu
 domino|Permainan balok persegi panjang bertitik
-layangan|Mainan kertas yang diterbangkan dengan benang`
+layangan|Mainan kertas yang diterbangkan dengan benang
+koala|Hewan Australia berkantong yang gemar tidur dan makan daun eukaliptus
+kanguru|Hewan Australia yang melompat dan menggendong anaknya di kantong
+panda|Beruang hitam putih dari Tiongkok yang suka bambu
+unta|Hewan gurun berpunuk
+kudanil|Hewan besar Afrika bermulut lebar yang betah berendam di air
+angsa|Unggas putih berleher panjang yang anggun di danau
+kalkun|Unggas besar berpial merah yang disajikan saat Thanksgiving
+merak|Burung jantan yang memamerkan ekor lebar berhias mata
+kecoak|Serangga cokelat penghuni saluran air yang sering bikin orang menjerit
+rayap|Serangga kecil pemakan kayu perusak rumah
+belut|Ikan licin memanjang mirip ular yang hidup di sawah
+lele|Ikan berkumis yang sering digoreng di warung tenda
+trenggiling|Mamalia bersisik pemakan semut yang menggulung saat terancam
+tapir|Hewan bermoncong panjang dengan tubuh belang hitam putih seperti memakai sarung
+anoa|Kerbau kerdil khas Sulawesi
+belimbing|Buah kuning yang irisannya berbentuk bintang
+sirsak|Buah hijau berduri lunak dengan daging putih asam manis
+nangka|Buah besar bergetah yang daging mudanya dimasak jadi gudeg
+sawo|Buah cokelat kecil yang manis legit
+kedondong|Buah hijau asam dengan biji berserabut, sering dibuat rujak
+kelengkeng|Buah kecil bulat bening dengan biji hitam mengilap
+leci|Buah berkulit merah kasar dan berdaging putih asal Tiongkok
+kurma|Buah manis dari Timur Tengah yang laris saat Ramadan
+delima|Buah merah berisi ratusan biji bening
+wortel|Umbi oranye yang baik untuk mata
+kentang|Umbi yang sering digoreng menjadi stik renyah
+tomat|Buah merah yang jadi bahan saus
+terong|Sayuran ungu memanjang yang enak dibalado
+bayam|Sayuran hijau andalan Popeye
+kangkung|Sayuran air yang sering ditumis belacan
+brokoli|Sayuran hijau berbentuk seperti pohon kecil
+jagung|Tanaman berbiji kuning berderet yang bisa jadi popcorn
+singkong|Umbi bahan tape dan gaplek
+jahe|Rimpang penghangat badan untuk wedang
+kunyit|Rimpang pemberi warna kuning pada masakan
+serai|Batang harum yang digeprek untuk bumbu
+kemiri|Biji keras berminyak untuk mengentalkan bumbu
+lengkuas|Rimpang keras yang sering terkecoh dikira daging di rendang
+ketoprak|Makanan Jakarta berisi ketupat, tahu, bihun, dan bumbu kacang
+rujak|Potongan buah segar berbumbu gula merah pedas
+serabi|Kue bundar dari tepung beras yang dimasak di tungku tanah liat
+lemper|Ketan berisi ayam yang dibungkus daun pisang
+kolak|Takjil berisi pisang dan ubi dalam kuah santan gula merah
+pukis|Kue setengah lingkaran yang dipanggang dalam cetakan berderet
+tahu|Olahan kedelai putih atau kuning yang lembut
+telur|Bahan makanan bercangkang hasil unggas
+yogurt|Susu fermentasi berasa asam
+setrika|Alat panas untuk merapikan pakaian
+kulkas|Lemari pendingin penyimpan makanan
+blender|Mesin penghalus buah menjadi jus
+gayung|Alat bertangkai untuk menciduk air saat mandi
+keset|Alas untuk membersihkan telapak kaki di depan pintu
+kasur|Alas empuk untuk berbaring
+guling|Teman tidur berbentuk silinder untuk dipeluk
+gorden|Kain penutup kaca rumah dari dalam
+karpet|Alas tebal yang digelar di lantai
+asbak|Wadah untuk membuang abu rokok
+celengan|Wadah menabung berlubang kecil di atas
+timbangan|Alat pengukur berat
+termometer|Alat pengukur suhu
+stetoskop|Alat dokter untuk mendengar detak dari dada
+teropong|Alat genggam berlensa ganda untuk melihat jauh
+peluit|Benda kecil yang ditiup wasit
+lonceng|Benda logam berdentang penanda waktu
+drum|Alat musik yang dipukul dengan dua stik
+biola|Alat musik gesek yang diapit di dagu
+seruling|Alat musik tiup berlubang dari bambu
+rebana|Alat musik tepuk bundar pengiring selawat
+sasando|Alat musik petik berwadah daun lontar dari Pulau Rote
+kolintang|Alat musik kayu dipukul dari Minahasa
+tifa|Gendang khas Maluku dan Papua
+kujang|Senjata tradisional melengkung khas Sunda
+clurit|Senjata berbentuk bulan sabit yang identik dengan Madura
+koteka|Penutup tubuh pria tradisional dari pegunungan Papua
+blangkon|Penutup kepala pria Jawa dari kain batik
+lenong|Teater rakyat Betawi penuh lawakan
+dalang|Orang yang memainkan boneka pada pertunjukan kulit
+pramugari|Perempuan yang melayani penumpang di dalam penerbangan
+masinis|Orang yang menjalankan lokomotif
+nakhoda|Pemimpin di atas kapal
+wartawan|Orang yang mencari dan menulis berita
+pustakawan|Orang yang mengelola koleksi buku untuk dipinjam
+akuntan|Orang yang mengurus pembukuan keuangan
+pemadam|Petugas yang berjuang melawan kebakaran
+peternak|Orang yang memelihara hewan untuk diambil hasilnya
+fotografer|Orang yang pekerjaannya memotret
+sutradara|Orang yang memimpin pembuatan film
+wasit|Pemimpin pertandingan olahraga
+delman|Kereta beroda yang ditarik kuda
+perahu|Kendaraan air kecil yang didayung
+rakit|Susunan bambu terapung untuk menyeberang
+parasut|Kain mengembang untuk mendarat dari ketinggian
+jerami|Batang padi kering sisa panen
+lumbung|Bangunan penyimpan padi
+mercusuar|Menara pemberi isyarat cahaya bagi kapal
+bendungan|Tembok raksasa penahan air
+terowongan|Jalan yang menembus gunung atau bawah tanah
+pabrik|Bangunan tempat barang diproduksi massal
+bengkel|Tempat memperbaiki kendaraan
+penjara|Tempat menahan orang yang dihukum
+restoran|Tempat usaha yang menyajikan hidangan untuk pelanggan
+hotel|Tempat menginap berbayar bagi wisatawan
+stadion|Arena besar bertribun untuk sepak bola
+kolam|Genangan buatan untuk berenang atau memelihara ikan
+gletser|Sungai es yang bergerak sangat lambat
+delta|Endapan tanah di muara berbentuk segitiga
+teluk|Laut yang menjorok ke daratan
+tanjung|Daratan yang menjorok ke laut
+selat|Laut sempit di antara dua pulau
+kawah|Cekungan di puncak gunung api
+stalaktit|Batuan runcing yang menggantung di langit gua
+fosil|Sisa makhluk purba yang membatu
+meteor|Benda angkasa yang berpijar saat memasuki atmosfer
+gravitasi|Gaya yang membuat benda jatuh ke bawah
+oksigen|Gas yang kita hirup untuk bertahan hidup
+bayangan|Bentuk gelap yang mengikuti saat tubuh terkena cahaya
+gema|Suara yang memantul dan terdengar kembali
+antre|Berbaris menunggu giliran
+mudik|Tradisi pulang kampung menjelang hari raya
+arisan|Kumpul rutin mengundi uang iuran
+ronda|Berkeliling menjaga kampung di malam hari
+upacara|Kegiatan resmi berbaris setiap Senin pagi di sekolah
+liburan|Masa bebas dari sekolah atau kerja
+kenangan|Ingatan tentang masa lalu yang membekas
+harapan|Keinginan agar sesuatu terjadi di masa depan`
 const ENTRIES = RAW.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
   const [word, ...h] = l.split('|')
   return { word: word.trim(), hint: h.join('|').trim() }

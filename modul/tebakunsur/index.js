@@ -51,6 +51,8 @@ const RAW = `1|H|Hidrogen;Hydrogen|Nonlogam|Unsur paling ringan dan paling melim
 41|Nb|Niobium|Logam Transisi|Logam yang dipakai pada magnet superkonduktor dan baja kuat untuk pipa gas
 42|Mo|Molibdenum;Molybdenum|Logam Transisi|Logam bertitik leleh tinggi yang dicampurkan ke baja agar kuat pada suhu tinggi
 43|Tc|Teknesium;Technetium;Teknetium|Logam Transisi|Unsur pertama yang dibuat manusia, isotopnya banyak dipakai untuk pencitraan kedokteran nuklir
+44|Ru|Rutenium;Ruthenium|Logam Transisi|Logam kelompok platina yang dipakai untuk mengeraskan kontak listrik, namanya dari sebutan Latin untuk Rusia
+45|Rh|Rodium;Rhodium|Logam Transisi|Logam mulia sangat mahal untuk katalis knalpot dan pelapis perhiasan emas putih
 46|Pd|Paladium;Palladium|Logam Transisi|Logam mulia sekelompok platina yang dipakai pada katalis knalpot mobil dan bisa menyerap banyak hidrogen
 47|Ag|Perak;Silver;Argentum|Logam Transisi|Logam mulia berwarna putih mengilap dengan konduktivitas listrik tertinggi
 48|Cd|Kadmium;Cadmium|Logam Transisi|Logam lunak beracun yang dulu dipakai sebagai pigmen kuning dan pada baterai isi ulang bersama nikel
@@ -62,11 +64,25 @@ const RAW = `1|H|Hidrogen;Hydrogen|Nonlogam|Unsur paling ringan dan paling melim
 54|Xe|Xenon|Gas Mulia|Gas mulia berat yang dipakai pada lampu sorot mobil HID dan pendorong ion satelit
 55|Cs|Sesium;Cesium;Caesium|Logam Alkali|Logam alkali sangat reaktif yang dipakai pada jam atom penentu definisi satu detik
 56|Ba|Barium|Logam Alkali Tanah|Logam alkali tanah berat yang senyawanya dipakai dalam pemeriksaan rontgen saluran cerna
+57|La|Lantanum;Lanthanum|Lantanida|Dipakai pada lensa kamera berkualitas dan baterai mobil hibrida, mengawali deret yang menyandang namanya
 58|Ce|Serium;Cerium|Lantanida|Lantanida paling melimpah di kerak Bumi yang dipakai pada batu korek api dan pemoles kaca
+59|Pr|Praseodimium;Praseodymium|Lantanida|Namanya berarti kembar hijau, dipakai untuk mewarnai kaca dan kacamata pelindung tukang las
 60|Nd|Neodimium;Neodymium|Lantanida|Dipakai pada magnet permanen terkuat untuk motor listrik dan earphone
+61|Pm|Prometium;Promethium|Lantanida|Lantanida radioaktif yang dinamai dari tokoh Yunani pencuri api para dewa
+62|Sm|Samarium|Lantanida|Dipadukan dengan kobalt menjadi magnet kuat yang tahan suhu tinggi
+63|Eu|Europium|Lantanida|Dinamai dari sebuah benua, pendarannya dipakai sebagai pengaman uang kertas Euro
 64|Gd|Gadolinium|Lantanida|Dipakai sebagai zat kontras pada pemindaian MRI
+65|Tb|Terbium|Lantanida|Dipakai untuk fosfor hijau pada lampu hemat energi, namanya dari desa Ytterby
+66|Dy|Disprosium;Dysprosium|Lantanida|Namanya berarti sulit didapat, ditambahkan ke magnet motor listrik agar tahan panas
+67|Ho|Holmium|Lantanida|Dinamai dari nama Latin kota Stockholm, dipakai pada laser bedah batu ginjal
+68|Er|Erbium|Lantanida|Dipakai sebagai penguat sinyal pada kabel serat optik dan pewarna merah muda pada kaca
+69|Tm|Tulium;Thulium|Lantanida|Dinamai dari Thule, sebutan kuno untuk wilayah paling utara, dipakai pada alat sinar-X portabel
+70|Yb|Iterbium;Ytterbium|Lantanida|Lantanida bernomor 70 yang namanya dari desa Ytterby, dipakai pada jam atom optik dan laser
+71|Lu|Lutesium;Lutetium|Lantanida|Lantanida terakhir, dinamai dari sebutan Latin kuno untuk kota Paris
+72|Hf|Hafnium|Logam Transisi|Dinamai dari nama Latin Kopenhagen, dipakai pada batang kendali reaktor nuklir
 73|Ta|Tantalum|Logam Transisi|Logam tahan korosi yang dipakai pada kapasitor kecil di ponsel dan laptop
 74|W|Wolfram;Tungsten|Logam Transisi|Logam dengan titik leleh tertinggi di antara semua logam, dipakai sebagai filamen lampu pijar
+75|Re|Renium;Rhenium|Logam Transisi|Logam langka yang dinamai dari sungai di Jerman, dipakai pada bilah turbin mesin jet
 76|Os|Osmium|Logam Transisi|Unsur alami terpadat, dipakai pada ujung pena dan kontak listrik yang tahan aus
 77|Ir|Iridium|Logam Transisi|Logam sangat padat dan tahan korosi, lapisannya di dalam tanah dikaitkan dengan punahnya dinosaurus
 78|Pt|Platina;Platinum|Logam Transisi|Logam mulia berwarna putih keperakan yang sangat langka dan dipakai sebagai katalisator
@@ -75,13 +91,41 @@ const RAW = `1|H|Hidrogen;Hydrogen|Nonlogam|Unsur paling ringan dan paling melim
 81|Tl|Talium;Thallium|Logam Pasca-transisi|Logam lunak sangat beracun yang pernah dipakai sebagai racun tikus dan sering muncul di novel misteri
 82|Pb|Timbal;Lead;Plumbum|Logam Pasca-transisi|Logam berat lunak beracun yang dipakai pada aki mobil dan pelindung radiasi sinar-X
 83|Bi|Bismut;Bismuth|Logam Pasca-transisi|Logam dengan kristal berkilau pelangi yang senyawanya dipakai pada obat sakit perut
+84|Po|Polonium|Logam Pasca-transisi|Unsur radioaktif temuan Marie Curie yang dinamai dari tanah kelahirannya
+85|At|Astatin;Astatine|Halogen|Halogen radioaktif yang sangat langka di alam, namanya berarti tidak stabil
 86|Rn|Radon|Gas Mulia|Gas mulia radioaktif yang bisa menumpuk di ruang bawah tanah dan meningkatkan risiko kanker paru
 87|Fr|Fransium;Francium|Logam Alkali|Logam alkali radioaktif sangat langka dengan waktu paruh hanya sekitar 22 menit
 88|Ra|Radium|Logam Alkali Tanah|Unsur radioaktif yang bersinar biru redup dalam gelap, ditemukan oleh Marie dan Pierre Curie
+89|Ac|Aktinium;Actinium|Aktinida|Unsur radioaktif yang mengawali deret di baris paling bawah tabel periodik
 90|Th|Torium;Thorium|Aktinida|Aktinida radioaktif yang dipertimbangkan sebagai bahan bakar nuklir alternatif pengganti uranium
+91|Pa|Protaktinium;Protactinium|Aktinida|Aktinida yang meluruh menjadi unsur bernomor 89, berada di antara torium dan uranium
 92|U|Uranium|Aktinida|Unsur radioaktif berat yang menjadi bahan bakar utama reaktor nuklir
+93|Np|Neptunium|Aktinida|Unsur sesudah uranium, dinamai dari planet kedelapan
 94|Pu|Plutonium|Aktinida|Unsur buatan radioaktif yang menjadi bahan bom atom yang dijatuhkan di Nagasaki
-95|Am|Amerisium;Americium|Aktinida|Unsur buatan radioaktif yang terdapat di dalam detektor asap rumah`
+95|Am|Amerisium;Americium|Aktinida|Unsur buatan radioaktif yang terdapat di dalam detektor asap rumah
+96|Cm|Kurium;Curium|Aktinida|Unsur buatan yang dinamai untuk menghormati pasangan ilmuwan Marie dan Pierre
+97|Bk|Berkelium|Aktinida|Unsur buatan yang dinamai dari sebuah kota universitas di California
+98|Cf|Kalifornium;Californium|Aktinida|Unsur buatan sumber neutron kuat, dinamai dari sebuah negara bagian Amerika Serikat
+99|Es|Einsteinium|Aktinida|Ditemukan di sisa ledakan bom hidrogen dan dinamai dari pencetus teori relativitas
+100|Fm|Fermium|Aktinida|Dinamai untuk menghormati fisikawan Italia pembangun reaktor nuklir pertama
+101|Md|Mendelevium|Aktinida|Dinamai dari ilmuwan Rusia penyusun tabel periodik
+102|No|Nobelium|Aktinida|Dinamai dari penemu dinamit yang juga mendirikan penghargaan bergengsi
+103|Lr|Lawrensium;Lawrencium|Aktinida|Aktinida terakhir, dinamai dari Ernest penemu siklotron
+104|Rf|Ruterfordium;Rutherfordium|Logam Transisi|Unsur superberat yang dinamai dari fisikawan penemu inti atom
+105|Db|Dubnium|Logam Transisi|Dinamai dari kota di Rusia tempat lembaga riset nuklir JINR berada
+106|Sg|Seaborgium|Logam Transisi|Dinamai dari Glenn, ahli kimia Amerika, saat ia masih hidup
+107|Bh|Bohrium|Logam Transisi|Dinamai dari fisikawan Denmark pembuat model atom berlintasan elektron
+108|Hs|Hasium;Hassium|Logam Transisi|Dinamai dari nama Latin negara bagian Hessen di Jerman
+109|Mt|Meitnerium|Logam Transisi|Dinamai dari Lise, fisikawan perempuan yang ikut menjelaskan fisi nuklir
+110|Ds|Darmstadtium|Logam Transisi|Dinamai dari kota di Jerman tempat pusat riset GSI berada
+111|Rg|Roentgenium;Rontgenium|Logam Transisi|Dinamai dari ilmuwan Jerman penemu sinar-X
+112|Cn|Kopernisium;Copernicium|Logam Transisi|Dinamai dari astronom pencetus model tata surya berpusat Matahari
+113|Nh|Nihonium|Logam Pasca-transisi|Unsur pertama temuan ilmuwan Asia, namanya berasal dari sebutan untuk Jepang
+114|Fl|Flerovium|Logam Pasca-transisi|Dinamai dari laboratorium Flerov di Rusia
+115|Mc|Moskovium;Moscovium|Logam Pasca-transisi|Dinamai dari wilayah yang mengelilingi ibu kota Rusia
+116|Lv|Livermorium|Logam Pasca-transisi|Dinamai dari laboratorium nasional Lawrence di sebuah kota di California
+117|Ts|Tenesin;Tennessine;Tenesina|Halogen|Unsur superberat yang dinamai dari negara bagian Amerika tempat laboratorium Oak Ridge
+118|Og|Oganeson;Oganesson|Gas Mulia|Unsur bernomor atom tertinggi yang sudah dikonfirmasi, dinamai dari fisikawan Yuri`
 
 const ENTRIES = RAW.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
   const [num, sym, rawNames, cat, ...h] = l.split('|')
