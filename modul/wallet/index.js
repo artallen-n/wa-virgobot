@@ -101,6 +101,49 @@ async function cmdWalletAdmin(c) {
   return reply(`✅ Wallet *${rec.nama}* ${add ? 'ditambah' : 'dikurangi'} ${rp(amount)}\n${rp(before)} → ${rp(rec.wallet)}`)
 }
 
+// Sisa waktu .bansos dalam format "X hari Y jam" (di bawah 1 jam: "Z menit").
+function fmtBansosWait(ms) {
+  const totalMin = Math.max(1, Math.ceil(ms / 60000))
+  const hari = Math.floor(totalMin / 1440)
+  const jam = Math.floor((totalMin % 1440) / 60)
+  if (hari || jam) return `${hari} hari ${jam} jam`
+  return `${totalMin} menit`
+}
+
+// .bansos — klaim bansos mingguan (sekali tiap bansos_cooldown_hari hari dunia nyata).
+// Nominal yang masuk wallet (bansos_klaim_nominal) bisa beda dengan yang diumumkan (bansos_diumumkan).
+async function cmdBansos(c) {
+  const { NEED_DAFTAR, THIN, PENGATURAN, judolEnsure, judolGet, judolSave, log, pinjolSettle, pinjolTail, playerSelf, rp, userSave } = core
+  const v = PENGATURAN.v
+  const me = await playerSelf(c)
+  if (!me.key) return c.reply(NEED_DAFTAR)
+  if (judolGet(me.key)?.sudahmati) return c.reply('💀 Kamu sudah meninggal dunia. Bansos tidak cair untuk arwah.')
+  const pr = pinjolSettle(me.key) // auto-debet pinjol dulu, seperti perintah ekonomi lain
+  const j = judolEnsure(me.key)
+  if (j.bansos) return c.reply('❌ Kamu tercatat pernah main slot. Bansos tidak akan cair untukmu.' + pinjolTail(pr))
+  const now = Date.now()
+  const cooldownMs = v.bansos_cooldown_hari * 24 * 60 * 60 * 1000
+  const last = j.bansosKlaim > 0 ? Math.min(j.bansosKlaim, now) : 0 // waktu di masa depan dianggap baru saja
+  if (last && now - last < cooldownMs) {
+    return c.reply(`⏳ *BANSOS*\n${THIN}\nKamu sudah mengklaim bansos.\n⏰ Bansos berikutnya: ${fmtBansosWait(last + cooldownMs - now)} lagi.` + pinjolTail(pr))
+  }
+  const nominal = Math.floor(v.bansos_klaim_nominal)
+  const diumumkan = Math.floor(v.bansos_diumumkan)
+  const before = me.rec.wallet
+  me.rec.wallet = Math.min(core.WALLET_MAX, before + nominal)
+  const masuk = me.rec.wallet - before
+  j.bansosKlaim = now
+  userSave(); judolSave()
+  log(`🏛️ .bansos ${me.key} +${masuk} (diumumkan ${diumumkan})`)
+  return c.reply(
+    `🏛️ *BANSOS CAIR!*\n${THIN}\n` +
+    `Pemerintah mengumumkan bansos *${rp(diumumkan)}* untukmu.\n` +
+    `💸 Dana yang sampai ke wallet: *${rp(masuk)}*\n` +
+    `💰 Saldo: ${rp(me.rec.wallet)}\n` +
+    `⏰ Bansos berikutnya: ${v.bansos_cooldown_hari} hari lagi.` + pinjolTail(pr)
+  )
+}
+
 const DAILY_AMOUNT = 60000
 
 const DAILY_COOLDOWN_MS = 24 * 60 * 60 * 1000
@@ -232,6 +275,7 @@ const HANDLERS = {
   '.wallet': cmdWallet,
   '.daily': cmdDaily,
   '.transferwallet': cmdTransfer,
+  '.bansos': cmdBansos,
   '.redeem': cmdRedeem,
   '.topsultan': cmdTopSultan,
   '.topbottom': cmdTopBottom,
@@ -247,12 +291,13 @@ return {
     ekonomi: (cf) => `_Wallet_
 ▸ *.wallet* — cek saldo (perlu .daftar)
 ▸ *.daily* — Rp60.000 + XP tiap 24 jam, XP naik mengikuti streak (perlu .daftar)
+▸ *.bansos* — klaim bansos mingguan (perlu .daftar; sekali tiap ${core.PENGATURAN.v.bansos_cooldown_hari} hari)
 ▸ *.transferwallet <nomor/@tag> <jumlah/all>* — kirim saldo (perlu .daftar)
 ▸ *.redeem <kode>* — tukar kode, sekali per pemain (perlu .daftar)
 ▸ *.topsultan* — 10 saldo tertinggi (alias ${aliasTeks('.topsultan', { tebal: true, pemisah: ' / ' })})
 ▸ *.topbottom* — 10 saldo terendah di atas Rp0 (alias ${aliasTeks('.topbottom', { tebal: true, pemisah: ' / ' })})`,
-    pengaturan: (cf) => `▸ *.tambahwallet <nomor/@tag> <jumlah>* — tambah saldo uji (owner)
-▸ *.kurangiwallet <nomor/@tag> <jumlah/all>* — kurangi saldo uji (owner)
+    pengaturan: (cf) => `▸ *.tambahwallet <nomor/@tag> <jumlah>* — tambah saldo uji (owner; alias ${aliasTeks('.tambahwallet', { tebal: true, pemisah: ' / ' })})
+▸ *.kurangiwallet <nomor/@tag> <jumlah/all>* — kurangi saldo uji (owner; alias ${aliasTeks('.kurangiwallet', { tebal: true, pemisah: ' / ' })})
 ▸ *.setredeem <jumlah>|<kode>|<kuota>* — buat kode, hangus saat restart (owner)`,
   },
   cmds: Object.keys(HANDLERS),

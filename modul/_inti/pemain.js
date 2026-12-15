@@ -114,6 +114,7 @@ function judolLoad() {
       sudahvasektomi: v.sudahvasektomi === true,
       daily: Number.isFinite(v.daily) && v.daily > 0 ? Math.floor(v.daily) : 0,
       dailyStreak: Number.isFinite(v.dailyStreak) && v.dailyStreak > 0 ? Math.floor(v.dailyStreak) : 0, // streak .daily (beda dengan `streak` milik slot)
+      bansosKlaim: Number.isFinite(v.bansosKlaim) && v.bansosKlaim > 0 ? Math.floor(v.bansosKlaim) : 0, // klaim .bansos mingguan terakhir (epoch ms)
       jualorgan: Number.isFinite(v.jualorgan) && v.jualorgan > 0 ? Math.min(core.ORGAN_MAX, Math.floor(v.jualorgan)) : 0,
       revive: Number.isFinite(v.revive) && v.revive > 0 ? Math.min(core.REVIVE_MAX, Math.floor(v.revive)) : 0,
       pinjol: pinjolClean(v.pinjol),
@@ -128,7 +129,7 @@ const judolSave = () => {
 const judolGet = (key) => judolLoad()[key] || null
 function judolEnsure(key) {
   const d = judolLoad()
-  if (!d[key]) d[key] = { spin: 0, streak: 0, kalah: 0, lastBet: 0, bansos: false, tobat: 0, sudahmati: false, sudahvasektomi: false, daily: 0, dailyStreak: 0, jualorgan: 0, revive: 0, pinjol: pinjolClean(null) }
+  if (!d[key]) d[key] = { spin: 0, streak: 0, kalah: 0, lastBet: 0, bansos: false, tobat: 0, sudahmati: false, sudahvasektomi: false, daily: 0, dailyStreak: 0, bansosKlaim: 0, jualorgan: 0, revive: 0, pinjol: pinjolClean(null) }
   return d[key]
 }
 // ----- Identitas pengirim & target -----

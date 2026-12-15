@@ -6,11 +6,13 @@
 
 const fs = require('fs')
 const buatTaruhanFc = require('./taruhanfc')
+const buatKoinAnim = require('./koinanim')
 const { aliasTeks } = require('../_inti/alias')
 
 module.exports = (api) => {
   const core = api.core
-  const taruhan = buatTaruhanFc(api) // .fc lawan pemain (gratis / bertaruh)
+  const koinAnim = buatKoinAnim(api) // animasi lempar koin .fc (hasil sudah final)
+  const taruhan = buatTaruhanFc(api, koinAnim) // .fc lawan pemain (gratis / bertaruh)
 
   // --- Omke Gams -----------------------------------------------------------
   // .omkegams  : kata biasa -> bahasa Omke Gams (gabungan semua tahap)
@@ -255,7 +257,7 @@ module.exports = (api) => {
     const { log } = core
     const hasil = Math.random() < 0.5 ? 'Kepala!' : 'Ekor!'
     log(`🪙 Lempar koin dari ${from}: ${hasil}`)
-    return reply(`🪙 ${hasil}`)
+    return koinAnim.play(mctx, `🪙 ${hasil}`)
   }
 
   // .rawr
@@ -275,25 +277,25 @@ module.exports = (api) => {
   // Sama seperti menu.png/sambutmember.png: file .jpg milik pribadi (tidak ikut repo),
   // sedangkan qris.png di repo hanya contoh/placeholder.
   const DONASI_IMAGE_CANDIDATES = ['./qris.jpg', './qris.jpeg', './qris.png']
-  const DONASI_INFO = '💝 *DONASI*\n' +
-    'Terima kasih sudah ingin mendukung VirgoBot! Uang donasi akan digunakan untuk:\n' +
+  const donasiInfo = () => '💝 *DONASI*\n' +
+    `Terima kasih sudah ingin mendukung ${core.BOT_NAME}! Uang donasi akan digunakan untuk:\n` +
     '▸ keperluan server bot (hosting, listrik, kuota internet)\n' +
     '▸ pengembangan bot (fitur baru, perbaikan bug, pemeliharaan)\n\n'
-  const DONASI_SCAN = `${DONASI_INFO}Silakan pindai gambar QRIS di atas. Nominal bebas, seikhlasnya. Terima kasih!`
 
   async function cmd_donasi(mctx) {
     const { from, msg, send, reply } = mctx
     const { log } = core
     log(`💝 .donasi dari ${from}`)
+    const info = donasiInfo()
     const imgPath = DONASI_IMAGE_CANDIDATES.find((p) => fs.existsSync(p))
     if (imgPath) {
       try {
-        return send({ image: fs.readFileSync(imgPath), caption: DONASI_SCAN }, { quoted: msg })
+        return send({ image: fs.readFileSync(imgPath), caption: `${info}Silakan pindai gambar QRIS di atas. Nominal bebas, seikhlasnya. Terima kasih!` }, { quoted: msg })
       } catch (e) {
         log(`⚠️ .donasi gambar ${imgPath} gagal dibaca: ${String(e.message).split('\n')[0]}`)
       }
     }
-    return reply(`${DONASI_INFO}⚠️ Gambar QRIS belum tersedia atau tidak bisa dibaca. Minta ke owner lewat *.kontakowner*.`)
+    return reply(`${info}⚠️ Gambar QRIS belum tersedia atau tidak bisa dibaca. Minta ke owner lewat *.kontakowner*.`)
   }
 
   // .apelbusuk

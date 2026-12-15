@@ -82,7 +82,7 @@ module.exports = (api) => {
   // .info — identitas bot + semua batas aktif (pengaturan.ini) + pengaturan WhatsApp (config.json)
   async function cmd_info(mctx) {
     const { isGroup, jid, reply } = mctx
-    const { BAILEYS_VERSION, BOT_ASSISTANT, BOT_CREATOR, BOT_NAME, CONF, FPS_DEFAULT, FPS_MAX, FPS_MIN, LIMIT_SA_DEFAULT, LIMIT_SA_MAX, LIMIT_SA_MIN, PENGATURAN, PIXIV_COOKIE, SAUCENAO_API_KEY, THIN, fmtUptime, getWelcome, loadConf } = core
+    const { BAILEYS_VERSION, BOT_ASSISTANT, BOT_CREATOR, BOT_NAME, BOT_VERSION, CONF, FPS_DEFAULT, FPS_MAX, FPS_MIN, LIMIT_SA_DEFAULT, LIMIT_SA_MAX, LIMIT_SA_MIN, PENGATURAN, PIXIV_COOKIE, SAUCENAO_API_KEY, THIN, fmtUptime, getWelcome, loadConf } = core
     const c = loadConf()
     const v = (PENGATURAN && PENGATURAN.v) || {}
     // Status file config.json (ada / terbaca / ukuran / terakhir diubah)
@@ -97,14 +97,17 @@ module.exports = (api) => {
     const sambut = Object.entries(c.sambutMember || {})
     const sambutAktif = sambut.filter(([, vl]) => vl && vl.status === 'aktif').length
     const antiLinkList = Array.isArray(c.antiLink) ? c.antiLink : []
+    const isengList = Array.isArray(c.isengGroups) ? c.isengGroups : []
     const grupIni = isGroup
       ? `\n📍 *Grup ini*\n` +
         `• Bot: ${onOff(c.groups.includes(jid))}\n` +
         `• Anti link: ${onOff(antiLinkList.includes(jid))}\n` +
+        `• Fitur iseng (.kiss/.pat/.colek): ${onOff(isengList.includes(jid))}\n` +
         `• Sambutan member: ${getWelcome(c, jid).status}${getWelcome(c, jid).pesanCustom ? ' (pesan custom diisi)' : ''}\n`
       : ''
     return reply(
       `ℹ️ *INFO ${BOT_NAME.toUpperCase()}*\n${THIN}\n` +
+      `🛠️ Versi bot: ${BOT_VERSION}\n` +
       `🏷️ Pack: ${c.pack}\n` +
       `✍️ Author: ${c.author}\n` +
       `👤 Pembuat bot: ${BOT_CREATOR}\n` +
@@ -144,6 +147,7 @@ module.exports = (api) => {
       `• Blacklist: ${c.blacklist.length} nomor\n` +
       `• Grup dengan bot aktif: ${c.groups.length}\n` +
       `• Grup dengan anti link aktif: ${antiLinkList.length}\n` +
+      `• Grup dengan fitur iseng aktif: ${isengList.length}\n` +
       `• Grup dengan sambutan aktif: ${sambutAktif} dari ${sambut.length} yang pernah diatur\n` +
       `📄 ${confFile}\n` +
       grupIni + `\n` +

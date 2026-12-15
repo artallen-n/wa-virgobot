@@ -766,7 +766,7 @@ async function searchNiconico(q) {
   let res
   try {
     res = await fetch(`${NND_SEARCH_URL}?${params}`, {
-      headers: { 'User-Agent': 'VirgoBot', Accept: 'application/json' },
+      headers: { 'User-Agent': core.BOT_NAME, Accept: 'application/json' },
       signal: AbortSignal.timeout(15000),
     })
   } catch (e) {
@@ -849,7 +849,7 @@ async function traceMoeSearch(up) {
   let res
   try {
     res = await fetch('https://api.trace.moe/search?anilistInfo&cutBorders', {
-      method: 'POST', body: form, headers: { 'User-Agent': 'VirgoBot' }, signal: AbortSignal.timeout(60000),
+      method: 'POST', body: form, headers: { 'User-Agent': core.BOT_NAME }, signal: AbortSignal.timeout(60000),
     })
   } catch (e) {
     throw new Error(e?.name === 'TimeoutError' ? 'trace.moe tidak menjawab (waktu habis)' : 'tidak bisa terhubung ke trace.moe')
@@ -892,7 +892,7 @@ async function sauceNaoSearch(up, nsfwOk) {
   let res
   try {
     res = await fetch('https://saucenao.com/search.php', {
-      method: 'POST', body: form, headers: { 'User-Agent': 'VirgoBot' }, signal: AbortSignal.timeout(45000),
+      method: 'POST', body: form, headers: { 'User-Agent': core.BOT_NAME }, signal: AbortSignal.timeout(45000),
     })
   } catch (e) {
     throw new Error(e?.name === 'TimeoutError' ? 'SauceNAO tidak menjawab (waktu habis)' : 'tidak bisa terhubung ke SauceNAO')

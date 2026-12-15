@@ -92,6 +92,8 @@ const PERINTAH = {
   '.wallet': ['.saldo', '.dompet'],
   '.daily': ['.harian'],
   '.transferwallet': ['.tf', '.transfer'],
+  '.tambahwallet': ['.addwallet'],
+  '.kurangiwallet': ['.removewallet', '.delwallet'],
   '.redeem': ['.tukarkode'],
   '.topsultan': ['.topwallet', '.terkaya'],
   '.topbottom': ['.topgembel', '.termiskin'],
@@ -110,7 +112,6 @@ const PERINTAH = {
   '.slot': ['.mesinslot', '.spinslot'],
   '.tobat': ['.taubat'],
   '.settingslot': ['.setslot'],
-  '.kirimbansos': ['.bansos'],
 
   // game
   '.balap': ['.balapkuda', '.balapuma'],
@@ -139,6 +140,9 @@ const PERINTAH = {
   '.cpns': ['.skd'],
 
   // hiburan, AI & lainnya
+  '.kiss': ['.cium'],
+  '.pat': ['.elus', '.tousle'],
+  '.colek': ['.poke'],
   '.fc': ['.flip', '.koin', '.flipcoin'],
   '.kerangajaib': ['.kerang'],
   '.kontakowner': ['.owner', '.contactowner'],

@@ -80,6 +80,13 @@ const DEFS = [
   ['fx_api_basi_menit', 15, 2, 120, false],
   // easter egg .transferwallet (modul/wallet): peluang dalam persen; 0 = mati, 100 = selalu
   ['transfer_limaribu_persen', 1, 0, 100, false],
+  // .bansos mingguan (modul/wallet): nominal yang masuk wallet vs yang diumumkan, dan jeda klaim (hari)
+  ['bansos_klaim_nominal', 100000, 1, 1000000000, true],
+  ['bansos_diumumkan', 800000, 1, 1000000000, true],
+  ['bansos_cooldown_hari', 7, 1, 365, true],
+  // .kiss/.pat/.colek (modul/iseng): jeda per pengirim (detik) dan umur balasan "back" (menit)
+  ['iseng_cooldown_detik', 5, 0, 600, true],
+  ['iseng_back_menit', 10, 1, 120, true],
   // peluncur (dipakai batas-ram.ps1; di sini hanya divalidasi supaya salah ketik ketahuan)
   ['ram_maks_gb', 4, 0.5, 1024, false],
   ['cpu_maks_persen', 33, 1, 100, true],
@@ -93,6 +100,10 @@ const DEFS = [
 // rahasia = true: nilainya tidak pernah dicetak ke terminal/log.
 // Kunci ada tapi dikosongkan = kosong dipakai apa adanya (mis. awalan header kosong); kunci tidak ada = bawaan.
 const DEFS_TEKS = [
+  // [umum] nama bot yang dipakai di menu, .info, dan teks balasan (kosong = VirgoBot)
+  ['nama_bot', 'VirgoBot', 'teks'],
+  // .kiss/.pat/.colek: api = GIF pihak ketiga dulu (cadangan folder lokal), lokal = folder lokal dulu (cadangan API)
+  ['iseng_gif_sumber', 'api', 'pilihan', ['api', 'lokal']],
   // .hd / .remini / .upscale / .waifu2x
   ['hd_lokal', true, 'ya'],
   ['hd_kirim_sebagai', 'dokumen', 'pilihan', ['dokumen', 'gambar']],

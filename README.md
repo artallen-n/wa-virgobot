@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.2.0%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.3.4%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -49,10 +49,10 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🛠️ **Alat gambar** | `.hd` `.rembg` `.crop` `.qr` `.qrscan` | Perbesar gambar anime (waifu2x / Real-CUGAN), hapus background, potong rasio bebas, buat & baca QR |
 | 🖼️ **Cari gambar** | `.pin` `.pixiv` `.sauce` | Pinterest, Pixiv, dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe) |
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
-| 💰 **Ekonomi** | `.wallet` `.daily` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
+| 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, bansos mingguan, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
 | 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
-| 🎲 **Hiburan & AI** | `.ai` `.fc` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin (bisa menantang pemain lain, gratis atau bertaruh), kerang ajaib, dan iseng lainnya |
-| 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sambutan anggota baru |
+| 🎲 **Hiburan & AI** | `.ai` `.fc` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
+| 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sakelar fitur iseng, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke grup pilihan |
 | 📖 **Lainnya** | `.ping` `.info` `.del` `.kontakowner` `.donasi` | Kesehatan bot & batas aktif, hapus pesan hasil bot, kontak owner, dukungan donasi lewat QRIS |
 
@@ -173,6 +173,24 @@ Sesi login disimpan di folder `auth/`. **Jangan di-commit atau dibagikan.** Siap
 - **Bertaruh:** minimal Rp1.000, kedua pemain harus `.daftar` dan tanpa utang pinjol aktif. Pemenang membawa pot (2× taruhan). Saldo lawan tidak terpotong sebelum ia menerima. Bila ditolak, hangus, atau dibatalkan, taruhan dikembalikan.
 - **Satu tantangan per orang** pada satu waktu (gratis dan bertaruh dihitung sama), jadi seseorang tidak bisa ditantang atau menantang dua kali sekaligus. Ini tetap berlaku bila peringatan bansos sempat menunda tantangan bertaruh: setelah kamu menyetujuinya, semua pengecekan diulang dan tantangan ditolak bila saat itu kamu atau lawanmu sudah punya tantangan lain.
 - Lawan juga bisa dipilih dengan membalas pesannya (`.fc 5000`) atau menulis nomornya (`.fc 628xxx 5000`), khusus mode bertaruh. Membalas pesan dengan `.fc` saja tetap lempar koin biasa.
+- Hasil koin sudah ditentukan lebih dulu, lalu bot menampilkan animasi koin berputar singkat sebelum hasil final muncul (berlaku untuk `.fc` biasa dan `.fc terima`).
+
+### Bansos mingguan `.bansos`
+
+`.bansos` (perlu `.daftar`) mengklaim bansos yang bisa diambil **sekali tiap 7 hari** (dunia nyata). Pemain yang sudah meninggal atau tercatat pernah main `.slot` tidak bisa klaim.
+
+- Pemerintah mengumumkan **Rp800.000**, tetapi yang benar-benar masuk ke wallet **Rp100.000**; balasan menampilkan keduanya (`Dana yang sampai ke wallet`).
+- Setelah klaim, balasan menyebut kapan bansos berikutnya. Kalau belum waktunya, bot membalas sisa waktunya, mis. `Bansos berikutnya: 6 hari 23 jam lagi`.
+- Nominal dan jeda bisa diatur di `pengaturan.ini` bagian `[bansos]`: `bansos_klaim_nominal`, `bansos_diumumkan`, `bansos_cooldown_hari` (bawaan 100000, 800000, 7).
+
+### Iseng `.kiss`, `.pat`, `.colek`
+
+Bercanda dengan GIF anime: `.kiss @user` (mencium), `.pat @user` (mengelus kepala), `.colek @user` (mencolek). Hanya di grup yang sudah `.aktif` dan **diaktifkan dulu** oleh admin grup atau owner dengan `.iseng on` (matikan dengan `.iseng off`; tanpa argumen = status). Bawaan nonaktif per grup. Tanpa `.daftar`, tanpa wallet.
+
+- Target bisa ditag, di-reply, atau ditulis nomornya. Tidak bisa ke diri sendiri atau ke bot.
+- **GIF:** bawaannya diambil dari layanan pihak ketiga (`nekos.best`, cadangan `waifu.pics`), lalu cadangan folder lokal `aset/gif/kiss/`, `aset/gif/pat/`, `aset/gif/colek/` (isi `.gif` atau `.mp4`). Urutan bisa dibalik lewat `pengaturan.ini` bagian `[iseng]`: `iseng_gif_sumber = api` (bawaan, pihak ketiga dulu) atau `lokal` (folder lokal dulu, pihak ketiga cadangan). Folder `aset/gif/` tidak ikut repo.
+- **Balas "back":** target bisa me-reply pesan bot dengan `.pat back` (atau `.kiss back` / `.colek back` sesuai aksinya) untuk membalas dengan peran ditukar. Berlaku `iseng_back_menit` (bawaan 10 menit) dan sekali pakai.
+- Jeda antar perintah iseng per pengirim: `iseng_cooldown_detik` (bawaan 5 detik).
 
 ### Hadiah harian `.daily` dan streak
 
@@ -230,6 +248,7 @@ Ada tiga tempat pengaturan, masing-masing untuk hal yang berbeda.
 Semua angka batas bot diatur di satu file. Saat pertama kali bot jalan, file ini dibuat otomatis dari `pengaturan.contoh.ini`.
 
 ```ini
+nama_bot = VirgoBot        # nama bot di menu, .info, .donasi (kosong = VirgoBot)
 video_maks_mb = 100        # ukuran maksimal video unduhan
 antrean_maks = 20          # panjang antrean
 proses_bersamaan_maks = 5  # proses berjalan bersamaan
@@ -240,6 +259,12 @@ limit_hd_harian = 5        # jatah .hd per hari untuk member
 limit_rembg_harian = 5     # jatah .rembg per hari untuk member
 ram_maks_gb = 4            # batas RAM (Windows, lewat batas-ram.ps1)
 cpu_maks_persen = 33       # batas CPU (Windows, lewat batas-ram.ps1)
+bansos_klaim_nominal = 100000  # yang masuk wallet saat .bansos
+bansos_diumumkan = 800000      # yang ditulis di pengumuman .bansos
+bansos_cooldown_hari = 7       # jeda klaim .bansos (hari)
+iseng_gif_sumber = api     # api = pihak ketiga dulu, lokal = aset/gif/<aksi>/ dulu
+iseng_cooldown_detik = 5   # jeda .kiss/.pat/.colek per pengirim
+iseng_back_menit = 10      # batas waktu balasan "... back"
 ```
 
 - Setiap kunci dijelaskan lewat komentar di `pengaturan.contoh.ini`.
@@ -383,7 +408,7 @@ wa-virgobot/
 ├─ cek-cookies.js         diagnosa cookie & kunci API
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    46 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    47 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 
@@ -423,6 +448,10 @@ Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.m
 | Jatah reset jam 07.00, bukan 00.00 | Jam komputer bot memakai UTC (umum di server Linux). Set `TZ=Asia/Jakarta` sebelum menjalankan bot, atau ubah zona waktu sistem |
 | `.ai` / `.hd` / `.rembg` minta `.daftar` | Disengaja: ketiganya memakai akun pemain sebagai kunci jatah harian |
 | Streak `.daily` kembali ke 1 padahal rajin klaim | Klaim terakhir lebih dari 48 jam sejak klaim sebelumnya. Klaim berikutnya 24 jam setelah klaim terakhir dan sebelum 48 jam agar streak lanjut |
+| `.bansos` bilang belum waktunya padahal saldo tidak bertambah | Jeda klaim `bansos_cooldown_hari` (bawaan 7 hari). Diingat di `dataplayerjudol.json`, jadi restart bot tidak mereset jeda. Nominal diumumkan dan yang masuk diatur di bagian `[bansos]` |
+| `.kiss` / `.pat` / `.colek` bilang belum aktif | Admin grup atau owner harus mengetik `.iseng on` di grup itu (disimpan di `config.json`) |
+| GIF `.kiss` / `.pat` / `.colek` tidak muncul | Bot membalas teks saja bila layanan pihak ketiga gagal **dan** folder lokal kosong, atau bila konversi GIF→MP4 gagal. GIF butuh `ffmpeg` di PATH (sama seperti fitur media lain); cek log `⚠️ iseng: konversi GIF ke MP4 gagal` / `⚠️ iseng: kirim GIF gagal`. Isi `aset/gif/kiss/`, `aset/gif/pat/`, `aset/gif/colek/` dengan `.gif`/`.mp4`, atau set `iseng_gif_sumber = lokal` di bagian `[iseng]` |
+| Nama bot tidak berubah setelah mengedit `nama_bot` | Matikan lalu jalankan lagi bot; nilai dikunci saat bot mulai |
 | `.antilink` tidak menghapus pesan | Bot harus menjadi **admin grup** |
 | Bot lambat / "antrean ke-N" | Normal saat banyak permintaan. Atur `antrean_maks` dan `proses_bersamaan_maks` |
 | Fitur "penyimpanan penuh" | Folder `tmp/` mencapai `tmp_maks_gb`. Folder itu aman dihapus saat bot mati |

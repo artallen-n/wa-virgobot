@@ -77,7 +77,10 @@ if (!PHONE || !OWNER) {
   process.exit(1)
 }
 
-const BOT_NAME = 'VirgoBot'
+// Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
+const BOT_VERSION = '1.3.4 alpha'
+// Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
+const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
 const BOT_ASSISTANT = 'Claude (Anthropic)'
 
@@ -214,7 +217,7 @@ ${THIN}
 ${(() => { const s = buildMenuSections(); return Object.keys(s).map((k) => `${s[k].icon} *.menu ${k}* — ${s[k].desc}`).join('\n') })()}
 
 📋 *.menu semua* — daftar lengkap
-♍ Versi bot:1.2.0 alpha
+♍ Versi bot:${BOT_VERSION}
 ${LINE}`
 
 // Isi satu atau beberapa kategori. keys = daftar kunci bagian.
@@ -236,12 +239,12 @@ Selamat datang di *${BOT_NAME}*.
 Ini daftar perintah yang bisa dipakai:
 
 ${Object.values(s).map(menuSectionText).join('\n\n')}
-♍ Versi bot:1.2.0 alpha
+♍ Versi bot:${BOT_VERSION}
 ${LINE}`
 }
 
 // Menu status (modul/status): kontrol + antrian fitur VirgoBot Status. Hanya dibuka lewat .menu status oleh owner.
-const buildMenuStatus = (cf = loadConf()) => `📡 *VIRGOBOT STATUS*
+const buildMenuStatus = (cf = loadConf()) => `📡 *${BOT_NAME.toUpperCase()} STATUS*
 ${THIN}
 🔐 Hanya owner yang bisa membuka daftar ini. Tidak ada di menu biasa.
 
@@ -326,6 +329,8 @@ function releaseLock() {
 // Data pemain, mesin slot/pinjol/takdir, taruhan, dan balasan angka ada di modul/_inti/.
 // Urutan require penting: jangan ditukar.
 const intiCore = {
+  get BOT_NAME() { return BOT_NAME },
+  get BOT_VERSION() { return BOT_VERSION },
   get PENGATURAN() { return PENGATURAN },
   get BANSOS_TEXT() { return BANSOS_TEXT },
   get BIO_MAX() { return BIO_MAX },
@@ -625,6 +630,7 @@ modApi.core = {
   get BOT_CREATOR() { return BOT_CREATOR },
   get BOT_DISK_LIMIT_BYTES() { return BOT_DISK_LIMIT_BYTES },
   get BOT_NAME() { return BOT_NAME },
+  get BOT_VERSION() { return BOT_VERSION },
   get BURIKIN_MAX_SECONDS() { return BURIKIN_MAX_SECONDS },
   get CONF() { return CONF },
   get DL_TIMEOUT_MS() { return DL_TIMEOUT_MS },

@@ -40,6 +40,9 @@ qris.jpeg
 # Video easter egg .transferwallet (limaribu). Tidak ikut repo: pasang sendiri di folder utama.
 limaribu.mp4
 
+# GIF lokal .kiss/.pat/.colek (opsional; tidak ikut repo). Isi aset/gif/<aksi>/*.gif atau *.mp4.
+aset/gif/
+
 # Data pemain / data pribadi
 user.json
 dataplayerjudol.json

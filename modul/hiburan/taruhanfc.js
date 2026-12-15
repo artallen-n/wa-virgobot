@@ -9,7 +9,8 @@ const MIN_BET = 1000
 const GAME = 'fc'
 const VERBS = ['terima', 'tolak', 'batal']
 
-module.exports = (api) => {
+module.exports = (api, anim = null) => {
+  const playAnim = (c, text) => (anim ? anim.play(c, text) : c.reply(text)) // animasi koin (koinanim.js); hasil & saldo sudah final
   const sessions = new Set()
   const byUser = new Map() // ID pemain apa pun (kunci, nomor, LID; penantang maupun lawan) -> sesi
 
@@ -170,7 +171,7 @@ module.exports = (api) => {
       const hasil = lempar()
       drop(s)
       api.log(`🪙 fc ${label(s)} gratis: ${hasil}`)
-      return c.reply(hasilTeks(s, hasil, '🎮 Tanpa taruhan, tanpa hadiah.'))
+      return playAnim(c, hasilTeks(s, hasil, '🎮 Tanpa taruhan, tanpa hadiah.'))
     }
     const gagal = (text) => { cancel(s); return c.reply(text) }
     const prMe = api.pinjolSettle(s.b)
@@ -203,7 +204,7 @@ module.exports = (api) => {
     s.holdA = null
     drop(s)
     api.log(`🪙 fc ${label(s)} ${s.bet}: ${hasil}`)
-    return c.reply(hasilTeks(s, hasil, `💰 Pot ${api.rp(s.bet * 2)} masuk ke wallet pemenang.`))
+    return playAnim(c, hasilTeks(s, hasil, `💰 Pot ${api.rp(s.bet * 2)} masuk ke wallet pemenang.`))
   }
 
   async function refuse(c) {
