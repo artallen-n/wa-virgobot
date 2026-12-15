@@ -416,6 +416,14 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Verifikasi (di luar repo):** modul `suit` asli + mesin `wager` asli (`createWager`) + `api` tiruan: alur penuh tantang → terima → pilih (total uang 130.000 sebelum dan sesudah), seri dan tolak = refund penuh, `ALL` huruf besar, lawan kurang 1 rupiah ditolak (pas sama = boleh), wallet < Rp1.000 / kosong / belum daftar / berutang / mati (penantang dan lawan), `.suit all` lewat reply, `.suit all` tanpa lawan = petunjuk, saldo lawan turun sebelum menerima, saldo berubah selama peringatan, jalur callback memakai saldo terkini, serta mode gratis/nominal biasa tetap sama. Jalur nomor (`.suit 628xxx all`) memakai kode yang sama dengan nominal biasa dan tidak diuji terpisah. **Belum diuji langsung di WhatsApp.**
 - **Tes lapangan (WhatsApp):** (1) A (wallet 50.000) `.suit @B all`, B (≥ 50.000) `.suit terima`, keduanya pilih → pemenang +50.000 dari lawan, total saldo tetap. (2) B saldo < wallet A → ditolak, saldo A tidak berubah. (3) `.suit @B all` lalu B `.suit tolak` → saldo A kembali penuh. (4) Wallet < Rp1.000 / punya pinjol aktif → ditolak. (5) `.suit @B 5000` dan `.suit @B` berjalan seperti biasa.
 
+### `package.json` dan metadata npm
+
+- **Masalah lama:** `name` masih `stickerbot`, `description`/`keywords` kosong, `main` menunjuk `index.js` yang tidak ada, tidak ada script `start`, dan script `test` hanya mencetak galat placeholder; `package-lock.json` masih mencatat nama/versi lama (`1.0.0`).
+- **Sekarang:** `name` = `wa-virgobot` (sama dengan nama repo), `main` = `virgobot.js`, script `start` = `node virgobot.js`, `engines.node` = `>=20`, plus `description`, `author`, `repository`, `bugs`, `homepage`, dan `keywords`. Script `test` placeholder dihapus karena repo memang tidak punya tes otomatis (`AGENTS.md` §0); verifikasi tetap `node --check` + uji manual.
+- **`npm start` bukan pengganti `start.bat`:** keduanya sama-sama menjalankan `node virgobot.js`, tetapi `npm start` melewati `batas-ram.ps1`, jadi batas `ram_maks_gb`/`cpu_maks_persen` tidak berlaku. Env `BOT_NUMBER`/`OWNER` tetap wajib diisi.
+- **Versi:** dinaikkan `1.4.0 alpha` → `1.4.1 alpha` di `BOT_VERSION`, `package.json`, `package-lock.json` (akar + `packages[""]`), badge `README.md`, dan kepala `AGENTS.md` (§1 butir 14). `version` tetap diisi manual, tidak dibaca bot saat runtime.
+- **Verifikasi:** `node -e` parse `package.json`/`package-lock.json`, `npm pkg get name version main scripts.start engines.node`, `node --check virgobot.js`; `npm start` tidak dijalankan sampai login agar sesi WhatsApp tidak tersentuh.
+
 ## 9.14 Whitelist chat pribadi (`.whitelist`)
 
 - **Tujuan:** saat aktif, chat pribadi hanya diproses untuk owner dan nomor terdaftar. Nomor lain **didiamkan** (tanpa balasan) dan hanya dicatat `🔐 Whitelist: chat pribadi dari … diabaikan`, paling banyak 1×/60 dtk per pengirim (`canNotify`). **Grup tidak terpengaruh**: akses grup tetap diatur `.aktif`/`.nonaktif`.

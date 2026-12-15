@@ -1,14 +1,33 @@
 {
-  "name": "stickerbot",
-  "version": "1.4.0-alpha",
-  "description": "",
-  "main": "index.js",
+  "name": "wa-virgobot",
+  "version": "1.4.1-alpha",
+  "description": "Bot WhatsApp serba bisa berbahasa Indonesia: stiker, unduh media, alat gambar, ekonomi & game, sampai AI.",
+  "main": "virgobot.js",
   "license": "MIT",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "author": "artallen-n",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/artallen-n/wa-virgobot.git"
   },
-  "keywords": [],
+  "bugs": {
+    "url": "https://github.com/artallen-n/wa-virgobot/issues"
+  },
+  "homepage": "https://github.com/artallen-n/wa-virgobot#readme",
+  "scripts": {
+    "start": "node virgobot.js"
+  },
+  "keywords": [
+    "whatsapp",
+    "bot",
+    "baileys",
+    "sticker",
+    "virgobot",
+    "indonesia"
+  ],
   "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@whiskeysockets/baileys": "7.0.2",
     "jimp": "^1.7.0",

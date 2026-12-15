@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **48 modul fitur**, **100 kunci `pengaturan.ini`** (62 angka + 38 teks), `virgobot.js` ±1.490 baris, versi menu `1.4.0 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **48 modul fitur**, **100 kunci `pengaturan.ini`** (62 angka + 38 teks), `virgobot.js` ±1.490 baris, versi menu `1.4.1 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -78,6 +78,8 @@ wa-virgobot/
 ├─ start.example.sh       contoh peluncur Linux/Mac (opsi yang disengaja); start.sh TIDAK ikut repo
 ├─ restore-auth.js        pulihkan auth/ dari auth_backup/ (bot harus mati): node restore-auth.js [list|2]
 ├─ cek-cookies.js         diagnosa cookies.txt + env/API (.ai, .fx): node cek-cookies.js [file] [--fix] [--live]
+├─ package.json           metadata npm: main = virgobot.js, script start = node virgobot.js, engines Node 20+
+├─ package-lock.json      kunci versi dependensi
 ├─ LICENSE                MIT License (open source; §1 butir 13)
 ├─ THIRD_PARTY_NOTICES.md notice MIT untuk kode yang diadaptasi (WAudioSticker, whatsapp-figurinhas-com-som)
 ├─ CATATAN-FITUR.md       catatan keputusan/jebakan per fitur (isi §9; tulis catatan baru di sini)
@@ -534,7 +536,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
 Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 
-- **`package.json`**: `name` = `stickerbot`, `main` = `index.js` (file itu **tidak ada**), dan tidak ada script `start`. Titik masuk sebenarnya `virgobot.js` (lewat `start.bat`/`start.sh`). `version` (`1.4.0-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
+- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.4.1-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
 - **Versi menu**: diambil dari `BOT_VERSION` di `virgobot.js` (dipakai `buildMenu`, `buildMenuFull`, dan `.info`), bukan dari `package.json`; angkanya harus disamakan manual di tiga tempat (§1 butir 14).
 - **Menu `.ragnamok`** bertuliskan "Spam nomor orang dengan stiker jomok" padahal perintahnya hanya membalas penolakan bercanda. Sengaja dibiarkan (§1 butir 2).
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.
@@ -558,6 +560,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 | menaikkan versi bot (setiap update) | `BOT_VERSION` di `virgobot.js`, `version` di `package.json`, badge versi `README.md`, keadaan di kepala `AGENTS.md` (§1 butir 14) |
 | menambah kunci `config.json` | §7.2 (daftar kunci + catatan bila `loadConf()` tidak mengisi bawaannya), `README.md` §3 bila terlihat pengguna |
 | menambah alias | cukup `modul/_inti/alias.js`; perbarui jumlah alias di §8.3 |
+| mengubah metadata/script `package.json` | `package.json`, `package-lock.json`, `README.md` (instalasi/struktur), `AGENTS.md` §2/§11 |
 | mengubah urutan pemrosesan di `handle()` | §3 |
 | menemukan jebakan baru | `CATATAN-FITUR.md` (bagian `§9.x` yang sesuai; tulis di §9.13 bila belum ada) atau §8.2 (galat umum) |
 | membuat bagian catatan fitur baru | daftar isi `CATATAN-FITUR.md`, plus rujukan `§9.x` di §5/§8.1 |

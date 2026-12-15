@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.4.0%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.4.1%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -130,6 +130,8 @@ chmod +x start.sh
 Catatan: batas RAM/CPU (`ram_maks_gb`, `cpu_maks_persen`) hanya berlaku di Windows lewat `batas-ram.ps1`, jadi tidak aktif di jalur ini.
 
 </details>
+
+Alternatif cepat tanpa file peluncur: `npm start` menjalankan `node virgobot.js` langsung. Jalur ini **tidak** memasang batas RAM/CPU Windows karena itu hanya dilakukan `batas-ram.ps1`; variabel `BOT_NUMBER` dan `OWNER` tetap wajib diisi.
 
 **4. Login WhatsApp.** Saat pertama kali jalan, bot menanyakan cara login:
 
@@ -430,6 +432,8 @@ wa-virgobot/
 ├─ start.example.sh       contoh peluncur Linux/macOS, opsional (salin jadi start.sh)
 ├─ restore-auth.js        pulihkan sesi login dari backup
 ├─ cek-cookies.js         diagnosa cookie & kunci API
+├─ package.json           metadata npm (main = virgobot.js, script npm start)
+├─ package-lock.json      kunci versi dependensi
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
    ├─ <fitur>/index.js    48 modul fitur, satu folder per fitur
