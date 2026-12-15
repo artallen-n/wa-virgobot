@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.4.1%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.4.2%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -43,7 +43,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | Kategori | Perintah utama | Keterangan |
 |---|---|---|
 | 🎨 **Stiker** | `.s` `.sd` `.sa` `.sad` `.smix` `.sbs` `.sc` `.smeme` `.swm` | Gambar/video/GIF jadi stiker (statis, animasi, **bersuara**), mode 1:1 melar/potong tengah, meme bertulisan, ganti nama pack, campur audio sendiri (`.smix`) |
-| 🤡 **Efek & konversi** | `.pudin` `.burikin` `.toimg` `.togif` `.tovid` `.tomp3` | Efek lucu foto/video, ubah stiker kembali jadi gambar/GIF/video, video jadi MP3 |
+| 🤡 **Efek & konversi** | `.pudin` `.burikin` `.toimg` `.togif` `.tovid` `.tomp3` | Efek lucu foto/video (`.burikin` = video sangat burik dengan audio nyaring/pecah gaya HP jadul), ubah stiker kembali jadi gambar/GIF/video, video jadi MP3 |
 | 📥 **Unduh** | `.dl` `.dla` `.ig` `.tt` `.fb` `.yt` `.x` `.nnd` | Video dari Instagram, TikTok, Facebook, YouTube, X/Twitter, Niconico, Pinterest; audio MP3 |
 | 🎵 **Musik** | `.play` `.spotify` | Cari dan kirim lagu dari judul/link |
 | 🛠️ **Alat gambar** | `.hd` `.rembg` `.crop` `.qr` `.qrscan` | Perbesar gambar anime (waifu2x / Real-CUGAN), hapus background, potong rasio bebas, buat & baca QR |
@@ -54,7 +54,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sakelar fitur iseng, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke grup pilihan |
-| 📖 **Lainnya** | `.ping` `.info` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` | Kesehatan bot & batas aktif, hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS |
+| 📖 **Lainnya** | `.ping` `.info` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` `.sourcecode` | Kesehatan bot & batas aktif, hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS, tautan source code bot |
 
 **Sorotan teknis**
 
@@ -158,6 +158,7 @@ Sesi login disimpan di folder `auth/`. **Jangan di-commit atau dibagikan.** Siap
    - **Peminta** hasil unduhan, `.play`, `.spotify`, `.pin`, `.pixiv`, `.sauce`, `.crop`, `.hd`, atau `.rembg` boleh menghapus hasil miliknya sendiri.
    - Di chat pribadi hanya pesan bot yang bisa dihapus. Catatan peminta hanya disimpan di memori, jadi hilang saat bot restart.
 7. **Mode privat (`.privatebot on`)** membuat bot hanya membalas owner, di grup maupun chat pribadi. Karena permainan yang sedang berjalan butuh jawaban pemain, `.suit`, `.ttt`, `.bj`, dan tantangan `.fc` yang belum selesai **dibatalkan dan taruhannya dikembalikan** saat mode privat dinyalakan.
+8. **Hapus data pemain (khusus owner):** `.deluser <nomor/@tag>` (atau balas pesannya) menghapus **seluruh** data satu pemain: `user.json`, `dataplayerjudol.json`, `inves.json`, `fx.json`, `fumo.json`, `limit_harian.json`, `afk.json`, serta membatalkan permainan/taruhan aktifnya dan mengembalikan taruhan lawan. `.resetall` (khusus **owner asli**; owner sementara `.testowner` ditolak) menghapus **semua** data pemain seperti bot baru. File global `config.json`, `ai_config.json`, dan `status.json` tidak disentuh.
 
 ### Lempar koin `.fc` (alias `.flip` `.koin` `.flipcoin`)
 
@@ -268,10 +269,16 @@ Ada tiga tempat pengaturan, masing-masing untuk hal yang berbeda.
 | `DEBUG=1` | – | Log lebih rinci |
 | `RESET_AUTH=1` | – | ⚠️ Saat bot dihentikan, logout lalu **hapus sesi login** (`auth/` dan `auth_backup/`). Kamu harus login ulang. Pakai hanya bila sengaja ingin mereset |
 | `SIGNAL_REFRESH=0` | – | Matikan penyegaran sesi enkripsi sebelum bot mengirim pesan (bawaan aktif). Biasanya tidak perlu diubah |
+| `HD_API_URL` `HD_API_KEY` `HD_API_KEY_HEADER` `HD_API_KEY_AWALAN` `HD_API_FIELD` `HD_API_PARAM` `HD_API_HASIL` | – | API cadangan `.hd` (POST multipart): URL, kunci, nama header + awalan, nama kolom file, kolom tambahan form, letak hasil di JSON |
+| `REMBG_API_URL` `REMBG_API_KEY` `REMBG_API_KEY_HEADER` `REMBG_API_KEY_AWALAN` `REMBG_API_FIELD` `REMBG_API_PARAM` `REMBG_API_HASIL` | – | API cadangan `.rembg`, cara kerjanya sama seperti `HD_API_*` |
+| `AI_API_PROVIDER` `AI_API_URL` `AI_API_KEY` `AI_API_MODEL` `AI_API_GAMBAR` | – | API cadangan `.ai`: `openai` (wajib URL) atau `gemini` (cukup kunci), nama model, dan `AI_API_GAMBAR=ya/tidak` |
+| `FX_API` `FX_API_KEY` | – | Sumber harga asli `.fx`: `yahoo` (tanpa daftar) atau `twelvedata` + kunci Twelve Data |
+
+> Kunci API (dulu di `pengaturan.ini` bagian `[gambar]`/`[ai]`/`[fx]`) sekarang **hanya dibaca dari env** `start.bat` / `start.sh`. Baris lama di `pengaturan.ini` diabaikan dengan satu peringatan saat bot mulai.
 
 ### 2. `pengaturan.ini` (batas dan opsi bot)
 
-Semua angka batas bot diatur di satu file. Saat pertama kali bot jalan, file ini dibuat otomatis dari `pengaturan.contoh.ini`.
+Semua angka batas dan opsi non-API bot diatur di satu file. Saat pertama kali bot jalan, file ini dibuat otomatis dari `pengaturan.contoh.ini`. Kunci API/rahasia (`HD_API_*`, `REMBG_API_*`, `AI_API_*`, `FX_API`, `FX_API_KEY`) diatur lewat env di `start.bat`/`start.sh`, bukan di sini.
 
 ```ini
 nama_bot = VirgoBot        # nama bot di menu, .info, .donasi (kosong = VirgoBot)
@@ -306,10 +313,15 @@ Bawaannya pasar buatan bot. Untuk mengikuti pasar dunia nyata (uang tetap virtua
 
 ```ini
 fx_harga = asli
-fx_api = yahoo        # tanpa daftar; atau twelvedata + fx_api_key (gratis, 800 request/hari)
 ```
 
-Restart bot. Posisi lama tetap memakai mode saat dibuka. Yahoo bukan API resmi dan emasnya bisa tertunda sekitar 10 menit.
+Lalu isi env di `start.bat` (atau `export ...` di `start.sh`):
+
+```bat
+set "FX_API=yahoo"
+```
+
+`yahoo` tanpa daftar; atau `twelvedata` + `FX_API_KEY` (daftar gratis di twelvedata.com, 800 request/hari). Restart bot. Posisi lama tetap memakai mode saat dibuka. Yahoo bukan API resmi dan emasnya bisa tertunda sekitar 10 menit.
 
 ### 3. `config.json` (lewat perintah WhatsApp)
 
@@ -358,7 +370,7 @@ Kalau nomor bot dipakai bersama orang lain, owner bisa membatasi **chat pribadi*
 
 ## Gambar lokal & API cadangan
 
-Untuk `.hd`, `.rembg`, dan `.ai` aturannya: **lokal dulu, API cadangan kedua.** Kalau program lokal tidak terpasang, gagal, atau dimatikan, bot otomatis memakai API (bila kamu isi). Kalau keduanya kosong, bot membalas bahwa fitur belum tersedia. Semuanya diatur di `pengaturan.ini` bagian `[gambar]`, `[ai]`, dan `[limit]`.
+Untuk `.hd`, `.rembg`, dan `.ai` aturannya: **lokal dulu, API cadangan kedua.** Kalau program lokal tidak terpasang, gagal, atau dimatikan, bot otomatis memakai API (bila kamu isi). Kalau keduanya kosong, bot membalas bahwa fitur belum tersedia. Batas/jatahnya diatur di `pengaturan.ini` bagian `[gambar]`, `[ai]`, dan `[limit]`; alamat dan kunci API cadangannya di env `start.bat`/`start.sh` (lihat [Konfigurasi](#konfigurasi)).
 
 Ketiganya **wajib `.daftar`** dan dibatasi jatah harian untuk member (`[limit]`: `limit_ai_harian`, `limit_hd_harian`, `limit_rembg_harian`; bawaan 5 kali/hari, `0` = ditutup untuk member). Owner tanpa batas. Jatah reset otomatis pukul 00.00 menurut jam komputer bot, dan **tidak berkurang** bila prosesnya gagal.
 
@@ -388,20 +400,19 @@ Model diunduh otomatis saat pemakaian pertama.
 - **Lanjut obrolan:** reply jawaban AI (atau pesan teks lain) lalu ketik `.ai <pertanyaan>`; isi pesan itu ikut dibaca sebagai konteks. AI tidak menyimpan ingatan, jadi yang terbaca hanya pesan yang di-reply, bukan seluruh obrolan sebelumnya.
 - **Lihat foto, stiker, dan video:** kirim foto/video dengan caption `.ai <pertanyaan>`, atau reply foto/stiker/video lalu ketik `.ai <pertanyaan>` (tanpa pertanyaan, AI menjelaskan isinya). Video, GIF, dan stiker animasi hanya dibaca satu frame (tanpa suara): frame pertama, atau untuk video/GIF pada detik `ai_video_frame_detik` di `pengaturan.ini`; stiker Lottie belum didukung.
   - Model harus mendukung gambar. Bawaan `gemma3:1b` **tidak bisa**. Untuk lokal, pasang model vision (`ollama pull gemma3:4b`, lalu `.aimodel gemma3:4b`), atau pakai API cadangan.
-  - Bila model lokal tidak bisa melihat gambar, gambarnya dikirim ke API cadangan (layanan pihak ketiga). Isi `ai_api_gambar = tidak` kalau tidak mau.
-- **API cadangan:** isi bagian `[ai]` di `pengaturan.ini`. Penyedia: `openai` (apa pun yang kompatibel dengan `/chat/completions`) atau `gemini` (API resmi Google).
+  - Bila model lokal tidak bisa melihat gambar, gambarnya dikirim ke API cadangan (layanan pihak ketiga). Isi env `AI_API_GAMBAR=tidak` kalau tidak mau.
+- **API cadangan:** isi env `AI_API_PROVIDER`, `AI_API_URL`, `AI_API_KEY`, `AI_API_MODEL`, `AI_API_GAMBAR` di `start.bat`/`start.sh`. Penyedia: `openai` (apa pun yang kompatibel dengan `/chat/completions`) atau `gemini` (API resmi Google).
 - **Tanpa saldo:** `.ai` tidak memotong wallet. Yang dibatasi jatah harian `limit_ai_harian` (bagian `[limit]`, bawaan 5 tanya/hari; bisa dimatikan dengan `limit_harian_aktif = tidak`); sisa jatah tampil di footer jawaban dan di `.info`. Jatah tidak berkurang bila AI gagal, dan pemain sudahmati tetap boleh bertanya.
 
 **Contoh memakai Gemini saja (melewati Ollama):**
 
 1. Buat API key di [Google AI Studio](https://aistudio.google.com/apikey).
-2. Isi `pengaturan.ini`:
+2. Di `pengaturan.ini` set `ai_lokal = tidak`, lalu isi env di `start.bat` (atau `export ...` di `start.sh`):
 
-   ```ini
-   ai_lokal = tidak
-   ai_api_provider = gemini
-   ai_api_key = kunci-gemini-kamu
-   ai_api_model = gemini-2.5-flash
+   ```bat
+   set "AI_API_PROVIDER=gemini"
+   set "AI_API_KEY=kunci-gemini-kamu"
+   set "AI_API_MODEL=gemini-2.5-flash"
    ```
 
 3. Jalankan ulang bot, lalu tes dengan `.ai halo`.
@@ -414,7 +425,7 @@ Model diunduh otomatis saat pemakaian pertama.
 
 | Perintah | Fungsi |
 |---|---|
-| `node cek-cookies.js` | Diagnosa `cookies.txt` dan isi `start.bat` tanpa mencetak nilai rahasia. Tambah `--fix` untuk merapikan file cookie (cadangan dibuat otomatis) dan `--live` untuk tes sungguhan ke SauceNAO, Pixiv, dan Ollama; API Gemini ikut dites hanya bila `ai_api_provider = gemini` (OpenAI belum dites); sumber `.fx` harga asli (Yahoo/Twelve Data + `fx_api_key`) ikut dites bila `fx_harga = asli` |
+| `node cek-cookies.js` | Diagnosa `cookies.txt` dan isi `start.bat` tanpa mencetak nilai rahasia. Tambah `--fix` untuk merapikan file cookie (cadangan dibuat otomatis) dan `--live` untuk tes sungguhan ke SauceNAO, Pixiv, dan Ollama; API Gemini ikut dites hanya bila env `AI_API_PROVIDER=gemini` (OpenAI belum dites); sumber `.fx` harga asli (Yahoo/Twelve Data + `FX_API_KEY`) ikut dites bila `fx_harga = asli` |
 | `node restore-auth.js list` | Tampilkan daftar backup sesi login (bot harus **mati**) |
 | `node restore-auth.js` | Pulihkan backup sah terbaru ke `auth/`. Pakai `node restore-auth.js 2` untuk backup terbaru ke-2 |
 
@@ -488,7 +499,7 @@ Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.m
 
 ## Keamanan & catatan penting
 
-- 🔐 **Jangan pernah commit atau bagikan** `auth/`, `auth_backup/`, `auth_rusak-*` (sesi lama yang disimpan saat `restore-auth.js`), `start.bat`/`start.sh`, `cookies.txt`, `pengaturan.ini` (bisa berisi API key), dan file data pemain. Semuanya sudah ada di `.gitignore`.
+- 🔐 **Jangan pernah commit atau bagikan** `auth/`, `auth_backup/`, `auth_rusak-*` (sesi lama yang disimpan saat `restore-auth.js`), `start.bat`/`start.sh` (berisi kunci API), `cookies.txt`, `pengaturan.ini`, dan file data pemain. Semuanya sudah ada di `.gitignore`.
 - ⚠️ Bot ini memakai protokol WhatsApp Web **tidak resmi** lewat Baileys. Bot WhatsApp tidak bisa dijamin aman dari pembatasan atau pemblokiran nomor oleh WhatsApp. **Pakai nomor khusus bot** dan risiko ditanggung sendiri.
 - 📥 Fitur unduh hanya alat bantu. Patuhi ketentuan layanan platform dan hak cipta konten yang kamu unduh.
 - 🎰 Fitur ekonomi/judi/pinjol adalah **simulasi hiburan** dengan saldo virtual. Bukan perjudian atau pinjaman sungguhan.

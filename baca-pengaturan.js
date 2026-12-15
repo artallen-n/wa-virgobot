@@ -1,6 +1,7 @@
-// baca-pengaturan.js — membaca pengaturan.ini (satu-satunya tempat mengatur batas bot).
+// baca-pengaturan.js — membaca pengaturan.ini (batas bot) dan kunci API dari env (start.bat / start.sh).
 // Dimuat paling awal oleh virgobot.js. Tidak bergantung pada file lain dan TIDAK boleh membuat bot mati:
 // nilai salah diganti nilai bawaan dan dicatat di `warnings`.
+// Kunci API/rahasia (hd_api_*, rembg_api_*, ai_api_*, fx_api, fx_api_key) TIDAK dibaca dari pengaturan.ini lagi.
 // Nilai bawaan di DEFS HARUS sama dengan yang tertulis di pengaturan.contoh.ini (bot tetap jalan walau file hilang).
 // pengaturan.ini TIDAK ikut repo (lihat .gitignore): kalau belum ada, file itu disalin otomatis dari
 // pengaturan.contoh.ini supaya pengguna tetap punya satu file untuk diedit dan `git pull` tidak bentrok.
@@ -114,38 +115,49 @@ const DEFS_TEKS = [
   ['realcugan_perintah', '', 'teks'],
   ['realcugan_model', 'models-se', 'teks'],
   ['realcugan_gpu', 'auto', 'teks'],
-  ['hd_api_url', '', 'url'],
-  ['hd_api_key', '', 'teks', null, true],
-  ['hd_api_key_header', 'Authorization', 'teks'],
-  ['hd_api_key_awalan', 'Bearer', 'teks'],
-  ['hd_api_field', 'image', 'teks'],
-  ['hd_api_param', '', 'teks'],
-  ['hd_api_hasil', '', 'teks'],
   // .rembg
   ['rembg_lokal', true, 'ya'],
   ['rembg_perintah', '', 'teks'],
   ['rembg_model', 'u2net', 'teks'],
-  ['rembg_api_url', '', 'url'],
-  ['rembg_api_key', '', 'teks', null, true],
-  ['rembg_api_key_header', 'Authorization', 'teks'],
-  ['rembg_api_key_awalan', 'Bearer', 'teks'],
-  ['rembg_api_field', 'image', 'teks'],
-  ['rembg_api_param', '', 'teks'],
-  ['rembg_api_hasil', '', 'teks'],
   // .ai (API cadangan: openai = kompatibel /chat/completions, gemini = API resmi Google)
   ['ai_lokal', true, 'ya'],
-  ['ai_api_provider', 'openai', 'pilihan', ['openai', 'gemini']],
-  ['ai_api_url', '', 'url'],
-  ['ai_api_key', '', 'teks', null, true],
-  ['ai_api_model', '', 'teks'],
-  ['ai_api_gambar', true, 'ya'],
   // .fx: gameplay = pasar buatan bot, asli = harga pasar sungguhan
   ['fx_harga', 'gameplay', 'pilihan', ['gameplay', 'asli']],
-  ['fx_api', 'yahoo', 'pilihan', ['yahoo', 'twelvedata']],
-  ['fx_api_key', '', 'teks', null, true],
   // limit harian (bagian [limit]): tidak = semua orang bebas, hitungan tidak dipakai
   ['limit_harian_aktif', true, 'ya'],
 ]
+
+// Kunci API/rahasia yang dibaca dari environment (diisi di start.bat / start.sh), BUKAN dari pengaturan.ini.
+// [kunci, nama env, bawaan, jenis, opsi, rahasia] — validasi & arti jenis sama dengan DEFS_TEKS.
+const DEFS_ENV = [
+  // .hd API cadangan
+  ['hd_api_url', 'HD_API_URL', '', 'url'],
+  ['hd_api_key', 'HD_API_KEY', '', 'teks', null, true],
+  ['hd_api_key_header', 'HD_API_KEY_HEADER', 'Authorization', 'teks'],
+  ['hd_api_key_awalan', 'HD_API_KEY_AWALAN', 'Bearer', 'teks'],
+  ['hd_api_field', 'HD_API_FIELD', 'image', 'teks'],
+  ['hd_api_param', 'HD_API_PARAM', '', 'teks'],
+  ['hd_api_hasil', 'HD_API_HASIL', '', 'teks'],
+  // .rembg API cadangan
+  ['rembg_api_url', 'REMBG_API_URL', '', 'url'],
+  ['rembg_api_key', 'REMBG_API_KEY', '', 'teks', null, true],
+  ['rembg_api_key_header', 'REMBG_API_KEY_HEADER', 'Authorization', 'teks'],
+  ['rembg_api_key_awalan', 'REMBG_API_KEY_AWALAN', 'Bearer', 'teks'],
+  ['rembg_api_field', 'REMBG_API_FIELD', 'image', 'teks'],
+  ['rembg_api_param', 'REMBG_API_PARAM', '', 'teks'],
+  ['rembg_api_hasil', 'REMBG_API_HASIL', '', 'teks'],
+  // .ai API cadangan
+  ['ai_api_provider', 'AI_API_PROVIDER', 'openai', 'pilihan', ['openai', 'gemini']],
+  ['ai_api_url', 'AI_API_URL', '', 'url'],
+  ['ai_api_key', 'AI_API_KEY', '', 'teks', null, true],
+  ['ai_api_model', 'AI_API_MODEL', '', 'teks'],
+  ['ai_api_gambar', 'AI_API_GAMBAR', true, 'ya'],
+  // .fx harga asli
+  ['fx_api', 'FX_API', 'yahoo', 'pilihan', ['yahoo', 'twelvedata']],
+  ['fx_api_key', 'FX_API_KEY', '', 'teks', null, true],
+]
+// Kunci lama di pengaturan.ini yang sudah dipindah ke env: diabaikan tanpa peringatan "tidak dikenal".
+const DIPINDAH_KE_ENV = new Set(DEFS_ENV.map((d) => d[0]))
 // Kunci easter egg: tidak dicantumkan di daftar "diubah dari bawaan" (tampil di .info dan log start)
 const SENYAP = new Set(['transfer_limaribu_persen'])
 
@@ -182,26 +194,61 @@ function siapkanFile() {
 
 function muatPengaturan() {
   const v = {}
-  const set = new Set() // kunci yang diisi file dengan nilai sah
+  const set = new Set() // kunci pengaturan.ini yang diisi file dengan nilai sah
   const warnings = []
-  const berubah = [] // "kunci=nilai" yang berbeda dari bawaan
+  const berubah = [] // "kunci=nilai" yang berbeda dari bawaan (hanya pengaturan.ini)
+  const jumlah = DEFS.length + DEFS_TEKS.length // jumlah kunci pengaturan.ini (tanpa kunci env)
   for (const [k, d] of DEFS) v[k] = d
+  for (const [k, def] of DEFS_TEKS) v[k] = def
+
+  const parseTeks = (val, jenis, opsi) => {
+    let hasil = val
+    let why = ''
+    if (jenis === 'ya') {
+      const l = val.toLowerCase()
+      if (YA.has(l)) hasil = true
+      else if (TIDAK.has(l)) hasil = false
+      else why = 'harus ya atau tidak'
+    } else if (jenis === 'url') {
+      if (val && !/^https?:\/\/\S+$/i.test(val)) why = 'harus diawali http:// atau https://'
+    } else if (jenis === 'pilihan') {
+      hasil = val.toLowerCase()
+      if (!opsi.includes(hasil)) why = `harus salah satu dari: ${opsi.join(', ')}`
+    }
+    return { hasil, why }
+  }
+
+  // Kunci API dibaca dari environment (start.bat / start.sh), bukan pengaturan.ini.
+  for (const [k, env, def, jenis, opsi, rahasia] of DEFS_ENV) {
+    v[k] = def
+    const raw = process.env[env]
+    if (raw === undefined) continue
+    const val = String(raw).trim()
+    const { hasil, why } = parseTeks(val, jenis, opsi)
+    if (why) {
+      warnings.push(`⚠️ env ${env}${rahasia ? '' : ` = "${val}"`} ${why}, memakai bawaan${rahasia ? '' : ` ${JSON.stringify(def)}`}`)
+      continue
+    }
+    v[k] = hasil
+  }
 
   const dibuat = siapkanFile()
   let text = null
   try { text = fs.readFileSync(FILE, 'utf8') } catch (e) {
     warnings.push(`⚠️ pengaturan.ini tidak bisa dibaca (${e.code || e.message}), semua batas memakai nilai bawaan`)
-    return { v, set, warnings, berubah, file: FILE, ada: false, dibuat }
+    return { v, set, warnings, berubah, file: FILE, ada: false, dibuat, jumlah }
   }
 
   const { out, dup } = parseIni(text)
   for (const d of dup) warnings.push(`⚠️ pengaturan.ini ${d}`)
 
-  for (const d of DEFS_TEKS) v[d[0]] = d[1]
   const known = new Set([...DEFS.map((d) => d[0]), ...DEFS_TEKS.map((d) => d[0])])
+  const pindah = []
   for (const [k, e] of out) {
+    if (DIPINDAH_KE_ENV.has(k)) { pindah.push(`${k} (baris ${e.line})`); continue }
     if (!known.has(k)) warnings.push(`⚠️ pengaturan.ini baris ${e.line}: kunci "${k}" tidak dikenal (salah ketik?), diabaikan`)
   }
+  if (pindah.length) warnings.push(`⚠️ pengaturan.ini: kunci API berikut sudah dipindah ke start.bat/start.sh (env) dan diabaikan: ${pindah.join(', ')}`)
 
   // Setelah update bot, contoh bisa punya kunci baru yang belum ada di file pengguna.
   // Tidak disalin otomatis (file pengguna tidak diubah tanpa izin), cukup diingatkan sekali.
@@ -231,19 +278,7 @@ function muatPengaturan() {
     const e = out.get(k)
     if (!e) { if (!baru.includes(k)) warnings.push(`⚠️ pengaturan.ini: "${k}" tidak ada, memakai bawaan${rahasia ? '' : ` ${JSON.stringify(def)}`}`); continue }
     const val = e.rawTeks
-    let hasil = val
-    let why = ''
-    if (jenis === 'ya') {
-      const l = val.toLowerCase()
-      if (YA.has(l)) hasil = true
-      else if (TIDAK.has(l)) hasil = false
-      else why = 'harus ya atau tidak'
-    } else if (jenis === 'url') {
-      if (val && !/^https?:\/\/\S+$/i.test(val)) why = 'harus diawali http:// atau https://'
-    } else if (jenis === 'pilihan') {
-      hasil = val.toLowerCase()
-      if (!opsi.includes(hasil)) why = `harus salah satu dari: ${opsi.join(', ')}`
-    }
+    const { hasil, why } = parseTeks(val, jenis, opsi)
     if (why) { warnings.push(`⚠️ pengaturan.ini baris ${e.line}: ${k} ${rahasia ? '' : `= "${val}" `}${why}, memakai bawaan`); continue }
     v[k] = hasil
     set.add(k)
@@ -260,7 +295,7 @@ function muatPengaturan() {
   if (v.timeout_tugas_menit <= v.unduh_timeout_menit) {
     warnings.push(`⚠️ pengaturan.ini: timeout_tugas_menit (${v.timeout_tugas_menit}) tidak lebih besar dari unduh_timeout_menit (${v.unduh_timeout_menit}); unduhan bisa terpotong oleh batas tugas`)
   }
-  return { v, set, warnings, berubah, file: FILE, ada: true, dibuat }
+  return { v, set, warnings, berubah, file: FILE, ada: true, dibuat, jumlah }
 }
 
-module.exports = { muatPengaturan, DEFS, DEFS_TEKS, FILE, CONTOH }
+module.exports = { muatPengaturan, DEFS, DEFS_TEKS, DEFS_ENV, FILE, CONTOH }

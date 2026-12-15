@@ -75,7 +75,16 @@ module.exports = (api) => {
   const persist = () => store.save(data)
   const bagOf = (key) => { const d = load(); return d[key] || (d[key] = { koleksi: {}, pity: 0, tarik: 0, pajang: new Array(SLOTS).fill(null) }) }
   // .deluser: koleksi pemain ikut dibuang
-  if (api.onUserDelete) api.onUserDelete((key) => { const d = load(); if (d[key]) { delete d[key]; persist() } })
+  if (api.onUserDelete) api.onUserDelete((key) => { const d = load(); if (!d[key]) return null; delete d[key]; persist(); return 'fumo.json' })
+  // .resetall: kosongkan semua koleksi
+  if (api.onUserReset) api.onUserReset(() => {
+    const d = load()
+    const n = Object.keys(d).length
+    if (!n) return { label: 'fumo.json', count: 0 }
+    data = {}
+    persist()
+    return { label: 'fumo.json', count: n }
+  })
 
   const DEAD = '💀 Kamu sudah meninggal dunia. Arwah tidak bisa menarik gacha, boneka pun tak bisa dibawa ke alam baka.'
   const fmtPull = (p, isNew, qty) => `${TIERS[p.tier].icon} ${p.name} _(${TIERS[p.tier].label})_${isNew ? ' ✨BARU' : qty > 1 ? ` ×${qty}` : ''}`

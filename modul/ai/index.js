@@ -1,6 +1,6 @@
 // modul/ai.js — .ai: tanya AI (tanpa ingatan, 1 proses = 1 jawaban; pesan yang di-reply ikut dibaca sebagai konteks;
-// foto/stiker/video yang dikirim atau di-reply ikut dilihat (video: frame pada detik ai_video_frame_detik; stiker animasi: frame pertama) bila modelnya mendukung gambar). Urutan: Ollama lokal dulu, API cadangan kedua (ai_api_* di pengaturan.ini;
-// ai_lokal = tidak melewati Ollama; ai_api_provider = openai atau gemini)
+// foto/stiker/video yang dikirim atau di-reply ikut dilihat (video: frame pada detik ai_video_frame_detik; stiker animasi: frame pertama) bila modelnya mendukung gambar). Urutan: Ollama lokal dulu, API cadangan kedua (AI_API_* di env start.bat/start.sh;
+// ai_lokal = tidak melewati Ollama; AI_API_PROVIDER = openai atau gemini)
 // Aturan:
 //  - hanya pemain terdaftar (pemain sudahmati tetap boleh bertanya)
 //  - GLOBAL hanya 1 proses AI pada satu waktu (yang lain ditolak, tidak diantre)
@@ -231,7 +231,7 @@ module.exports = (api) => {
           } catch (e) { pakaiLokal = false; alasanLokal = alasanOllama(cf, e) }
         }
         if (!pakaiLokal && !(adaApi && apiLihat)) {
-          const alasanApi = !adaApi ? 'API cadangan belum diisi' : 'ai_api_gambar = tidak'
+          const alasanApi = !adaApi ? 'API cadangan belum diisi' : 'AI_API_GAMBAR = tidak'
           log(`⚠️ .ai gambar ditolak (${me.key}): ${alasanLokal}; ${alasanApi}`)
           return reply(`❌ AI belum bisa melihat ${sumber.jenis}: ${alasanLokal}; ${alasanApi}.\n🎟️ Jatahmu tidak berkurang.`)
         }
@@ -254,7 +254,7 @@ module.exports = (api) => {
       // di atas tidak boleh memakan jatah. Gagal menjawab = kembalikan(token) di blok finally.
       jatah = limit.ambil(opsi)
       if (!jatah.ok) { catatHabis(c, me, jatah); return reply(limit.teksHabis('.ai', jatah)) }
-      // URUTAN: (1) Ollama lokal -> (2) API cadangan (ai_api_* di pengaturan.ini). Jatah hanya terpakai kalau salah satunya menjawab.
+      // URUTAN: (1) Ollama lokal -> (2) API cadangan (AI_API_* di env start.bat/start.sh). Jatah hanya terpakai kalau salah satunya menjawab.
       const t0 = Date.now()
       let text = ''
       let via = ''
@@ -296,9 +296,9 @@ module.exports = (api) => {
           gagal.push(ctrl2.signal.aborted && api.isShuttingDown() ? 'bot sedang dimatikan' : `${apiLabel}: ${bersih(e.message, B.ai_api_key)}`)
         } finally { clearTimeout(timer2) }
       } else if (!text && !apiLihat) {
-        gagal.push('API cadangan tidak dipakai untuk gambar (ai_api_gambar = tidak)')
+        gagal.push('API cadangan tidak dipakai untuk gambar (AI_API_GAMBAR = tidak)')
       } else if (!text) {
-        gagal.push(provider === 'gemini' ? 'kunci Gemini (ai_api_key) belum diisi' : 'API cadangan belum diisi')
+        gagal.push(provider === 'gemini' ? 'kunci Gemini (AI_API_KEY) belum diisi' : 'API cadangan belum diisi')
       }
 
       if (!text) {

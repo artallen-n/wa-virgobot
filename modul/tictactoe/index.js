@@ -99,6 +99,24 @@ module.exports = (api) => {
     return list.length
   }
 
+  // .deluser: batalkan sesi yang melibatkan pemain yang dihapus + kembalikan taruhan kedua pihak.
+  function abortUser(key, ids = []) {
+    const labels = new Set([key, ...(Array.isArray(ids) ? ids : [])].filter(Boolean).map(String))
+    const list = [...sessions.values()].filter((s) => labels.has(String(s.a)) || labels.has(String(s.b)))
+    for (const s of list) {
+      cancel(s)
+      api.log(`⭕ ttt ${s.id} dibatalkan (pemain dihapus)`)
+      groupSend(s, '❎ Pemain dihapus. Tic-tac-toe dibatalkan' + (s.bet ? ' dan taruhan dikembalikan.' : '.'))
+    }
+    return list.length
+  }
+  // .resetall: hentikan semua sesi tanpa mengirim pesan grup.
+  function abortAll() {
+    let n = 0
+    for (const s of [...sessions.values()]) { cancel(s); n++ }
+    return n
+  }
+
   function arm(s, ms, fn) {
     clearTimeout(s.timer)
     s.timer = setTimeout(fn, ms)
@@ -388,6 +406,8 @@ module.exports = (api) => {
     run,
     abortPrivate,
     abortGroup,
+    abortUser,
+    abortAll,
     flush: () => { for (const s of [...sessions.values()]) cancel(s) },
     _sim: { winner, forcedDraw, draw, applyMove, LINES, sessions, byUser, cancel, startPlay },
   }

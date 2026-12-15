@@ -109,6 +109,20 @@ function createWager({ getUser, saveUser, isDead, WALLET_MAX, store }) {
       for (const [id, h] of [...holds]) if (h.game === game) out.push(this.refund(id))
       return out
     },
+    // .deluser: buang sisa hold/busy milik satu pemain tanpa mengkredit wallet (data pemain akan dihapus).
+    forget(key) {
+      let n = 0
+      for (const [id, h] of [...holds]) if (h.key === key) { holds.delete(id); n++ }
+      busy.delete(key)
+      if (n) persist()
+      return n
+    },
+    // .resetall: kosongkan semua hold & status sibuk (setelah semua game dibatalkan).
+    clearAll() {
+      holds.clear()
+      busy.clear()
+      persist()
+    },
     holdCount: () => holds.size,
   }
 }

@@ -1,5 +1,5 @@
 // modul/rembg/index.js — .rembg (alias di _inti/alias.js): hapus background gambar -> PNG transparan.
-// URUTAN: (1) rembg lokal (Python, `rembg i`)  ->  (2) API cadangan (rembg_api_* di pengaturan.ini, opsional).
+// URUTAN: (1) rembg lokal (Python, `rembg i`)  ->  (2) API cadangan (REMBG_API_* di env start.bat/start.sh, opsional).
 //  - rembg_lokal = tidak  -> lokal dilewati, langsung API.
 //  - rembg tidak ditemukan / error / timeout -> API. API kosong -> pesan jelas ke pengguna.
 //  - Pemain wajib .daftar. Member dibatasi limit_rembg_harian kali per hari (pengaturan.ini bagian [limit]), owner tanpa batas.
@@ -56,7 +56,7 @@ module.exports = (api) => {
     if (!found) return reply(usage())
     if (found.isVideo) return reply('❌ .rembg hanya untuk gambar (bukan video/GIF).')
     const b0 = B()
-    if (!b0.rembg_lokal && !b0.rembg_api_url) return reply('❌ .rembg dimatikan: rembg_lokal = tidak dan rembg_api_url belum diisi di pengaturan.ini.')
+    if (!b0.rembg_lokal && !b0.rembg_api_url) return reply('❌ .rembg dimatikan: rembg_lokal = tidak dan REMBG_API_URL belum diisi di start.bat/start.sh.')
     // Kunci jatah = akun pemain (me.key), bukan from: nomor dan LID orang yang sama tetap satu jatah.
     const opsi = () => ({
       makeStore: api.makeJsonStore, log, isOwner, perintah: 'rembg', key: me.key,
@@ -103,7 +103,7 @@ module.exports = (api) => {
             return reply(`❌ .rembg gagal.\n• Lokal: ${alasanLokal}\n• API: ${bersih(e.message, b.rembg_api_key)}`)
           }
         }
-        if (!out) return reply(`❌ .rembg belum bisa dipakai: ${alasanLokal}, dan API cadangan (rembg_api_url) belum diisi.`)
+        if (!out) return reply(`❌ .rembg belum bisa dipakai: ${alasanLokal}, dan API cadangan (REMBG_API_URL) belum diisi.`)
 
         const ext = isImg(out) || 'png'
         const sec = ((Date.now() - t0) / 1000).toFixed(1)

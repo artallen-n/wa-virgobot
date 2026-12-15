@@ -298,6 +298,12 @@ module.exports = (api) => {
     return reply(`${info}⚠️ Gambar QRIS belum tersedia atau tidak bisa dibaca. Minta ke owner lewat *.kontakowner*.`)
   }
 
+  // .sourcecode
+  async function cmd_sourcecode(mctx) {
+    const { reply } = mctx
+    return reply('📦 *SOURCE CODE*\nhttps://github.com/artallen-n/wa-virgobot.git')
+  }
+
   // .apelbusuk
   async function cmd_apelbusuk(mctx) {
     const { reply } = mctx
@@ -325,6 +331,7 @@ module.exports = (api) => {
     '.rawr': cmd_rawr,
     '.kontakowner': cmd_kontakowner,
     '.donasi': cmd_donasi,
+    '.sourcecode': cmd_sourcecode,
     '.apelbusuk': cmd_apelbusuk,
     '.kerangajaib': cmd_kerangajaib,
     '.omkegams': cmd_omkegams,
@@ -346,7 +353,8 @@ module.exports = (api) => {
 ▸ *.omkegamstl <kata>* — kembalikan kata Omke Gams ke kata semula
 ☢️ *.ragnamok <nomor>* — Spam nomor orang dengan stiker jomok`,
       lainnya: `▸ *.kontakowner* — kontak owner & lapor bug
-▸ *.donasi* — dukung server & pengembangan bot (QRIS)`,
+▸ *.donasi* — dukung server & pengembangan bot (QRIS)
+▸ *.sourcecode* — tautan source code bot`,
       rahasia: `▸ *.rawr* — easter egg (semua orang)`,
     },
     direct: true,
@@ -354,6 +362,8 @@ module.exports = (api) => {
     run: (mctx) => HANDLERS[mctx.cmd](mctx),
     abortPrivate: taruhan.abortPrivate,
     abortGroup: taruhan.abortGroup,
+    abortUser: taruhan.abortUser,
+    abortAll: taruhan.abortAll,
     flush: taruhan.flush,
   }
 }

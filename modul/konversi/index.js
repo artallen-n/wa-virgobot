@@ -59,7 +59,7 @@ module.exports = (api) => {
     const { from, m, msg, react, reply, send, sock, submit } = mctx
     const { BURIKIN_MAX_SECONDS, bufSha, cachedProduce, cleanTmp, execFileP, hasAudioStream, log, resolveMedia, uid } = core
     const found = resolveMedia(msg, m)
-    if (!found || !found.isVideo) return reply('Kirim video dengan caption *.burikin*, atau balas video dengan *.burikin*\n\nVideo tidak dilenturkan. Kualitas dan audionya dibuat seperti HP jadul. Maksimal 5 menit.')
+    if (!found || !found.isVideo) return reply('Kirim video dengan caption *.burikin*, atau balas video dengan *.burikin*\n\nVideo tidak dilenturkan. Kualitas gambarnya dibuat sangat rendah, audionya pecah dan nyaring seperti speaker rusak. Maksimal 5 menit.')
     return submit(async () => {
       const prefix = `burik_${uid()}`
       const inF = `tmp/${prefix}_in.mp4`
@@ -68,15 +68,16 @@ module.exports = (api) => {
       try {
         const buf = await downloadMediaMessage(found.target, 'buffer', {}, { reuploadRequest: sock.updateMediaMessage })
         fs.writeFileSync(inF, buf)
-        const hit = await cachedProduce('.burikin', [bufSha(buf), BURIKIN_MAX_SECONDS], outF, async () => {
+        const hit = await cachedProduce('.burikin', [bufSha(buf), BURIKIN_MAX_SECONDS, 'burik2'], outF, async () => {
           const audio = await hasAudioStream(inF)
           const args = [
             '-y', '-i', inF, '-t', String(BURIKIN_MAX_SECONDS),
-            '-vf', 'scale=-2:144,fps=8,eq=saturation=0.55',
-            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '48', '-b:v', '60k', '-maxrate', '70k', '-bufsize', '70k',
+            '-vf', 'scale=-2:120,fps=6,eq=saturation=0.25:contrast=1.5:brightness=-0.06,noise=alls=22:allf=t+u',
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '51', '-b:v', '35k', '-maxrate', '45k', '-bufsize', '45k',
             '-pix_fmt', 'yuv420p',
           ]
-          if (audio) args.push('-af', 'highpass=f=300,lowpass=f=3400,aresample=16000', '-c:a', 'aac', '-b:a', '24k', '-ac', '1')
+          // Audio earrape: dinaikkan lalu dipotong (limiter) dan diturunkan lagi, ditambah distorsi bitcrusher
+          if (audio) args.push('-af', 'highpass=f=450,lowpass=f=2600,acrusher=bits=4:mix=0.9:level_in=6:level_out=6,volume=18dB,alimiter=limit=0.2:attack=1:release=50:level=disabled,volume=-9dB,aresample=11025', '-c:a', 'aac', '-b:a', '16k', '-ac', '1')
           else args.push('-an')
           args.push(outF)
           await execFileP('ffmpeg', args)
@@ -283,7 +284,7 @@ module.exports = (api) => {
     menuOrder: 20,
     menus: {
       efek: `▸ *.pudin* — foto/video/GIF dipenyet 68,36% & sangat jelek (video maks. 5 mnt)
-▸ *.burikin* — video bergaya HP jadul (maks. 5 mnt)`,
+▸ *.burikin* — video sangat burik, audio nyaring/pecah gaya HP jadul (maks. 5 mnt)`,
       audio: `▸ *.tomp3* — video atau stiker bersuara jadi MP3`,
       alatgambar: `▸ *.toimg* — balas stiker, jadi gambar
 ▸ *.togif* — balas stiker animasi, jadi GIF

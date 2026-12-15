@@ -67,7 +67,8 @@ function userLoad() {
   core.log(`👤 user.json dimuat: ${Object.keys(userData).length} pemain`)
   return userData
 }
-const userDeleteHooks = [] // dipakai modul (inves, fx) untuk membuang data pemain yang dihapus lewat .deluser
+const userDeleteHooks = [] // dipakai modul (inves, fx, fumo) untuk membuang data pemain yang dihapus lewat .deluser
+const userResetHooks = [] // dipakai modul (inves, fx, fumo) untuk mengosongkan seluruh data pemain lewat .resetall
 const userSaveHooks = [] // dipakai modul (mis. level) untuk tahu bahwa seluruh user.json baru saja tertulis
 // Jangan tulis null ke file kalau data belum dimuat.
 const userSave = () => {
@@ -267,5 +268,5 @@ const REVIVE_WARNING = '⚠️ Jangan mengulangi apa yang telah kamu lakukan seb
 const REVIVE_OK_TEXT = '✨ *KEAJAIBAN*\nKamu terbangun dari alam baka dan hidup kembali.\n\n' + REVIVE_WARNING
 const REVIVE_GAGAL_TEXT = '🕯️ Tidak ada yang terjadi. Arwahmu tetap berada di alam baka. Kamu telah diberi kesempatan dan menyia-nyiakan itu.\n\n' + REVIVE_WARNING
 
-return { makeJsonStore, userStore, judolStore, userIndex, userReindex, userLoad, userDeleteHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameAsking, gameHasPending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_WARNING, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT }
+return { makeJsonStore, userStore, judolStore, userIndex, userReindex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameAsking, gameHasPending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_WARNING, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT }
 }

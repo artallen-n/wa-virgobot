@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Diagnosa cookies & kredensial bot: cookies.txt (Netscape) untuk yt-dlp/gallery-dl,
 // plus cek env penting (BOT_NUMBER, OWNER, PIXIV_COOKIE, SAUCENAO_API_KEY, GDL_COOKIES)
-// dan kunci API di pengaturan.ini (.ai, .fx).
+// dan kunci API di env start.bat/start.sh (HD_API_*, REMBG_API_*, AI_API_*, FX_API*).
 //
 // Pakai:
 //   node cek-cookies.js                          -> file dari GDL_COOKIES / cookies.txt
@@ -55,7 +55,7 @@ const hasEnvSource = envSource.files.length > 0
 // Pengaturan bot (pengaturan.ini). Kalau gagal dibaca, tetap jalan dengan nilai kosong.
 let peng = {}
 try { peng = require('./baca-pengaturan').muatPengaturan().v } catch {}
-const aiProvider = peng.ai_api_provider === 'gemini' ? 'gemini' : 'openai'
+const aiProvider = envVal('AI_API_PROVIDER').toLowerCase() === 'gemini' ? 'gemini' : 'openai'
 
 const mask = (s, keep = 4) => (s.length <= keep * 2 ? '*'.repeat(s.length) : s.slice(0, keep) + '…' + s.slice(-keep))
 
@@ -127,23 +127,24 @@ function checkCredentials() {
     const ai = JSON.parse(fs.readFileSync(cfgPath, 'utf8'))
     if (ai.model) lines.push(`   .ai model lokal  : ${ai.model} (Ollama, cek dengan --live)`)
   } catch {}
-  lines.push(`   .ai API          : ${aiProvider}${peng.ai_api_model ? ` (${peng.ai_api_model})` : ' (ai_api_model kosong)'}`)
+  const aiModelApi = envVal('AI_API_MODEL')
+  lines.push(`   .ai API          : ${aiProvider}${aiModelApi ? ` (${aiModelApi})` : ' (AI_API_MODEL kosong)'}`)
   if (aiProvider === 'gemini') {
-    const gk = String(peng.ai_api_key || '')
-    lines.push(`   ai_api_key       : ${gk ? `ada (${mask(gk)}, ${gk.length} karakter)` : 'kosong (Gemini belum bisa dipakai)'}`)
+    const gk = envVal('AI_API_KEY')
+    lines.push(`   AI_API_KEY       : ${gk ? `ada (${mask(gk)}, ${gk.length} karakter)` : 'kosong (Gemini belum bisa dipakai)'}`)
   }
 
   // .fx: mode harga (gameplay/gambar buatan, asli/pasar nyata) dan kunci API-nya.
-  // Yahoo tidak butuh key; Twelve Data butuh fx_api_key (kunci gratis 32 karakter).
+  // Yahoo tidak butuh key; Twelve Data butuh FX_API_KEY (kunci gratis 32 karakter).
   const fxAsli = peng.fx_harga === 'asli'
-  const fxApi = peng.fx_api === 'twelvedata' ? 'twelvedata' : 'yahoo'
-  const fk = String(peng.fx_api_key || '')
+  const fxApi = envVal('FX_API').toLowerCase() === 'twelvedata' ? 'twelvedata' : 'yahoo'
+  const fk = envVal('FX_API_KEY')
   const fxPakai = fxAsli ? (fxApi === 'twelvedata' && fk ? 'twelvedata' : 'yahoo') : '-'
   lines.push(`   .fx harga        : ${fxAsli ? `asli (sumber: ${fxPakai})` : 'gameplay (pasar buatan, tanpa internet)'}`)
-  if (fk) lines.push(`   fx_api_key       : ada (${mask(fk)}, ${fk.length} karakter)${fxApi === 'twelvedata' ? '' : ' (tidak dipakai: fx_api = yahoo)'}`)
-  else lines.push(`   fx_api_key       : kosong${fxApi === 'twelvedata' ? ' (diperlukan fx_api = twelvedata)' : ' (opsional; fx_api = yahoo tidak butuh key)'}`)
-  if (fk && !/^[0-9a-f]{32}$/i.test(fk)) warns.push('fx_api_key bukan 32 karakter hex; kemungkinan salah salin dari twelvedata.com.')
-  if (fxAsli && fxApi === 'twelvedata' && !fk) warns.push('fx_harga = asli dan fx_api = twelvedata, tapi fx_api_key kosong: .fx akan memakai Yahoo Finance.')
+  if (fk) lines.push(`   FX_API_KEY       : ada (${mask(fk)}, ${fk.length} karakter)${fxApi === 'twelvedata' ? '' : ' (tidak dipakai: FX_API = yahoo)'}`)
+  else lines.push(`   FX_API_KEY       : kosong${fxApi === 'twelvedata' ? ' (diperlukan FX_API = twelvedata)' : ' (opsional; FX_API = yahoo tidak butuh key)'}`)
+  if (fk && !/^[0-9a-f]{32}$/i.test(fk)) warns.push('FX_API_KEY bukan 32 karakter hex; kemungkinan salah salin dari twelvedata.com.')
+  if (fxAsli && fxApi === 'twelvedata' && !fk) warns.push('fx_harga = asli dan FX_API = twelvedata, tapi FX_API_KEY kosong: .fx akan memakai Yahoo Finance.')
 
   console.log(lines.join('\n'))
 }
@@ -291,14 +292,14 @@ async function checkLive() {
   }
 
   if (aiProvider === 'gemini') {
-    const key = String(peng.ai_api_key || '')
+    const key = envVal('AI_API_KEY')
     if (!key) {
-      console.log('   Gemini   : dilewati (ai_api_key kosong)')
+      console.log('   Gemini   : dilewati (AI_API_KEY kosong)')
     } else {
       try {
         const { chatGemini } = require('./modul/_inti/apicadangan')
         const text = await chatGemini({
-          url: peng.ai_api_url, key, model: peng.ai_api_model,
+          url: envVal('AI_API_URL'), key, model: envVal('AI_API_MODEL'),
           messages: [{ role: 'user', content: 'Balas satu kata: ok' }], temperature: 0, maxTokens: 16,
         })
         console.log(`   Gemini   : ✅ key diterima${text ? ` (jawaban: ${text.replace(/\s+/g, ' ').slice(0, 40)})` : ''}`)
@@ -308,19 +309,19 @@ async function checkLive() {
     }
   }
 
-  // Forex (.fx mode asli): Yahoo tanpa key; Twelve Data butuh fx_api_key.
+  // Forex (.fx mode asli): Yahoo tanpa key; Twelve Data butuh FX_API_KEY.
   // Satu permintaan di sini memakai 1 kuota penyedia Twelve Data (800/hari); hitungan fx_api_maks_harian di fx.json bot tidak tersentuh.
   if (peng.fx_harga !== 'asli') {
     console.log('   .fx      : dilewati (fx_harga = gameplay)')
   } else {
-    const key = String(peng.fx_api_key || '')
-    const tw = peng.fx_api === 'twelvedata' && key
+    const key = envVal('FX_API_KEY')
+    const tw = envVal('FX_API').toLowerCase() === 'twelvedata' && key
     try {
       if (tw) {
         const res = await fetchT('https://api.twelvedata.com/price?symbol=EUR/USD', { headers: { Authorization: `apikey ${key}` } }, 20000)
         const j = await res.json().catch(() => null)
-        if (!res.ok) warns.push(`Twelve Data menjawab HTTP ${res.status}; fx_api_key belum bisa dipastikan.`)
-        else if (j?.status === 'error') warns.push(`Twelve Data menolak fx_api_key (kode ${j.code || '?'}): ${String(j.message || 'tanpa pesan').split('\n')[0]}`)
+        if (!res.ok) warns.push(`Twelve Data menjawab HTTP ${res.status}; FX_API_KEY belum bisa dipastikan.`)
+        else if (j?.status === 'error') warns.push(`Twelve Data menolak FX_API_KEY (kode ${j.code || '?'}): ${String(j.message || 'tanpa pesan').split('\n')[0]}`)
         else if (j?.price) console.log(`   .fx      : ✅ fx_api_key diterima (Twelve Data EUR/USD ${j.price}, 1 kuota penyedia terpakai)`)
         else warns.push('Twelve Data menjawab tanpa harga; fx_api_key belum bisa dipastikan.')
       } else {

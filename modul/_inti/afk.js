@@ -71,6 +71,27 @@ function afkSave() {
   } catch (e) { log(`❌ Gagal menyimpan afk.json: ${String(e.message).split('\n')[0]}`) }
 }
 const afkFind = (nums) => { afkLoad(); for (const n of nums) { const k = afkIndex.get(n); if (k) return k } return null }
+// Hapus status AFK satu orang (dipakai .deluser): cocokkan kunci atau ID apa pun.
+function afkHapus(ids) {
+  afkLoad()
+  const set = new Set((Array.isArray(ids) ? ids : [ids]).filter(Boolean).map(String))
+  if (!set.size) return 0
+  let n = 0
+  for (const [k, v] of Object.entries(afkData)) {
+    if (set.has(k) || (Array.isArray(v.ids) && v.ids.some((id) => set.has(String(id))))) { delete afkData[k]; n++ }
+  }
+  if (n) { afkReindex(); afkSave() }
+  return n
+}
+// Kosongkan semua status AFK (dipakai .resetall).
+function afkReset() {
+  afkLoad()
+  const n = Object.keys(afkData).length
+  for (const k of Object.keys(afkData)) delete afkData[k]
+  afkReindex()
+  if (n) afkSave()
+  return n
+}
 
 // Dipanggil untuk setiap pesan masuk (kecuali pesan bot sendiri dan perintah .afk):
 // 1) pengirim yang sedang AFK otomatis dicabut; 2) orang AFK yang di-tag dibalas (dibatasi cooldown).
@@ -118,5 +139,5 @@ async function afkOnMessage({ msg, m, jid, canSpeak, reply }) {
   }
 }
 
-return { pushNames, senderNums, rememberPushName, fmtAfkDur, AFK_REASON_MAX, afkReindex, afkLoad, afkSave, afkFind, afkOnMessage, get afkData() { return afkData } }
+return { pushNames, senderNums, rememberPushName, fmtAfkDur, AFK_REASON_MAX, afkReindex, afkLoad, afkSave, afkFind, afkHapus, afkReset, afkOnMessage, get afkData() { return afkData } }
 }

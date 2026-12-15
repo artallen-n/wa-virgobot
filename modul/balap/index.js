@@ -154,6 +154,36 @@ module.exports = (api) => {
     return 1
   }
 
+  // .deluser: batalkan taruhan satu pemain pada balapan fase 'open' + kembalikan saldo.
+  function abortUser(key, ids = []) {
+    const labels = new Set([key, ...(Array.isArray(ids) ? ids : [])].filter(Boolean).map(String))
+    let n = 0
+    for (const r of [...races.values()]) {
+      if (r.phase !== 'open') continue
+      for (const [k, b] of [...r.bets]) {
+        if (!labels.has(String(k)) && !labels.has(String(b.key))) continue
+        if (b.hold) { api.wager.refund(b.hold); b.hold = null }
+        api.wager.leave(b.key, GAME)
+        r.bets.delete(k)
+        n++
+        api.log(`🏇 balap ${r.jid} taruhan ${b.key} dibatalkan (pemain dihapus)`)
+        sock()?.sendMessage(r.jid, { text: `❎ Pemain dihapus. Taruhan balap ${b.name} (${api.rp(b.amount)}) dikembalikan.` }).catch(() => {})
+      }
+      if (!r.bets.size && races.get(r.jid) === r) drop(r)
+    }
+    return n
+  }
+  // .resetall: hentikan semua balapan (fase open direfund dulu; fase run sudah diputuskan).
+  function abortAll() {
+    let n = 0
+    for (const r of [...races.values()]) {
+      if (r.phase === 'open') refundAll(r)
+      drop(r)
+      n++
+    }
+    return n
+  }
+
   async function playAnimation(r, frames, finalText) {
     const edit = (key, text) => sock().sendMessage(r.jid, { text, edit: key })
     const fallback = () => sock()?.sendMessage(r.jid, { text: finalText }).catch((e) => api.log(`⚠️ balap kirim hasil gagal: ${String(e.message).split('\n')[0]}`))
@@ -286,6 +316,8 @@ module.exports = (api) => {
     cmds: ['.balap'],
     run,
     abortGroup,
+    abortUser,
+    abortAll,
     flush: () => { for (const r of [...races.values()]) { if (r.phase === 'open') refundAll(r); drop(r) } },
     _sim: { races, pickRaceHorses, pickWinner, finishOrder, raceFrames, settleRace, closeRace, HORSE_POOL },
   }

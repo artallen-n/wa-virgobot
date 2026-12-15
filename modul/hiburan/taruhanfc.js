@@ -88,6 +88,13 @@ module.exports = (api, anim = null) => {
   }
   const abortPrivate = () => abortList([...sessions], 'mode privat', '❎ Mode privat diaktifkan. Lempar koin dibatalkan.')
   const abortGroup = (jid) => abortList([...sessions].filter((s) => s.jid === jid), 'grup nonaktif', '❎ Bot dinonaktifkan di grup ini. Lempar koin dibatalkan.')
+  // .deluser: batalkan sesi yang melibatkan pemain yang dihapus + kembalikan taruhan.
+  function abortUser(key, ids = []) {
+    const labels = new Set([key, ...(Array.isArray(ids) ? ids : [])].filter(Boolean).map(String))
+    const list = [...sessions].filter((s) => [...s.idsA, ...s.idsB].some((id) => labels.has(String(id))))
+    return abortList(list, 'pemain dihapus', '❎ Pemain dihapus. Lempar koin dibatalkan.')
+  }
+  const abortAll = () => { let n = 0; for (const s of [...sessions]) { cancel(s); n++ } return n }
   const flush = () => { for (const s of [...sessions]) cancel(s) }
 
   async function challenge(c, req) {
@@ -225,5 +232,5 @@ module.exports = (api, anim = null) => {
     return challenge(c, req).then(() => true)
   }
 
-  return { handle, abortPrivate, abortGroup, flush }
+  return { handle, abortPrivate, abortGroup, abortUser, abortAll, flush }
 }

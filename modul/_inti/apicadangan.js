@@ -4,7 +4,7 @@
 // Key API TIDAK pernah dimasukkan ke pesan galat (lihat `bersih`).
 
 const DEFAULT_MAKS_HASIL = 40 * 1024 * 1024 // batas ukuran gambar hasil API bawaan (byte); pemanggil boleh mengirim o.maksHasil
-const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta' // alamat resmi Gemini bila ai_api_url dikosongkan
+const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta' // alamat resmi Gemini bila AI_API_URL dikosongkan
 
 const isImg = (b) => {
   if (!b || b.length < 12) return null
@@ -125,7 +125,7 @@ const pesanOpenAI = ({ images, ...m }) => (images?.length
 // Chat kompatibel OpenAI. o: { url, key, model, messages, temperature, maxTokens, signal }
 async function chatOpenAI(o) {
   if (!o.url) throw bikinGalat('API belum diisi', o.key, { kode: 'kosong' })
-  if (!o.model) throw bikinGalat('ai_api_model belum diisi', o.key, { kode: 'kosong' })
+  if (!o.model) throw bikinGalat('AI_API_MODEL belum diisi', o.key, { kode: 'kosong' })
   const url = /\/chat\/completions\/?$/.test(o.url) ? o.url : o.url.replace(/\/+$/, '') + '/chat/completions'
   const headers = { 'Content-Type': 'application/json' }
   if (o.key) headers.Authorization = `Bearer ${o.key}`
@@ -178,8 +178,8 @@ function thinkingOptions(model) {
 // o: { url, key, model, messages, temperature, maxTokens, signal }
 // url boleh kosong -> memakai alamat resmi. Kalau url sudah berisi ":generateContent", dipakai apa adanya.
 async function chatGemini(o) {
-  if (!o.key) throw bikinGalat('kunci Gemini (ai_api_key) belum diisi', o.key, { kode: 'kosong' })
-  if (!o.model) throw bikinGalat('ai_api_model belum diisi (contoh: gemini-2.5-flash)', o.key, { kode: 'kosong' })
+  if (!o.key) throw bikinGalat('kunci Gemini (AI_API_KEY) belum diisi', o.key, { kode: 'kosong' })
+  if (!o.model) throw bikinGalat('AI_API_MODEL belum diisi (contoh: gemini-2.5-flash)', o.key, { kode: 'kosong' })
   const model = String(o.model).trim().replace(/^models\//, '')
   const base = String(o.url || GEMINI_BASE).replace(/\/+$/, '')
   const url = /:generateContent\/?$/i.test(base) ? base : `${base}/models/${encodeURIComponent(model)}:generateContent`

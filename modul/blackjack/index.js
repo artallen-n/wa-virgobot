@@ -108,6 +108,25 @@ module.exports = (api) => {
     list.forEach(batalGrup)
     return list.length
   }
+  // .deluser: batalkan tangan milik pemain yang dihapus + kembalikan taruhan.
+  function abortUser(key, ids = []) {
+    const labels = new Set([key, ...(Array.isArray(ids) ? ids : [])].filter(Boolean).map(String))
+    const list = [...hands.values()].filter((h) => labels.has(String(h.key)))
+    for (const h of list) {
+      const bet = h.bet
+      const jid = h.jid
+      clearHand(h, true)
+      api.log(`🃏 bj ${h.key} dibatalkan (pemain dihapus)`)
+      const sock = api.getSock()
+      if (sock && jid) sock.sendMessage(jid, { text: `❎ Pemain dihapus. Blackjack dibatalkan dan taruhan ${api.rp(bet)} dikembalikan.` }).catch(() => {})
+    }
+    return list.length
+  }
+  function abortAll() {
+    let n = 0
+    for (const h of [...hands.values()]) { clearHand(h, true); n++ }
+    return n
+  }
 
   function finish(h) {
     h.done = true
@@ -205,6 +224,8 @@ module.exports = (api) => {
     run,
     abortPrivate,
     abortGroup,
+    abortUser,
+    abortAll,
     flush: () => { for (const h of [...hands.values()]) clearHand(h, true) },
     _sim: { handValue, isBlackjack, payoutOf, freshDeck },
   }

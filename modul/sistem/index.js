@@ -12,7 +12,7 @@ module.exports = (api) => {
   // Ringkasan status pengaturan.ini untuk .ping/.info
   const iniRingkas = (P, singkat = false) => {
     if (!P || !P.ada) return '⚠️ pengaturan.ini tidak ada/tidak terbaca (semua nilai bawaan)'
-    const n = Object.keys(P.v).length
+    const n = Number.isFinite(P.jumlah) ? P.jumlah : Object.keys(P.v).length
     const ubah = P.berubah.length
     if (singkat) return `⚙️ pengaturan.ini: ${n} nilai${ubah ? ` · ${ubah} diubah` : ' (semua bawaan)'}`
     return `📄 pengaturan.ini: ✅ terbaca, ${n} nilai${ubah ? `, ${ubah} diubah dari bawaan` : ' (semua nilai = bawaan)'}${P.dibuat ? ', dibuat otomatis dari pengaturan.contoh.ini' : ''}${P.warnings.length ? ` · ${P.warnings.length} peringatan (lihat terminal)` : ''}`

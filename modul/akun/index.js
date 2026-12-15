@@ -1,5 +1,6 @@
 // modul/akun/index.js — dipindahkan dari virgobot.js. Data & mesin permainan tetap di file utama (api.core).
 const { aliasTeks } = require('../_inti/alias')
+const limit = require('../_inti/limitharian')
 module.exports = (api) => {
 const core = api.core
 
@@ -112,7 +113,7 @@ async function cmdSetbio(c) {
 }
 
 async function cmdDelUser(c) {
-  const { findPlayerTarget, judolLoad, judolSave, log, playerIsOwner, playerWho, userData, userDeleteHooks, userFind, userIndex, userSave } = core
+  const { afkHapus, findPlayerTarget, judolLoad, judolSave, log, playerIsOwner, playerWho, userData, userDeleteHooks, userFind, userIndex, userSave } = core
   const { m, arg, isOwner, realOwner, from, reply } = c
   if (!isOwner) return reply('❌ Khusus owner.')
   const firstTok = arg.split(/\s+/).filter(Boolean)[0] || ''
@@ -128,15 +129,99 @@ async function cmdDelUser(c) {
   const isSelf = !!myKey && key === myKey
   if (playerIsOwner(rec) && !isSelf && !realOwner) return reply('❌ Tidak bisa menghapus data owner.')
   const label = `${rec.nama || 'Pengguna'} (${rec.nomor || key})`
+  const ids = [...new Set([key, rec.nomor, ...(Array.isArray(rec.ids) ? rec.ids : [])].filter(Boolean).map(String))]
+
+  // 1) Batalkan permainan/taruhan aktif target dulu (refund lawan & target; data target dihapus setelahnya).
+  let gameCount = 0
+  try { gameCount = Number(api.abortUserGames?.(key, ids)) || 0 } catch (e) { log(`⚠️ .deluser batalkan game: ${String(e.message).split('\n')[0]}`) }
+  // 2) Hook modul (inves, fx, fumo): kembalikan label file yang benar-benar punya data target.
+  const modLabels = []
+  for (const f of userDeleteHooks) {
+    try {
+      const r = f(key, ids)
+      if (typeof r === 'string' && r) modLabels.push(r)
+    } catch (e) { log(`⚠️ .deluser hook modul: ${String(e.message).split('\n')[0]}`) }
+  }
+  // 3) Hapus akun & data judol.
   for (const [id, k] of [...userIndex]) if (k === key) userIndex.delete(id)
   delete userData[key]
   userSave()
-  for (const f of userDeleteHooks) { try { f(key) } catch (e) { log(`⚠️ .deluser hook modul: ${String(e.message).split('\n')[0]}`) } } // buang data modul (inves, fx)
-  let judolRemoved = false
   const jd = judolLoad()
-  if (jd[key]) { delete jd[key]; judolSave(); judolRemoved = true }
-  log(`🗑️ .deluser ${key} (${rec.nama || '-'}) oleh ${from}${judolRemoved ? ' + data judol' : ''}`)
-  return reply(`✅ User *${label}* dihapus dari user.json${judolRemoved ? ' dan data judol' : ''}.`)
+  const judolRemoved = !!jd[key]
+  if (judolRemoved) { delete jd[key]; judolSave() }
+  // 4) Hapus jatah harian & status AFK.
+  let limitRemoved = 0
+  try { limitRemoved = limit.hapus({ makeStore: api.makeJsonStore, log, key, ids }) } catch (e) { log(`⚠️ .deluser limit_harian: ${String(e.message).split('\n')[0]}`) }
+  let afkRemoved = 0
+  try { afkRemoved = afkHapus(ids) } catch (e) { log(`⚠️ .deluser afk: ${String(e.message).split('\n')[0]}`) }
+  // 5) Buang sisa hold/busy milik target (kalau ada yang tidak terikat sesi).
+  try { api.wager?.forget?.(key) } catch (e) { log(`⚠️ .deluser wager: ${String(e.message).split('\n')[0]}`) }
+
+  const modLine = (file, desc) => (modLabels.includes(file) ? `• ${file} — ${desc} dihapus` : `• ${file} — tidak ada data`)
+  const lines = [
+    `• user.json — akun, wallet, XP/level, bio dihapus`,
+    judolRemoved ? `• dataplayerjudol.json — data judol, pinjol, daily dihapus` : `• dataplayerjudol.json — tidak ada data`,
+    modLine('inves.json', 'posisi investasi & koin'),
+    modLine('fx.json', 'posisi forex'),
+    modLine('fumo.json', 'koleksi gacha'),
+    limitRemoved ? `• limit_harian.json — jatah harian dihapus` : `• limit_harian.json — tidak ada data`,
+    afkRemoved ? `• afk.json — status AFK dihapus` : `• afk.json — tidak ada data`,
+    gameCount ? `• Permainan aktif — ${gameCount} dibatalkan & taruhan dikembalikan` : `• Permainan aktif — tidak ada`,
+  ]
+  log(`🗑️ .deluser ${key} (${rec.nama || '-'}) oleh ${from}${judolRemoved ? ' + data judol' : ''}${modLabels.length ? ` + ${modLabels.join(', ')}` : ''}${gameCount ? ` + ${gameCount} game` : ''}`)
+  return reply(`✅ Data pemain *${label}* dihapus seluruhnya:\n${lines.join('\n')}\n\nKetik *.daftar* untuk mendaftar ulang.`)
+}
+
+async function cmdResetAll(c) {
+  const { afkReset, judolLoad, judolSave, log, userData, userIndex, userResetHooks, userSave } = core
+  const { realOwner, from, reply } = c
+  if (!realOwner) return reply('❌ Khusus owner.')
+  const nUser = Object.keys(userData).length
+  const jd = judolLoad()
+  const nJudol = Object.keys(jd).length
+
+  // 1) Hentikan semua permainan berjalan (modul game membatalkan timer/hold) lalu kosongkan wager.
+  const holdCount = Number(api.wager?.holdCount?.()) || 0
+  let gameCount = 0
+  try { gameCount = Number(api.abortAllGames?.('reset semua data')) || 0 } catch (e) { log(`⚠️ .resetall batalkan game: ${String(e.message).split('\n')[0]}`) }
+  try { api.wager?.clearAll?.() } catch (e) { log(`⚠️ .resetall wager: ${String(e.message).split('\n')[0]}`) }
+  // 2) Hook reset modul (inves, fx, fumo).
+  const modRes = new Map()
+  for (const f of userResetHooks || []) {
+    try {
+      const r = f()
+      if (r && typeof r === 'object' && r.label) modRes.set(String(r.label), Number(r.count) || 0)
+    } catch (e) { log(`⚠️ .resetall hook modul: ${String(e.message).split('\n')[0]}`) }
+  }
+  // 3) Kosongkan akun & data judol.
+  for (const k of Object.keys(userData)) delete userData[k]
+  userIndex.clear()
+  userSave()
+  for (const k of Object.keys(jd)) delete jd[k]
+  judolSave()
+  // 4) Kosongkan jatah harian & status AFK.
+  let nLimit = 0
+  try { nLimit = limit.hapusSemua({ makeStore: api.makeJsonStore, log }) } catch (e) { log(`⚠️ .resetall limit_harian: ${String(e.message).split('\n')[0]}`) }
+  let nAfk = 0
+  try { nAfk = afkReset() } catch (e) { log(`⚠️ .resetall afk: ${String(e.message).split('\n')[0]}`) }
+
+  const modLine = (file) => {
+    if (!modRes.has(file)) return `• ${file} — tidak ada data`
+    const n = modRes.get(file)
+    return n ? `• ${file} — ${n} pemain dihapus` : `• ${file} — sudah kosong`
+  }
+  const lines = [
+    `• user.json — ${nUser} pemain dihapus`,
+    `• dataplayerjudol.json — ${nJudol} entri dihapus`,
+    modLine('inves.json'),
+    modLine('fx.json'),
+    modLine('fumo.json'),
+    `• limit_harian.json — ${nLimit} entri dihapus`,
+    `• afk.json — ${nAfk} status AFK dihapus`,
+    `• taruhan.json — ${holdCount} hold dihapus${gameCount ? `, ${gameCount} permainan dibatalkan` : ''}`,
+  ]
+  log(`♻️ .resetall oleh ${from}: ${nUser} pemain, ${nJudol} data judol dihapus`)
+  return reply(`♻️ *SEMUA DATA PEMAIN DIHAPUS*\n${lines.join('\n')}\n\nFile global tidak disentuh: config.json, ai_config.json, status.json.`)
 }
 
 const HANDLERS = {
@@ -144,6 +229,7 @@ const HANDLERS = {
   '.profile': cmdProfile,
   '.setbio': cmdSetbio,
   '.deluser': cmdDelUser,
+  '.resetall': cmdResetAll,
 }
 
 return {
@@ -153,7 +239,8 @@ return {
     akun: (cf) => `▸ *.daftar [nomor/nama]* — daftar akun bot
 ▸ *.profile [nomor/@tag]* — lihat profil (alias ${aliasTeks('.profile', { tebal: true, pemisah: ' / ' })})
 ▸ *.setbio <teks>* — atur bio (maks. 250 karakter)`,
-    rahasia: (cf) => `🗑️ *.deluser <nomor/@tag>* (alias ${aliasTeks('.deluser', { tebal: true, pemisah: ' / ' })}) — hapus user dari user.json dan data judol (owner).`,
+    rahasia: (cf) => `🗑️ *.deluser <nomor/@tag>* (alias ${aliasTeks('.deluser', { tebal: true, pemisah: ' / ' })}) — hapus SEMUA data satu pemain: user.json, dataplayerjudol.json, inves.json, fx.json, fumo.json, limit_harian.json, afk.json, taruhan (owner).
+♻️ *.resetall* — hapus SEMUA data pemain seperti bot baru (khusus owner asli).`,
   },
   cmds: Object.keys(HANDLERS),
   run: (c) => HANDLERS[c.cmd](c),

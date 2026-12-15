@@ -1,5 +1,5 @@
 // modul/hd/index.js — .hd (alias di _inti/alias.js): perbesar gambar sesuai hd_skala (bawaan 2x), khusus anime.
-// URUTAN: (1) mesin lokal pilihan hd_mesin (waifu2x-ncnn-vulkan atau realcugan-ncnn-vulkan)  ->  (2) API cadangan (hd_api_* di pengaturan.ini, opsional).
+// URUTAN: (1) mesin lokal pilihan hd_mesin (waifu2x-ncnn-vulkan atau realcugan-ncnn-vulkan)  ->  (2) API cadangan (HD_API_* di env start.bat/start.sh, opsional).
 //  - hd_lokal = tidak  -> lokal dilewati, langsung API.
 //  - waifu2x tidak ditemukan / error / timeout -> API. API kosong -> pesan jelas ke pengguna.
 //  - Gambar yang DIKIRIM dibatasi hd_input_maks_px (sisi terpanjang, bawaan 2560). Hasil = ukuran asli x hd_skala.
@@ -84,7 +84,7 @@ module.exports = (api) => {
     if (found.isVideo) return reply('❌ .hd hanya untuk gambar (bukan video/GIF).')
     const b0 = B()
     // Sudah jelas tidak ada jalan sama sekali: jangan antre dan jangan unduh gambar dulu
-    if (!b0.hd_lokal && !b0.hd_api_url) return reply('❌ .hd dimatikan: hd_lokal = tidak dan hd_api_url belum diisi di pengaturan.ini.')
+    if (!b0.hd_lokal && !b0.hd_api_url) return reply('❌ .hd dimatikan: hd_lokal = tidak dan HD_API_URL belum diisi di start.bat/start.sh.')
     // Kunci jatah = akun pemain (me.key), bukan from: nomor dan LID orang yang sama tetap satu jatah.
     const opsi = () => ({
       makeStore: api.makeJsonStore, log, isOwner, perintah: 'hd', key: me.key,
@@ -135,7 +135,7 @@ module.exports = (api) => {
             return reply(`❌ .hd gagal.\n• Lokal: ${alasanLokal}\n• API: ${bersih(e.message, b.hd_api_key)}`)
           }
         }
-        if (!out) return reply(`❌ .hd belum bisa dipakai: ${alasanLokal}, dan API cadangan (hd_api_url) belum diisi.`)
+        if (!out) return reply(`❌ .hd belum bisa dipakai: ${alasanLokal}, dan API cadangan (HD_API_URL) belum diisi.`)
 
         const ext = isImg(out) || 'png'
         let kirim = { document: out, mimetype: `image/${ext === 'jpg' ? 'jpeg' : ext}`, fileName: `hd_${uid()}.${ext}` }

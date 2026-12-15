@@ -375,7 +375,7 @@ module.exports = (api) => {
   const maxLev = (pair) => (pair === 'btcusd' ? levCapBtc : levCap)
   const SPREAD = (cfg.fx_spread_persen ?? 0.01) / 100
   const feed = buatFeed({ key: API_KEY, maksHarian: MAX_DAY, log: (t) => api.log(t), hitung: () => load().api, simpan: () => persist() })
-  if (REAL && cfg.fx_api === 'twelvedata' && !API_KEY) api.log('⚠️ fx: fx_api = twelvedata tapi fx_api_key kosong, memakai yahoo')
+  if (REAL && cfg.fx_api === 'twelvedata' && !API_KEY) api.log('⚠️ fx: FX_API = twelvedata tapi FX_API_KEY kosong, memakai yahoo')
   const load = () => {
     if (data) return data
     const raw = store.read()
@@ -390,7 +390,16 @@ module.exports = (api) => {
     return data
   }
   const persist = () => store.save(data)
-  if (api.onUserDelete) api.onUserDelete((key) => { if (purge(load(), key)) persist() })
+  if (api.onUserDelete) api.onUserDelete((key) => { if (purge(load(), key)) { persist(); return 'fx.json' } return null })
+  // .resetall: kosongkan posisi semua pemain (salt & hitungan API penyedia tetap)
+  if (api.onUserReset) api.onUserReset(() => {
+    const d = load()
+    const n = Object.keys(d.pos).length
+    if (!n) return { label: 'fx.json', count: 0 }
+    d.pos = {}
+    persist()
+    return { label: 'fx.json', count: n }
+  })
 
   const price = (pair, m) => (PAIRS[pair].base * m).toFixed(PAIRS[pair].dec).replace('.', ',')
   const isReal = (pos) => pos.mode === 'asli'

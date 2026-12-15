@@ -78,7 +78,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.4.1 alpha'
+const BOT_VERSION = '1.4.2 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -477,12 +477,12 @@ const { GROUP_ONLY_TEXT, GROUP_CMDS, participantNums, findParticipant, isAdminP,
 const qrInti = require('./modul/_inti/qr')(intiCore)
 const { QR_MAX_BYTES, QRSCAN_SIZES, QRSCAN_MAX_REPLY } = qrInti
 const afkInti = require('./modul/_inti/afk')(intiCore)
-const { pushNames, senderNums, rememberPushName, fmtAfkDur, AFK_REASON_MAX, afkReindex, afkLoad, afkSave, afkFind, afkOnMessage } = afkInti
+const { pushNames, senderNums, rememberPushName, fmtAfkDur, AFK_REASON_MAX, afkReindex, afkLoad, afkSave, afkFind, afkHapus, afkReset, afkOnMessage } = afkInti
 const { USER_FILE, JUDOL_FILE, WAGER_FILE, START_WALLET, WALLET_MAX, BIO_MAX, BIO_MAX_LINES, GENDER_CUSTOM_MAX, TRANSFER_MIN, DEAD_TAX, GAME_WAIT_MS, NEED_DAFTAR, rp } = require('./modul/_inti/dasar')(intiCore)
 const { VASEKTOMI_BONUS, ORGAN_MAX, ORGAN_DEATH, ORGAN_PRIZE, REVIVE_MAX, vasektomiExecute, organResolve, reviveExecute, registerPlayer, registerDone, playerIsOwner } = require('./modul/_inti/takdir')(intiCore)
 const { SLOT_MIN_BET, SLOT_COOLDOWN_MS, slotExecute, slotText, slotReplyError, slotSecretHint } = require('./modul/_inti/slot')(intiCore)
 const { PINJOL_LIMITS, PINJOL_MIN, PINJOL_TOTAL_MAX, pinjolOf, pinjolState, pinjolSettle, pinjolQuote, pinjolAmbil, pinjolBayar, pinjolDur, pinjolLevelText, pinjolTail, pinjolStatusText, pinjolWalletBlock, pinjolInfoText, pinjolErrorText, pinjolTermsText, pinjolCairText } = require('./modul/_inti/pinjol')(intiCore)
-const { makeJsonStore, userIndex, userLoad, userDeleteHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT } = require('./modul/_inti/pemain')(intiCore)
+const { makeJsonStore, userIndex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT } = require('./modul/_inti/pemain')(intiCore)
 const { TOBAT_COOLDOWN_MS, tobatApply, wager, quiz, warnJudi } = require('./modul/_inti/taruhan')(intiCore)
 const { playerReply } = require('./modul/_inti/balasan')(intiCore)
 
@@ -545,11 +545,14 @@ const modApi = {
   isShuttingDown: () => shuttingDown,
   privateMode: () => loadConf().privateBot === true, // game memakai ini di timeout: pemain tidak bisa membalas selama mode privat
   abortPrivateGames,
+  abortUserGames,
+  abortAllGames,
   groupOff: (jid) => String(jid).endsWith('@g.us') && !loadConf().groups.includes(jid), // idem, untuk grup yang di-.nonaktif
   abortGroupGames,
   chatOwner,
   onUserSave: (fn) => { userSaveHooks.push(fn) },
   onUserDelete: (fn) => { userDeleteHooks.push(fn) },
+  onUserReset: (fn) => { userResetHooks.push(fn) },
 }
 // Pintu masuk modul ke fungsi/variabel inti. Berupa getter supaya nilainya dibaca saat dipakai (aman dari urutan deklarasi,
 // dan variabel yang berubah seperti afkData/userData selalu terbaru). Hanya nama yang dipakai modul fitur yang dibuka.
@@ -621,6 +624,7 @@ modApi.core = {
   get userFind() { return userFind },
   get userIndex() { return userIndex },
   get userLoad() { return userLoad },
+  get userResetHooks() { return userResetHooks },
   get userSave() { return userSave },
   get withTimeout() { return withTimeout },
   ROOT_DIR: __dirname,
@@ -683,8 +687,10 @@ modApi.core = {
   get addTestOwners() { return addTestOwners },
   get afkData() { return afkInti.afkData },
   get afkFind() { return afkFind },
+  get afkHapus() { return afkHapus },
   get afkLoad() { return afkLoad },
   get afkReindex() { return afkReindex },
+  get afkReset() { return afkReset },
   get afkSave() { return afkSave },
   get animatedWebpToGif() { return animatedWebpToGif },
   get botCpuUsage() { return botCpuUsage },
@@ -909,6 +915,31 @@ function abortPrivateGames(why = 'mode privat') {
     catch (e) { log(`⚠️ Modul ${mod.name} (abortPrivate): ${String(e.message).split('\n')[0]}`) }
   }
   if (total) log(`🔒 ${total} permainan dibatalkan karena ${why}`)
+  return total
+}
+
+// Pemain dihapus lewat .deluser: modul game membatalkan permainan berjalan yang melibatkan pemain itu
+// (key / ids) dan mengembalikan taruhan supaya lawan tidak dirugikan.
+function abortUserGames(key, ids = []) {
+  let total = 0
+  for (const mod of MODS) {
+    if (typeof mod.abortUser !== 'function') continue
+    try { total += Number(mod.abortUser(key, ids)) || 0 }
+    catch (e) { log(`⚠️ Modul ${mod.name} (abortUser): ${String(e.message).split('\n')[0]}`) }
+  }
+  if (total) log(`🛑 ${total} permainan dibatalkan karena pemain dihapus`)
+  return total
+}
+
+// .resetall: hentikan semua permainan berjalan (modul game membersihkan hold/timernya), data pemain lalu dikosongkan.
+function abortAllGames(why = 'reset semua data') {
+  let total = 0
+  for (const mod of MODS) {
+    if (typeof mod.abortAll !== 'function') continue
+    try { total += Number(mod.abortAll(why)) || 0 }
+    catch (e) { log(`⚠️ Modul ${mod.name} (abortAll): ${String(e.message).split('\n')[0]}`) }
+  }
+  if (total) log(`♻️ ${total} permainan dibatalkan karena ${why}`)
   return total
 }
 

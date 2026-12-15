@@ -248,10 +248,23 @@ module.exports = (api) => {
   if (api.onUserDelete) api.onUserDelete((key) => {
     const d = load()
     const bag = d.pos[key]
-    if (!bag) return
+    if (!bag) return null
     delete d.pos[key]
     for (const coin of Object.keys(bag)) if (!Object.values(d.pos).some((b) => b && b[coin])) { delete d.coins[coin]; cache.delete(coin) }
     persist()
+    return 'inves.json'
+  })
+  // .resetall: kosongkan semua posisi & koin
+  if (api.onUserReset) api.onUserReset(() => {
+    const d = load()
+    const n = Object.keys(d.pos).length
+    const coins = Object.keys(d.coins).length
+    if (!n && !coins) return { label: 'inves.json', count: 0 }
+    d.pos = {}
+    d.coins = {}
+    cache.clear()
+    persist()
+    return { label: 'inves.json', count: n }
   })
 
   const pct = (v, base) => {

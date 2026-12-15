@@ -12,4 +12,31 @@ export PIXIV_COOKIE=''              # boleh dikosongkan
 export GDL_COOKIES="$HOME/stickerbot/cookies.txt"
 export SAUCENAO_API_KEY=''          # boleh dikosongkan
 
+# Kunci API (opsional) — dulu di pengaturan.ini, sekarang di sini.
+# .hd API cadangan
+export HD_API_URL=''
+export HD_API_KEY=''
+export HD_API_KEY_HEADER='Authorization'
+export HD_API_KEY_AWALAN='Bearer'
+export HD_API_FIELD='image'
+export HD_API_PARAM=''
+export HD_API_HASIL=''
+# .rembg API cadangan
+export REMBG_API_URL=''
+export REMBG_API_KEY=''
+export REMBG_API_KEY_HEADER='Authorization'
+export REMBG_API_KEY_AWALAN='Bearer'
+export REMBG_API_FIELD='image'
+export REMBG_API_PARAM=''
+export REMBG_API_HASIL=''
+# .ai API cadangan (openai = kompatibel OpenAI, wajib URL; gemini = cukup KEY)
+export AI_API_PROVIDER='openai'
+export AI_API_URL=''
+export AI_API_KEY=''
+export AI_API_MODEL=''
+export AI_API_GAMBAR='ya'
+# .fx harga asli (yahoo / twelvedata; KEY wajib bila twelvedata)
+export FX_API='yahoo'
+export FX_API_KEY=''
+
 exec node virgobot.js

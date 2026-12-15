@@ -174,6 +174,35 @@ function kembalikan(token, o = {}) {
   return true
 }
 
+// Hapus data satu orang (dipakai .deluser): cocokkan kunci atau ID apa pun.
+function hapus(o = {}) {
+  if (typeof o.log === 'function') logFn = o.log
+  buka(o.makeStore)
+  const labels = new Set([...(Array.isArray(o.ids) ? o.ids : []), o.key].filter(Boolean).map(String))
+  if (!labels.size) return 0
+  let n = 0
+  for (const [k, e] of Object.entries(data.orang)) {
+    if (!e || typeof e !== 'object' || Array.isArray(e)) continue
+    if (labels.has(k) || (Array.isArray(e.ids) && e.ids.some((id) => labels.has(String(id))))) {
+      delete data.orang[k]
+      n++
+    }
+  }
+  if (n) simpan()
+  return n
+}
+
+// Kosongkan semua entri (dipakai .resetall): seperti file baru, tanggal diisi ulang saat dipakai.
+function hapusSemua(o = {}) {
+  if (typeof o.log === 'function') logFn = o.log
+  buka(o.makeStore)
+  const n = Object.keys(data.orang).length
+  data.orang = {}
+  data.tanggal = ''
+  simpan()
+  return n
+}
+
 // Pesan jatah habis, satu format untuk ketiga perintah.
 const teksHabis = (perintah, r) => {
   if (r && r.tutup) return `❌ ${perintah} sedang ditutup untuk member.`
@@ -183,4 +212,4 @@ const teksHabis = (perintah, r) => {
 // Ekor caption/footer untuk member: " • 🎟️ sisa 3/5". Owner = kosong.
 const teksSisa = (jatah) => (jatah && !jatah.bebas ? ` • 🎟️ sisa ${jatah.sisa}/${jatah.batas}` : '')
 
-module.exports = { ambil, cek, kembalikan, teksReset, teksHabis, teksSisa, hariIni }
+module.exports = { ambil, cek, kembalikan, hapus, hapusSemua, teksReset, teksHabis, teksSisa, hariIni }
