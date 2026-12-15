@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **47 modul fitur**, **100 kunci `pengaturan.ini`** (62 angka + 38 teks), `virgobot.js` ±1.490 baris, versi menu `1.3.4 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **48 modul fitur**, **100 kunci `pengaturan.ini`** (62 angka + 38 teks), `virgobot.js` ±1.490 baris, versi menu `1.4.0 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -85,7 +85,7 @@ wa-virgobot/
 │  ├─ _inti/              MESIN BERSAMA (bukan perintah). Lihat §6.
 │  │  ├─ alias.js         SEMUA alias perintah + kategori .menu (§9.16)
 │  │  └─ limitharian.js   jatah harian .ai/.hd/.rembg (helper murni, §6.3, §9.13)
-│  ├─ <fitur>/index.js    47 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js; siapakahaku/, tebakastronomi/, tebakanatomi/, tebakpribahasa/ punya soal.js; hiburan/ punya taruhanfc.js + koinanim.js)
+│  ├─ <fitur>/index.js    48 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js; siapakahaku/, tebakastronomi/, tebakanatomi/, tebakpribahasa/ punya soal.js; hiburan/ punya taruhanfc.js + koinanim.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
 │  └─ README.md           ringkasan singkat folder modul
 ├─ menu.png  sambutmember.png  qris.png  meme.ttf   aset opsional (versi .jpg/.jpeg pribadi diabaikan git)
@@ -171,7 +171,7 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (tabel di `_inti/alia
 
 ---
 
-## 5. Daftar modul (47)
+## 5. Daftar modul (48)
 
 `direct` = dilayani `handle()` langkah 8. Selain itu lewat `playerCommand`.
 
@@ -207,7 +207,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `balap/` | .balap | game | non-direct; hanya grup; `api.wager`; `abortGroup` (hanya fase `open`); §9.11, §9.15 |
 | `gacha/` | .gacha .koleksi .pajang .copot | game | non-direct; `fumo.json`; §9.11 |
 | `blackjack/` | .bj | game | non-direct; `api.wager`; `abortPrivate` + `abortGroup` (§9.15) |
-| `suit/` | .suit | game | non-direct; `api.wager`; `expose.dmPick` = pengecualian whitelist untuk pilihan lewat chat pribadi (§9.14); `abortPrivate` + `abortGroup` (§9.15) |
+| `suit/` | .suit | game | non-direct; `api.wager`; `expose.dmPick` = pengecualian whitelist untuk pilihan lewat chat pribadi (§9.14); `abortPrivate` + `abortGroup` (§9.15); `.suit @user all` = all-in seluruh wallet penantang (§9.13) |
 | `tictactoe/` | .ttt | game | non-direct; `api.wager`; `abortPrivate` + `abortGroup` (§9.15) |
 | `tebakangka/` | .tebakangka | game | non-direct; `api.quiz` + `api.level`; §9.12 |
 | `tebakkata/` `tebakbendera/` `tebaktokoh/` `tebakunsur/` | .tebakkata .tebakbendera .tebaktokoh .tebakunsur | game | non-direct; `api.quiz` + `api.level` |
@@ -218,6 +218,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `cpns/` (+`soal-twk/tiu/tkp.js`) | .cpns | game | non-direct; `api.quiz` + `api.level`; kuis pilihan ganda TWK/TIU/TKP, jawab huruf A–E; bank soal di `soal-*.js`; §9.13 |
 | `doa/` | .doa | hiburan | non-direct; placebo, tanpa RNG |
 | `announcement/` | .announcement .addbc .delbc .listbc | pengaturan | non-direct; teks polos ke grup aktif yang ada di list bc (owner asli); §9.13 |
+| `utilitas/` | .roll .choose .calc .time .hash .base64 | hiburan, lainnya | direct; murni (tanpa data, tanpa kunci `pengaturan.ini`, tanpa `.daftar`/wallet); pakai `api.core`; `.calc` = penghitung rekursif tanpa `eval`; `.base64 decode` menolak hasil berisi link bila `.antilink` aktif; §9.13 |
 | `_contoh/` | — | — | template fitur baru (tidak dimuat) |
 
 Pemain/ekonomi: `akun/ wallet/ judi/ pinjol/ takdir/` hanya berisi perintah. Data pemain, mesin slot/pinjol/takdir, taruhan, dan balasan angka ada di `_inti/`.
@@ -452,6 +453,8 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | `.gacha` tidak mengurangi saldo / koleksi hilang | `gacha/index.js` (`cmdGacha`) + `fumo.json` (rusak = dibuat ulang, lama jadi `fumo.json.rusak-…`) |
 | Baris `🧸 Plushie` tidak muncul di `.profile` | belum ada yang dipajang, atau modul `gacha` gagal dimuat; sambungan `api.gacha.profileLine` di `akun/index.js` |
 | `.suit .ttt .bj .tebak* .siapakahaku .math .family100 .deretangka` | `<nama>/index.js`; taruhan lewat `api.wager`; hadiah kuis lewat `api.quiz` |
+| `.suit @user all` ditolak / jumlahnya aneh | `suit/index.js` `onChallenge`, blok `if (allIn)`: wallet 0 atau < Rp1.000, utang pinjol aktif, sudahmati, atau saldo lawan < wallet penantang = ditolak sebelum ada yang terkunci. `⚠️ Walletmu berubah ...` = saldo berubah selama peringatan bansos; ulangi perintah; §9.13 |
+| `.roll .choose .calc .time .hash .base64` tidak merespons / hasil aneh | `utilitas/index.js` (`HANDLERS`, `run`). `.calc` menolak angka bergaya ribuan (`1.000`) dan perkalian implisit (`2(3+4)`) dengan sengaja; `.time` memakai `Intl` (zona tetap, bukan jam mesin); `.base64 decode` menolak data biner dan, di grup `.antilink`, hasil berisi link; §9.13 |
 | `.cpns` tidak menanggapi huruf jawaban / soal aneh / log `⚠️ cpns: … dilewati` | `cpns/index.js` (`onText`, `parseBank`, `layout`); soal di `cpns/soal-twk.js`/`soal-tiu.js`/`soal-tkp.js` (format di kepala berkas; lima pilihan + baris `=<huruf>`, pemisah `###`); orang yang sudah salah tidak bisa menjawab lagi di soal itu; hanya grup; §9.13 |
 | `.level`, XP | `level/index.js` (`onAny`) + `user.json` |
 | `.inves`, `.cekkoin`, `.fx` | `inves/index.js`, `fx/index.js` + `inves.json`, `fx.json` |
@@ -484,7 +487,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 
 ### 8.3 Pola log
 
-`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 47 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 186) · `📩 .cmd dari …` · `🏛️ .bansos …` · `😘 iseng …` / `😘 .iseng on/off di …` · `⚠️ iseng: GIF … gagal` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `📋 … ditolak: antrean penuh` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `🎁 .daily … streak … (+N XP)` · `⭐ level up …` · `⚠️ limaribu.mp4 tidak terkirim` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
+`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 48 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 192) · `📩 .cmd dari …` · `🏛️ .bansos …` · `😘 iseng …` / `😘 .iseng on/off di …` · `⚠️ iseng: GIF … gagal` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `📋 … ditolak: antrean penuh` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `🎁 .daily … streak … (+N XP)` · `⭐ level up …` · `⚠️ limaribu.mp4 tidak terkirim` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
 
 ---
 
@@ -521,7 +524,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
    PowerShell: `Get-ChildItem modul -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }`
 2. Tidak ada identifier tak terdefinisi (khususnya `X` yang seharusnya `core.X`). Di **modul fitur**, `fs`/pustaka Node lain di-`require` langsung; `modApi.core` tidak membuka `fs` (§8.2).
-3. Jalankan bot: log menunjukkan **47 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
+3. Jalankan bot: log menunjukkan **48 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
 4. Coba perintah yang disentuh di WhatsApp, termasuk jalur galat dan jalur grup vs pribadi.
 5. Bila menyentuh `pengaturan.contoh.ini` atau `DEFS`: pastikan peringatan `⚠️ pengaturan.ini ...` tidak muncul pada file contoh bersih.
 
@@ -531,13 +534,13 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
 Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 
-- **`package.json`**: `name` = `stickerbot`, `main` = `index.js` (file itu **tidak ada**), dan tidak ada script `start`. Titik masuk sebenarnya `virgobot.js` (lewat `start.bat`/`start.sh`). `version` (`1.3.4-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
+- **`package.json`**: `name` = `stickerbot`, `main` = `index.js` (file itu **tidak ada**), dan tidak ada script `start`. Titik masuk sebenarnya `virgobot.js` (lewat `start.bat`/`start.sh`). `version` (`1.4.0-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
 - **Versi menu**: diambil dari `BOT_VERSION` di `virgobot.js` (dipakai `buildMenu`, `buildMenuFull`, dan `.info`), bukan dari `package.json`; angkanya harus disamakan manual di tiga tempat (§1 butir 14).
 - **Menu `.ragnamok`** bertuliskan "Spam nomor orang dengan stiker jomok" padahal perintahnya hanya membalas penolakan bercanda. Sengaja dibiarkan (§1 butir 2).
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.
 - Nama perintah di log/pesan bisa berbeda dari yang diketik: semua alias tampil sebagai **perintah asli** (mis. `.ytmp4` → `.yt`, `.twitter` → `.x`).
 - Beberapa kalimat bantuan menyebut alias secara manual, tidak lewat `aliasTeks` (§9.16).
-- **Banyak modul mengekspor `_sim`** (mis. `announcement`, `balap`, `gacha`, `cpns`, `fx`, `inves`, `suit`, `blackjack`, `tictactoe`, `level`, `math`, `family100`, `deretangka`, modul tebak-tebakan, `siapakahaku`, `tebakastronomi`/`tebakanatomi`/`tebakpribahasa`, dan `_inti/kuisbank.js` / `_inti/kuistebak.js`) sebagai kait uji untuk skrip simulasi di luar repo (repo tidak punya tes sendiri, lihat §0). Tidak dipakai kode di dalam repo. Jangan dihapus tanpa konfirmasi pemilik repo, karena skrip uji miliknya bisa bergantung padanya.
+- **Banyak modul mengekspor `_sim`** (mis. `announcement`, `utilitas`, `balap`, `gacha`, `cpns`, `fx`, `inves`, `suit`, `blackjack`, `tictactoe`, `level`, `math`, `family100`, `deretangka`, modul tebak-tebakan, `siapakahaku`, `tebakastronomi`/`tebakanatomi`/`tebakpribahasa`, dan `_inti/kuisbank.js` / `_inti/kuistebak.js`) sebagai kait uji untuk skrip simulasi di luar repo (repo tidak punya tes sendiri, lihat §0). Tidak dipakai kode di dalam repo. Jangan dihapus tanpa konfirmasi pemilik repo, karena skrip uji miliknya bisa bergantung padanya.
 - **Atribusi pihak ketiga:** `computeAudioStreamingSidecar` dan patch encode/decode stiker bersuara serta `relaySound` (`_inti/stiker.js`), `refreshSessions` dan `cacheSent` (`_inti/infra.js`), wrapper `sock.sendMessage` dan opsi `makeWASocket` (`virgobot.js`) diadaptasi dari WAudioSticker dan mengacu ke whatsapp-figurinhas-com-som (keduanya MIT). **Jangan hapus komentar atribusi di atas fungsi-fungsi itu maupun `THIRD_PARTY_NOTICES.md`**; kalau fungsinya dipindah atau ditulis ulang total, perbarui keduanya.
 - **Lisensi proyek MIT:** `LICENSE` = MIT License. Jangan mengganti `LICENSE`, menghapus notice hak cipta, atau mengubah jenis lisensi tanpa keputusan tegas pemilik repo. Bagian yang diadaptasi dari proyek MIT lain tetap mencantumkan notice-nya di `THIRD_PARTY_NOTICES.md`.
 

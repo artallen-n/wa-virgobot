@@ -7,6 +7,7 @@ const PICK_MS = 45 * 1000
 const MIN_BET = 1000
 const GAME = 'suit'
 const PICKS = { 1: 'batu', 2: 'gunting', 3: 'kertas' }
+const isAll = (s) => String(s || '').toLowerCase() === 'all' // .suit @user all = taruhan seluruh wallet penantang
 
 function beats(a, b) {
   if (a === b) return 0
@@ -169,7 +170,7 @@ module.exports = (api) => {
   }
 
   function pickPrompt(s, otherName) {
-    return `✊ *PILIHAN SUIT — RAHASIA*\n${api.THIN}\nLawan: *${otherName}*\n${s.bet ? `Taruhan: *${api.rp(s.bet)}*` : 'Gratis, tanpa taruhan.'}\n\nPilih dengan membalas pesan ini:\n1 — Batu ✊\n2 — Gunting ✌️\n3 — Kertas ✋\n\nAtau balas dengan kata *batu* / *gunting* / *kertas*, atau ketik *.suit batu* dan sejenisnya di chat pribadi ini.\n⏳ ${PICK_MS / 1000} detik. Pilihanmu tidak ditampilkan di grup.`
+    return `✊ *PILIHAN SUIT — RAHASIA*\n${api.THIN}\nLawan: *${otherName}*\n${s.bet ? `Taruhan: *${api.rp(s.bet)}*${s.allIn ? ' (ALL-IN penantang)' : ''}` : 'Gratis, tanpa taruhan.'}\n\nPilih dengan membalas pesan ini:\n1 — Batu ✊\n2 — Gunting ✌️\n3 — Kertas ✋\n\nAtau balas dengan kata *batu* / *gunting* / *kertas*, atau ketik *.suit batu* dan sejenisnya di chat pribadi ini.\n⏳ ${PICK_MS / 1000} detik. Pilihanmu tidak ditampilkan di grup.`
   }
 
   function groupSend(s, text) {
@@ -235,7 +236,7 @@ module.exports = (api) => {
 
     const sock = api.getSock()
     if (sock && s.jid) {
-      groupSend(s, `✊ *SUIT DIMULAI*\n${api.THIN}\n${s.nameA} vs ${s.nameB}\n${s.bet ? `Taruhan ${api.rp(s.bet)} tiap orang.` : 'Gratis, tanpa taruhan.'}\n\nKeduanya cek *chat pribadi bot* untuk memilih batu/gunting/kertas. Pilihan tidak ditampilkan di grup.\n⏳ ${PICK_MS / 1000} detik.`)
+      groupSend(s, `✊ *SUIT DIMULAI*\n${api.THIN}\n${s.nameA} vs ${s.nameB}\n${s.bet ? `${s.allIn ? 'ALL-IN' : 'Taruhan'} ${api.rp(s.bet)} tiap orang${s.allIn ? ' (seluruh wallet penantang)' : ''}.` : 'Gratis, tanpa taruhan.'}\n\nKeduanya cek *chat pribadi bot* untuk memilih batu/gunting/kertas. Pilihan tidak ditampilkan di grup.\n⏳ ${PICK_MS / 1000} detik.`)
       const [okA, okB] = await Promise.all([
         sendDM(sock, s.dmA, pickPrompt(s, s.nameB)),
         sendDM(sock, s.dmB, pickPrompt(s, s.nameA)),
@@ -276,19 +277,23 @@ module.exports = (api) => {
     const hasMention = !!ctx?.mentionedJid?.length
     const hasReply = !!ctx?.participant
     if (!toks.length && !hasReply) {
-      return c.reply(`✊ *SUIT*\n${api.THIN}\nPvP batu-gunting-kertas.\n*.suit @user* — gratis murni, tanpa taruhan dan tanpa hadiah (semua bisa main, tanpa .daftar)\n*.suit @user <taruhan>* — taruhan untuk pemain terdaftar (min ${api.rp(MIN_BET)})\nLawan: *.suit terima* / *.suit tolak*\nSetelah diterima, bot mengirim pilihan batu/gunting/kertas ke *chat pribadi* masing-masing agar tidak terlihat di grup.\nSeri = tanpa hadiah (gratis) atau taruhan kembali (taruhan). Menyerah atau tidak memilih = kalah.`)
+      return c.reply(`✊ *SUIT*\n${api.THIN}\nPvP batu-gunting-kertas.\n*.suit @user* — gratis murni, tanpa taruhan dan tanpa hadiah (semua bisa main, tanpa .daftar)\n*.suit @user <taruhan>* — taruhan untuk pemain terdaftar (min ${api.rp(MIN_BET)})\n*.suit @user all* — all-in: taruhan = seluruh wallet penantang (lawan harus punya saldo minimal sebesar itu)\nLawan: *.suit terima* / *.suit tolak*\nSetelah diterima, bot mengirim pilihan batu/gunting/kertas ke *chat pribadi* masing-masing agar tidak terlihat di grup.\nSeri = tanpa hadiah (gratis) atau taruhan kembali (taruhan). Menyerah atau tidak memilih = kalah.`)
     }
     // Taruhan hanya dianggap ada kalau angkanya di posisi terakhir dan lawannya jelas (tag/reply),
     // supaya nomor HP target di mode gratis tidak salah dibaca sebagai taruhan.
+    // "all" di posisi terakhir = all-in: taruhan sebesar SELURUH wallet penantang (nominalnya diisi di bawah, setelah lawan dikenali).
     let bet = 0
+    let allIn = false
     let firstTok = ''
     if (toks.length >= 2) {
-      bet = api.parseAmount(toks[toks.length - 1])
+      allIn = isAll(toks[toks.length - 1])
+      if (!allIn) bet = api.parseAmount(toks[toks.length - 1])
       if (!toks[0].startsWith('@')) firstTok = toks[0]
     } else if (toks.length === 1) {
       const only = toks[0]
       const amt = api.parseAmount(only)
-      if (!only.startsWith('@') && (hasMention || hasReply) && amt) bet = amt
+      if (!only.startsWith('@') && isAll(only)) allIn = hasMention || hasReply // "all" saja tanpa lawan = jatuh ke petunjuk "Tag lawan"
+      else if (!only.startsWith('@') && (hasMention || hasReply) && amt) bet = amt
       else if (!only.startsWith('@')) firstTok = only
     }
     if (bet && bet < MIN_BET) return c.reply(`❌ Taruhan minimal ${api.rp(MIN_BET)}. Contoh: .suit @user ${MIN_BET}`)
@@ -301,6 +306,17 @@ module.exports = (api) => {
     if (oppKey === myKey || idsOf(me, c).includes(oppKey)) return c.reply('❌ Tidak bisa suit lawan diri sendiri.')
     if (targetBusy(t)) return c.reply('❌ Lawanmu masih ada permainan suit yang belum selesai.')
 
+    if (allIn) {
+      if (!me.key) return c.reply(api.NEED_DAFTAR + '\nMode taruhan hanya untuk pemain terdaftar. Untuk main gratis: *.suit @user*.')
+      // Auto-debet pinjol jalan lebih dulu supaya "seluruh wallet" = saldo yang benar-benar tersisa; pemain berutang tetap ditolak (sama seperti taruhan biasa).
+      const prAll = api.pinjolSettle(me.key)
+      if (api.pinjolAktif(me.key)) return c.reply('❌ Kamu masih punya utang pinjol aktif. Lunasi dulu dengan *.bayarpinjol* sebelum bertaruh.' + api.pinjolTail(prAll))
+      if (api.judolGet(me.key)?.sudahmati) return c.reply(api.DEAD_TEXT.taruhan)
+      bet = Math.floor(Number(api.userData[me.key]?.wallet))
+      if (!Number.isFinite(bet) || bet <= 0) return c.reply('❌ Walletmu kosong, tidak ada yang bisa dipertaruhkan.')
+      if (bet < MIN_BET) return c.reply(`❌ Walletmu ${api.rp(bet)}, kurang dari taruhan minimal ${api.rp(MIN_BET)}.`)
+    }
+
     let holdA = null
     if (bet) {
       if (!me.key) return c.reply(api.NEED_DAFTAR + '\nMode taruhan hanya untuk pemain terdaftar. Untuk main gratis: *.suit @user*.')
@@ -312,14 +328,15 @@ module.exports = (api) => {
       if (api.judolGet(me.key)?.sudahmati) return c.reply(api.DEAD_TEXT.taruhan)
       if (api.judolGet(t.key)?.sudahmati) return c.reply('💀 Lawanmu sudah meninggal. Arwah tidak bisa diajak bertaruh.')
       const opp = api.userData[t.key]
-      if (!opp || opp.wallet < bet) return c.reply('❌ Saldo lawan tidak cukup untuk taruhan itu.')
+      if (!opp || opp.wallet < bet) return c.reply(allIn ? `❌ Saldo lawan tidak cukup untuk menyamai ${api.rp(bet)} (seluruh wallet penantang).` : '❌ Saldo lawan tidak cukup untuk taruhan itu.')
       if (me.rec.wallet < bet) return c.reply(`❌ Saldo tidak cukup. Saldo kamu ${api.rp(me.rec.wallet)}.`)
       if (!(await api.warnJudi(c, me.key, (ok) => {
         if (!ok) return c.reply('❎ Tantangan suit dibatalkan.')
         return onChallenge(c) // lanjutkan tantangan otomatis setelah peringatan disetujui
       }))) return
+      if (allIn && Math.floor(Number(api.userData[me.key]?.wallet)) !== bet) return c.reply('⚠️ Walletmu berubah saat peringatan tadi. Ulangi perintahnya supaya all-in memakai saldo terbaru.')
       if (me.rec.wallet < bet) return c.reply(`❌ Saldo tidak cukup. Saldo kamu ${api.rp(me.rec.wallet)}.`)
-      if (api.userData[t.key].wallet < bet) return c.reply('❌ Saldo lawan tidak cukup untuk taruhan itu.')
+      if (api.userData[t.key].wallet < bet) return c.reply(allIn ? `❌ Saldo lawan tidak cukup untuk menyamai ${api.rp(bet)} (seluruh wallet penantang).` : '❌ Saldo lawan tidak cukup untuk taruhan itu.')
       const ea = api.wager.enter(me.key, GAME)
       if (!ea.ok) return c.reply(ea.error === 'dead' ? api.DEAD_TEXT.taruhan : `❌ Kamu masih ada taruhan *${ea.game}* yang belum selesai.`)
       const eb = api.wager.enter(t.key, GAME)
@@ -336,11 +353,11 @@ module.exports = (api) => {
     }
 
     const opp = t.key ? api.userData[t.key] : null
-    const s = { id: `suit:${seq++}`, a: myKey, b: oppKey, bet, holdA, holdB: null, phase: 'wait', picks: {}, jid: c.jid, mention: t.mention, nameA: nameOf(me, c), nameB: targetName(t, opp), timer: null, dmA: dmCandidates(c, me.rec), dmB: targetDmCandidates(t, opp), warnPending: false }
+    const s = { id: `suit:${seq++}`, a: myKey, b: oppKey, bet, allIn, holdA, holdB: null, phase: 'wait', picks: {}, jid: c.jid, mention: t.mention, nameA: nameOf(me, c), nameB: targetName(t, opp), timer: null, dmA: dmCandidates(c, me.rec), dmB: targetDmCandidates(t, opp), warnPending: false }
     sessions.set(s.id, s); byUser.set(s.a, s); byUser.set(s.b, s)
     arm(s, WAIT_MS, () => { if (sessions.get(s.id) === s && s.phase === 'wait') { cancel(s); api.log(`✊ suit ${s.id} hangus (tidak diterima)`) } })
-    api.log(`✊ suit tantang ${s.a} -> ${s.b}${bet ? ` ${bet}` : ' gratis'}`)
-    const mode = bet ? `taruhan ${api.rp(bet)}` : 'gratis, tanpa taruhan'
+    api.log(`✊ suit tantang ${s.a} -> ${s.b}${bet ? ` ${bet}${allIn ? ' (all-in)' : ''}` : ' gratis'}`)
+    const mode = bet ? (allIn ? `ALL-IN ${api.rp(bet)}, seluruh wallet penantang` : `taruhan ${api.rp(bet)}`) : 'gratis, tanpa taruhan'
     return c.send({ text: `✊ *TANTANGAN SUIT*\n${api.THIN}\n${s.nameA} menantang ${whoText(t, opp)} (${mode}).\nLawan ketik *.suit terima* atau *.suit tolak* (60 detik).\nPilihan batu/gunting/kertas nanti dikirim lewat chat pribadi.`, mentions: t.mention ? [t.mention] : [] }, { quoted: c.msg })
   }
 
@@ -446,8 +463,8 @@ module.exports = (api) => {
     name: 'suit',
     menuOrder: 20,
     menus: {
-      game: `▸ *.suit @user [taruhan]* — batu gunting kertas, pilih lewat chat pribadi bot. Lawan menerima dengan *.suit terima*
-   Tanpa taruhan = gratis. Taruhan min Rp1.000 (perlu .daftar).`,
+      game: `▸ *.suit @user [taruhan/all]* — batu gunting kertas, pilih lewat chat pribadi bot. Lawan menerima dengan *.suit terima*
+   Tanpa taruhan = gratis. Taruhan min Rp1.000 (perlu .daftar). *all* = seluruh wallet penantang.`,
     },
     cmds: ['.suit'],
     run,

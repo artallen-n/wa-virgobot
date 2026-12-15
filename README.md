@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.3.4%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.4.0%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -51,10 +51,10 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
 | 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, bansos mingguan, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
 | 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
-| 🎲 **Hiburan & AI** | `.ai` `.fc` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
+| 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sakelar fitur iseng, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke grup pilihan |
-| 📖 **Lainnya** | `.ping` `.info` `.del` `.kontakowner` `.donasi` | Kesehatan bot & batas aktif, hapus pesan hasil bot, kontak owner, dukungan donasi lewat QRIS |
+| 📖 **Lainnya** | `.ping` `.info` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` | Kesehatan bot & batas aktif, hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS |
 
 **Sorotan teknis**
 
@@ -192,6 +192,19 @@ Bercanda dengan GIF anime: `.kiss @user` (mencium), `.pat @user` (mengelus kepal
 - **Balas "back":** target bisa me-reply pesan bot dengan `.pat back` (atau `.kiss back` / `.colek back` sesuai aksinya) untuk membalas dengan peran ditukar. Berlaku `iseng_back_menit` (bawaan 10 menit) dan sekali pakai.
 - Jeda antar perintah iseng per pengirim: `iseng_cooldown_detik` (bawaan 5 detik).
 
+### Suit `.suit` (alias `.rps` `.suten`)
+
+| Ketik | Yang terjadi | Perlu `.daftar`? |
+|---|---|---|
+| `.suit @user` | Tantangan **gratis**: tanpa taruhan dan tanpa hadiah | **Tidak** |
+| `.suit @user 5000` | Tantangan **bertaruh** Rp5.000 per orang (minimal Rp1.000) | **Ya**, kedua pemain |
+| `.suit @user all` | **All-in**: taruhannya **seluruh wallet penantang**. Lawan harus punya saldo minimal sebesar itu | **Ya**, kedua pemain |
+| `.suit terima` / `.suit tolak` | Jawaban orang yang ditantang (batas 60 detik) | Mengikuti mode tantangannya |
+
+- Lawan bisa dipilih lewat tag, dengan membalas pesannya (`.suit all`, `.suit 5000`), atau menulis nomornya (`.suit 628xxx all`).
+- Setelah diterima, bot mengirim pilihan batu/gunting/kertas ke **chat pribadi** masing-masing supaya tidak terlihat lawan. Pilihan atau `nyerah` boleh dikirim lewat chat pribadi walau whitelist aktif.
+- **All-in:** jumlahnya dihitung saat perintah diketik, setelah auto-debet pinjol. Pemain dengan utang pinjol aktif tetap tidak bisa bertaruh, wallet kosong atau di bawah Rp1.000 ditolak, dan tantangan ditolak sebelum ada saldo yang terkunci bila lawan tidak mampu menyamai jumlahnya. Menang membawa pot (2× taruhan), seri mengembalikan taruhan, menyerah atau tidak memilih = kalah.
+
 ### Hadiah harian `.daily` dan streak
 
 `.daily` (alias `.harian`, perlu `.daftar`) memberi **Rp60.000 + XP** tiap 24 jam. Klaim rutin membentuk streak, dan XP-nya naik:
@@ -221,6 +234,17 @@ Kuis "Siapakah aku?" berisi 300 soal (tokoh, hewan, benda, profesi, tempat, dan 
 - Waktu 60 detik, petunjuk tambahan (jumlah kata, huruf, huruf awal) di detik ke-30. `.siapakahaku nyerah` mengakhiri soal dan membuka jawabannya.
 - Yang sudah `.daftar` mendapat Rp2.500 + 15 XP (maksimal 20 hadiah per jam). Yang belum daftar tetap boleh main dan menang, tanpa hadiah. Pemain sudahmati juga tanpa hadiah.
 - Satu grup hanya bisa menjalankan satu kuis pada satu waktu.
+
+### Alat kecil: `.roll`, `.choose`, `.calc`, `.time`, `.hash`, `.base64`
+
+Semua orang boleh memakainya di grup maupun chat pribadi, tanpa `.daftar` dan tanpa menyentuh wallet.
+
+- **`.roll`** (alias `.dadu` `.dice`) melempar dadu. `.roll` = 1 dadu 6 sisi, `.roll 20` atau `.roll d20` = 1 dadu 20 sisi, `.roll 2d6` = dua dadu dijumlah, `.roll 3d10+5` = dengan modifier. Maksimal 20 dadu, 1.000 sisi, modifier ±100.000.
+- **`.choose`** (alias `.pilih`) memilih satu secara acak dari 2 sampai 50 pilihan yang dipisah tanda `|`. Contoh: `.choose makan nasi|makan mie|puasa`.
+- **`.calc`** (alias `.kalkulator`) menghitung aritmatika: `+ - * / ^ %` dan tanda kurung, mis. `.calc (12+8)*3/4`. `x` atau `×` = kali, `:` atau `÷` = bagi, `^` = pangkat, `%` = **sisa bagi** (bukan persen). Desimal pakai titik atau koma. Angka yang tampak seperti pemisah ribuan (`1.000`, `1,500`) ditolak karena artinya ambigu; tulis `1000` atau `1.5`. Tidak ada fungsi seperti `sqrt`.
+- **`.time`** (alias `.waktu`) menampilkan tanggal dan jam sekarang di WIB, WITA, WIT, dan UTC, apa pun zona waktu komputer bot.
+- **`.hash <teks>`** menghasilkan MD5, SHA-1, SHA-256, dan SHA-512 (hex) dari teks (UTF-8, maksimal 20.000 karakter). Bisa juga membalas pesan teks dengan `.hash`.
+- **`.base64`** (alias `.b64`): `.base64 encode <teks>` mengubah teks jadi Base64 (maksimal 5.000 karakter), `.base64 decode <base64>` mengembalikannya (maksimal 8.000 karakter; mendukung Base64URL, padding `=` boleh hilang, hasilnya harus teks UTF-8, bukan data biner). Bisa juga membalas pesan teks. Di grup yang `.antilink`-nya aktif, hasil decode berisi link tidak ditampilkan kecuali oleh owner/admin.
 
 ---
 
@@ -408,7 +432,7 @@ wa-virgobot/
 ├─ cek-cookies.js         diagnosa cookie & kunci API
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    47 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    48 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 

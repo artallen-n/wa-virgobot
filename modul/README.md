@@ -4,7 +4,7 @@
 
 Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` diabaikan loader. Modul yang rusak hanya dilewati (`❌ Modul X gagal dimuat`), bot tidak crash.
 
-## Modul fitur (47)
+## Modul fitur (48)
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
@@ -40,7 +40,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `balap/` | .balap (balap kuda, hanya grup, taruhan lewat `api.wager`) | non-direct |
 | `gacha/` | .gacha .koleksi .pajang .copot (gacha fumo; data `fumo.json`; animasi kapsul + pilihan 1x/10x) | non-direct |
 | `blackjack/` | .bj | non-direct |
-| `suit/` | .suit | non-direct |
+| `suit/` | .suit (gratis, taruhan, atau `all` = seluruh wallet penantang) | non-direct |
 | `tictactoe/` | .ttt | non-direct |
 | `tebakangka/` | .tebakangka | non-direct |
 | `tebakkata/` | .tebakkata | non-direct |
@@ -59,6 +59,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `cpns/` | .cpns (soal pilihan ganda CPNS: campuran, `.cpns twk`/`tiu`/`tkp`; jawab huruf A–E; bank soal di `soal-*.js`) | non-direct |
 | `doa/` | .doa | non-direct |
 | `announcement/` | .announcement .addbc .delbc .listbc | non-direct |
+| `utilitas/` | .roll .choose .calc .time .hash .base64 (murni: tanpa data/pengaturan/.daftar/wallet) | direct |
 | `_contoh/` | template fitur baru (tidak dimuat) | — |
 
 ## Bentuk modul

@@ -78,7 +78,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.3.4 alpha'
+const BOT_VERSION = '1.4.0 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -176,7 +176,7 @@ const MENU_SECTIONS = {
   hiburan: ['🎲', 'HIBURAN', 'iseng & AI'],
   grup: ['👥', 'GRUP', 'info, admin, AFK'],
   pengaturan: ['⚙️', 'PENGATURAN', 'khusus owner'],
-  lainnya: ['📖', 'LAINNYA', 'info, kontak, hapus'],
+  lainnya: ['📖', 'LAINNYA', 'info, kontak, waktu, kalkulator, hash'],
 }
 const MENU_ORDER = Object.keys(MENU_SECTIONS)
 // 'rahasia' dan 'status' bukan bagian MENU_ORDER: tidak tampil di .menu / .menu semua, hanya dibuka owner (.menu rahasia, .menu status)
