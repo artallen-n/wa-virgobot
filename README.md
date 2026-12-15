@@ -49,7 +49,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🛠️ **Alat gambar** | `.hd` `.rembg` `.crop` `.qr` `.qrscan` | Perbesar gambar anime (waifu2x / Real-CUGAN), hapus background, potong rasio bebas, buat & baca QR |
 | 🖼️ **Cari gambar** | `.pin` `.pixiv` `.sauce` | Pinterest, Pixiv, dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe) |
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
-| 💰 **Ekonomi** | `.wallet` `.daily` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
+| 💰 **Ekonomi** | `.wallet` `.daily` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
 | 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sambutan anggota baru |
@@ -156,6 +156,19 @@ Sesi login disimpan di folder `auth/`. **Jangan di-commit atau dibagikan.** Siap
    - **Peminta** hasil unduhan, `.play`, `.spotify`, `.pin`, `.pixiv`, `.sauce`, `.crop`, `.hd`, atau `.rembg` boleh menghapus hasil miliknya sendiri.
    - Di chat pribadi hanya pesan bot yang bisa dihapus. Catatan peminta hanya disimpan di memori, jadi hilang saat bot restart.
 7. **Mode privat (`.privatebot on`)** membuat bot hanya membalas owner, di grup maupun chat pribadi. Karena permainan yang sedang berjalan butuh jawaban pemain, `.suit`, `.ttt`, dan `.bj` yang belum selesai **dibatalkan dan taruhannya dikembalikan** saat mode privat dinyalakan.
+
+### Hadiah harian `.daily` dan streak
+
+`.daily` (alias `.harian`, perlu `.daftar`) memberi **Rp60.000 + XP** tiap 24 jam. Klaim rutin membentuk streak, dan XP-nya naik:
+
+| Streak (hari) | 1 | 2 | 3 | 4 | 5 | 6 | 7 dan seterusnya |
+|---|---|---|---|---|---|---|---|
+| XP | 50 | 60 | 70 | 80 | 90 | 100 | 110 |
+
+- Setelah klaim, kamu bisa klaim lagi 24 jam kemudian. Agar streak lanjut, klaim **sebelum 48 jam** sejak klaim terakhir; lewat dari itu streak kembali ke 1.
+- Uang hadiahnya tetap Rp60.000; yang naik hanya XP. Kalau XP-nya membuatmu naik level, hadiah level-up ikut masuk wallet.
+- Streak yang sedang berjalan tampil di `.profile` (`🔥 Streak Daily`); kalau sudah hangus tampil 0 hari.
+- Pemain sudahmati tidak bisa klaim, dan baris streak tidak tampil di profilnya.
 
 ### Kuis `.tebakastronomi`, `.tebakanatomi`, `.tebakpribahasa`
 
@@ -392,6 +405,7 @@ Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.m
 | Ingin member bebas memakai `.ai` / `.hd` / `.rembg` tanpa jatah | Set `limit_harian_aktif = tidak` di bagian `[limit]` lalu restart. Semua orang bebas, `limit_harian.json` tidak dipakai, dan `.info` menampilkan `DIMATIKAN` |
 | Jatah reset jam 07.00, bukan 00.00 | Jam komputer bot memakai UTC (umum di server Linux). Set `TZ=Asia/Jakarta` sebelum menjalankan bot, atau ubah zona waktu sistem |
 | `.ai` / `.hd` / `.rembg` minta `.daftar` | Disengaja: ketiganya memakai akun pemain sebagai kunci jatah harian |
+| Streak `.daily` kembali ke 1 padahal rajin klaim | Klaim terakhir lebih dari 48 jam sejak klaim sebelumnya. Klaim berikutnya 24 jam setelah klaim terakhir dan sebelum 48 jam agar streak lanjut |
 | `.antilink` tidak menghapus pesan | Bot harus menjadi **admin grup** |
 | Bot lambat / "antrean ke-N" | Normal saat banyak permintaan. Atur `antrean_maks` dan `proses_bersamaan_maks` |
 | Fitur "penyimpanan penuh" | Folder `tmp/` mencapai `tmp_maks_gb`. Folder itu aman dihapus saat bot mati |

@@ -78,6 +78,8 @@ const DEFS = [
   ['fx_api_cek_menit', 5, 1, 60, false],
   ['fx_api_maks_harian', 700, 10, 100000, true],
   ['fx_api_basi_menit', 15, 2, 120, false],
+  // easter egg .transferwallet (modul/wallet): peluang dalam persen; 0 = mati, 100 = selalu
+  ['transfer_limaribu_persen', 1, 0, 100, false],
   // peluncur (dipakai batas-ram.ps1; di sini hanya divalidasi supaya salah ketik ketahuan)
   ['ram_maks_gb', 4, 0.5, 1024, false],
   ['cpu_maks_persen', 33, 1, 100, true],
@@ -133,6 +135,9 @@ const DEFS_TEKS = [
   // limit harian (bagian [limit]): tidak = semua orang bebas, hitungan tidak dipakai
   ['limit_harian_aktif', true, 'ya'],
 ]
+// Kunci easter egg: tidak dicantumkan di daftar "diubah dari bawaan" (tampil di .info dan log start)
+const SENYAP = new Set(['transfer_limaribu_persen'])
+
 const YA = new Set(['ya', 'y', 'on', 'true', '1', 'aktif', 'yes'])
 const TIDAK = new Set(['tidak', 'n', 'off', 'false', '0', 'nonaktif', 'no', 'skip', 'lewati'])
 
@@ -208,7 +213,7 @@ function muatPengaturan() {
     if (why) { warnings.push(`⚠️ pengaturan.ini baris ${e.line}: ${k} = "${e.raw}" ${why}, memakai bawaan ${def}`); continue }
     v[k] = n
     set.add(k)
-    if (n !== def) berubah.push(`${k}=${n}`)
+    if (n !== def && !SENYAP.has(k)) berubah.push(`${k}=${n}`)
   }
 
   for (const [k, def, jenis, opsi, rahasia] of DEFS_TEKS) {

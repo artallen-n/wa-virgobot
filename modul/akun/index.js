@@ -7,6 +7,7 @@ const profileText = (rec, dead, isOwnerRole, key) =>
   {
   const { THIN, rp } = core
   return `👤 *PROFIL*\n${THIN}\n📛 Username: ${rec.nama || 'Pengguna'}\n⚧️ Gender: ${rec.gender}\n🎖️ Role: ${isOwnerRole ? 'Owner' : 'Anggota'}\n💰 Wallet: ${rp(rec.wallet)}\n📈 Level: ${rec.level | 0} (${rec.xp | 0} XP)\n` +
+  ((key && !dead && api.wallet?.profileLine(key)) ? `${api.wallet.profileLine(key)}\n` : '') + // streak .daily (modul wallet)
   ((key && api.gacha?.profileLine(key)) ? `${api.gacha.profileLine(key)}\n` : '') + // baris pajangan fumo (modul gacha)
   (dead ? '☠️ Status: *Almarhum*\n' : '') +
   `${THIN}\n📝 Bio:\n${rec.bio || 'Belum ada bio.'}`

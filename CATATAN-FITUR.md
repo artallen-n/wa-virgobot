@@ -308,6 +308,27 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Alasan pilihan ketiga (pribahasa):** belum ada kuis budaya Indonesia di bot, jawabannya cukup satu kata sehingga pencocokan aman, dan isian berupa bagian pribahasa bukan nama sehingga cocok dengan alur `onText` yang sama.
 - **Verifikasi (di luar repo, modul asli + `api` tiruan):** `node --check` semua berkas; bot dijalankan sampai tahap muat: **46 baris `🧩 Modul dimuat`**, `🔀 Alias perintah aktif: 179`, tanpa `❌`/`⚠️ Modul`; setiap nama dan alias dari ketiga bank (454 soal) diterima, jawaban salah/chat pribadi diabaikan, pemenang pertama saja yang dapat hadiah, tak terdaftar menang tanpa hadiah, `nyerah`, kunci `api.quiz`, jeda antarsoal, `flush` melepas kunci, petunjuk detik ke-30 dan `⌛ WAKTU HABIS` tampil, tas soal tidak mengulang sebelum habis.
 
+### `.daily`: streak harian dan XP (`modul/wallet/index.js`)
+
+- **Aturan:** cooldown tetap 24 jam bergulir (bukan reset jam 00.00). Streak lanjut bila klaim berikutnya `< 48 jam` sejak klaim terakhir (`DAILY_STREAK_WINDOW_MS`), selain itu kembali ke 1. Jendela 48 jam diperlukan karena jam klaim bergulir makin mundur.
+- **XP (`dailyXp`):** 50 + 10 per hari streak, mentok di hari ke-7 (110). Uang tetap `DAILY_AMOUNT`; hadiah level-up dari XP itu ikut masuk wallet. Konstanta di kode seperti hadiah game lain, tidak di `pengaturan.ini`.
+- **Nama field:** `dailyStreak` di `dataplayerjudol.json`. **Jangan** memakai `streak`: itu combo menang slot (`_inti/slot.js`).
+- **Jebakan:** `judolLoad` (`_inti/pemain.js`) membuang field yang tidak terdaftar. Field baru harus ditambahkan di sana dan di `judolEnsure`, kalau tidak hilang setelah restart.
+- **Urutan simpan (`dailyClaim`):** wallet + `daily` + `dailyStreak` → `api.level.addXp` → `userSave()` + `judolSave()`, semuanya sinkron (tanpa `await`) supaya dua `.daily` beruntun tidak dobel.
+- **Data lama:** pemain yang klaim sebelum fitur ini tidak punya `dailyStreak` (= 0); streak dimulai dari 1 pada klaim pertama setelah update. `.deluser` menghapus streak bersama data judol.
+- **Tampil di `.profile`:** `akun` memanggil `api.wallet.profileLine(key)` (pola `gacha`). Fungsi itu hanya membaca (`judolGet`, bukan `judolEnsure`) dan menampilkan 0 bila klaim terakhir sudah >= 48 jam, karena `dailyStreak` di file baru di-reset pada klaim berikutnya. Jangan menampilkan `j.dailyStreak` mentah. Baris disembunyikan untuk pemain sudahmati; profil orang lain (`.profile @tag`) juga menampilkannya.
+- **XP chat terpisah:** perintah `.daily` tetap bisa memberi XP chat 5-15 lewat `onAny` (jeda 1 menit).
+- **Verifikasi (di luar repo, modul asli `pemain`/`level`/`wallet`, jam tiruan):** streak 1→10 dan XP sesuai tabel, klaim saat cooldown tidak mengubah apa pun, tersimpan setelah dimuat ulang, batas 48 jam, pesan streak terputus, data lama, sudahmati tanpa XP, tanpa modul level tetap bisa klaim. **Belum diuji langsung di WhatsApp.**
+
+### Easter egg `limaribu` (`.transferwallet`, `modul/wallet/index.js`)
+
+- **Rahasia:** jangan disebut di menu, balasan bot, `.info`, atau `README.md`. Cukup komentar kode, `pengaturan.contoh.ini`, `AGENTS.md`, dan file ini.
+- **Pemicu:** jumlah yang dikirim tepat Rp5.000 (`LIMARIBU_AMOUNT`; termasuk `all` bila saldonya pas 5.000) **dan** transfer berhasil. Yang dilihat jumlah kirim, bukan jumlah diterima (pajak arwah tidak berpengaruh).
+- **Peluang:** `transfer_limaribu_persen` (persen, 0-100, desimal boleh, bawaan 1). Kunci ini masuk `SENYAP` di `baca-pengaturan.js` supaya perubahannya tidak muncul di daftar "diubah dari bawaan" (log start & `.info`), tetapi tetap dihitung dalam jumlah nilai.
+- **Kirim:** satu pesan video `limaribu.mp4` (folder utama bot) dengan info transfer sebagai caption, mention tetap. Saldo dipindah dan disimpan **sebelum** kirim. File tidak ada / gagal kirim → info transfer dikirim sebagai teks + log `⚠️ limaribu.mp4 tidak terkirim`.
+- **File video** tidak ikut repo ini (sengaja diabaikan `.gitignore`). Pemasang bot yang ingin memakai easter egg ini menambahkan sendiri `limaribu.mp4` di folder utama; pakai MP4 H.264 + AAC supaya bisa diputar WhatsApp (tidak dikonversi otomatis). Tanpa file itu, info transfer tetap terkirim sebagai teks.
+- **Tes:** set `transfer_limaribu_persen = 100`, restart, `.transferwallet @user 5000`; lalu `0` = selalu teks. Kembalikan ke 1.
+
 ## 9.14 Whitelist chat pribadi (`.whitelist`)
 
 - **Tujuan:** saat aktif, chat pribadi hanya diproses untuk owner dan nomor terdaftar. Nomor lain **didiamkan** (tanpa balasan) dan hanya dicatat `🔐 Whitelist: chat pribadi dari … diabaikan`, paling banyak 1×/60 dtk per pengirim (`canNotify`). **Grup tidak terpengaruh**: akses grup tetap diatur `.aktif`/`.nonaktif`.

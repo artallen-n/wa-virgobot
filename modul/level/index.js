@@ -133,7 +133,7 @@ module.exports = (api) => {
       `${bar} ${prog.toLocaleString('id-ID')}/${span.toLocaleString('id-ID')}\n` +
       `⏭️ ${(next - xp).toLocaleString('id-ID')} XP lagi menuju level ${lv + 1}\n` +
       `🎁 Hadiah level ${lv + 1}: ${api.rp(rewardFor(lv + 1))}\n` +
-      `${api.THIN}\nXP didapat dari chat di grup aktif dan perintah bot (5-15 XP, jeda 1 menit).\nHadiah game dibatasi 20x per jam per game.`)
+      `${api.THIN}\nXP didapat dari chat di grup aktif dan perintah bot (5-15 XP, jeda 1 menit), plus bonus .daily.\nHadiah game dibatasi 20x per jam per game.`)
   }
 
   return {

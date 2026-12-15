@@ -1,5 +1,11 @@
 // modul/wallet/index.js — dipindahkan dari virgobot.js. Data & mesin permainan tetap di file utama (api.core).
+const fs = require('fs')
+const path = require('path')
 const { aliasTeks } = require('../_inti/alias')
+// Easter egg: transfer tepat Rp5.000 bisa dibalas video ini (peluang: transfer_limaribu_persen di pengaturan.ini).
+// Sengaja tidak disebut di menu atau teks bot mana pun.
+const LIMARIBU_AMOUNT = 5000
+const LIMARIBU_FILE = path.join(__dirname, '..', '..', 'limaribu.mp4')
 module.exports = (api) => {
 const core = api.core
 
@@ -45,7 +51,16 @@ async function cmdTransfer(c) {
   const body = `💸 *TRANSFER BERHASIL*\n${THIN}\nKe: ${who}\nDikirim: ${rp(amount)}\n` +
     (tax ? `☠️ Pajak beda alam ${Math.round(DEAD_TAX * 100)}%: -${rp(tax)}\n` : '') +
     `Diterima: ${rp(got)}\n💰 Saldo kamu: ${rp(src.wallet)}`
-  return send({ text: body, mentions: t.mention ? [t.mention] : [] }, { quoted: msg })
+  const mentions = t.mention ? [t.mention] : []
+  // Easter egg limaribu: saldo sudah dipindah di atas, jadi video hanya mengubah tampilan info transfer
+  if (amount === LIMARIBU_AMOUNT && Math.random() * 100 < core.PENGATURAN.v.transfer_limaribu_persen) {
+    try {
+      return await send({ video: fs.readFileSync(LIMARIBU_FILE), mimetype: 'video/mp4', caption: body, mentions }, { quoted: msg })
+    } catch (e) {
+      log(`⚠️ limaribu.mp4 tidak terkirim: ${String(e.message).split('\n')[0]}`) // jatuh ke teks biasa
+    }
+  }
+  return send({ text: body, mentions }, { quoted: msg })
 }
 
 async function cmdTopSultan(c) {
@@ -89,6 +104,13 @@ async function cmdWalletAdmin(c) {
 const DAILY_AMOUNT = 60000
 
 const DAILY_COOLDOWN_MS = 24 * 60 * 60 * 1000
+// Streak lanjut bila klaim berikutnya dilakukan < 48 jam sejak klaim terakhir (24 jam setelah cooldown habis)
+const DAILY_STREAK_WINDOW_MS = 48 * 60 * 60 * 1000
+// XP .daily: hari ke-1 = 50, +10 per hari streak, mentok di hari ke-7 (110)
+const DAILY_XP_BASE = 50
+const DAILY_XP_STEP = 10
+const DAILY_XP_MAX_DAY = 7
+const dailyXp = (streak) => DAILY_XP_BASE + (Math.min(streak, DAILY_XP_MAX_DAY) - 1) * DAILY_XP_STEP
 
 function dailyClaim(key, now = Date.now()) {
   const { WALLET_MAX, judolEnsure, judolSave, userData, userSave } = core
@@ -98,11 +120,17 @@ function dailyClaim(key, now = Date.now()) {
   if (j.sudahmati) return { error: 'dead' }
   const last = j.daily > 0 ? Math.min(j.daily, now) : 0 // waktu klaim di masa depan (jam bot dimundurkan) dianggap baru saja
   const wait = last ? DAILY_COOLDOWN_MS - (now - last) : 0
-  if (wait > 0) return { error: 'tunggu', wait }
+  const alive = last && now - last < DAILY_STREAK_WINDOW_MS // streak dari klaim terakhir masih berlaku
+  const prevStreak = j.dailyStreak || 0
+  if (wait > 0) return { error: 'tunggu', wait, streak: prevStreak, hangus: last + DAILY_STREAK_WINDOW_MS - now }
+  const streak = alive ? prevStreak + 1 : 1
   rec.wallet = Math.min(WALLET_MAX, rec.wallet + DAILY_AMOUNT)
   j.daily = now
+  j.dailyStreak = streak
+  // addXp dipanggil sebelum userSave supaya XP, level, dan hadiah level-up ikut tersimpan sekaligus
+  const xp = api.level?.addXp(key, dailyXp(streak)) || null
   userSave(); judolSave()
-  return { amount: DAILY_AMOUNT, balance: rec.wallet }
+  return { amount: DAILY_AMOUNT, balance: rec.wallet, streak, putus: !alive && prevStreak > 1 ? prevStreak : 0, xp, rec }
 }
 
 async function cmdDaily(c) {
@@ -114,9 +142,29 @@ async function cmdDaily(c) {
   const r = dailyClaim(me.key)
   if (r.error === 'dead') return c.reply(DEAD_TEXT.daily)
   if (r.error === 'none') return c.reply(NEED_DAFTAR)
-  if (r.error === 'tunggu') return c.reply(`⏳ *DAILY*\n${THIN}\nKamu sudah mengambil hadiah harian.\n⏰ Klaim berikutnya: ${fmtAfkDur(Math.min(r.wait + 59999, DAILY_COOLDOWN_MS - 1))} lagi` + pinjolTail(pr))
-  log(`🎁 .daily ${me.key} +${r.amount}`)
-  return c.reply(`🎁 *DAILY*\n${THIN}\n✅ Hadiah harian ${rp(r.amount)} masuk ke walletmu.\n💰 Saldo: ${rp(r.balance)}\n⏰ Klaim berikutnya: ${DAILY_COOLDOWN_MS / 3600000} jam lagi` + pinjolTail(pr))
+  if (r.error === 'tunggu') {
+    const info = r.streak ? `\n🔥 Streak: ${r.streak} hari (hangus kalau tidak diklaim dalam ${fmtAfkDur(r.hangus)})` : ''
+    return c.reply(`⏳ *DAILY*\n${THIN}\nKamu sudah mengambil hadiah harian.\n⏰ Klaim berikutnya: ${fmtAfkDur(Math.min(r.wait + 59999, DAILY_COOLDOWN_MS - 1))} lagi` + info + pinjolTail(pr))
+  }
+  log(`🎁 .daily ${me.key} +${r.amount} streak ${r.streak}${r.xp ? ` +${r.xp.gained} XP` : ''}`)
+  let t = `🎁 *DAILY*\n${THIN}\n✅ Hadiah harian ${rp(r.amount)} masuk ke walletmu.`
+  if (r.xp) t += `\n✨ +${r.xp.gained} XP`
+  t += `\n🔥 Streak: *${r.streak} hari*`
+  if (r.putus) t += ` (streak ${r.putus} hari sebelumnya terputus)`
+  if (r.xp) t += r.streak < DAILY_XP_MAX_DAY ? `\n📈 Besok: +${dailyXp(r.streak + 1)} XP` : `\n📈 Bonus XP streak sudah maksimal`
+  t += `\n💰 Saldo: ${rp(r.balance)}\n⏰ Klaim berikutnya: ${DAILY_COOLDOWN_MS / 3600000} jam lagi (maksimal ${DAILY_STREAK_WINDOW_MS / 3600000} jam agar streak lanjut)`
+  if (r.xp?.levelUp) {
+    log(`⭐ level up ${me.key}: ${r.xp.levelUp.dari} -> ${r.xp.levelUp.ke} (+${r.xp.levelUp.hadiah})`)
+    t += `\n\n${api.level.levelUpText(r.rec, r.xp.levelUp)}`
+  }
+  return c.reply(t + pinjolTail(pr))
+}
+
+// Satu baris untuk .profile. Streak yang sudah lewat jendela 48 jam tampil 0 (hanya membaca, tidak mengubah data).
+function profileLine(key, now = Date.now()) {
+  const j = core.judolGet(key)
+  const aktif = j && j.daily > 0 && now - j.daily < DAILY_STREAK_WINDOW_MS
+  return `🔥 Streak Daily: ${aktif ? j.dailyStreak || 0 : 0} hari`
 }
 
 const REDEEM_QUOTA_MAX = 1000000
@@ -198,7 +246,7 @@ return {
   menus: {
     ekonomi: (cf) => `_Wallet_
 ▸ *.wallet* — cek saldo (perlu .daftar)
-▸ *.daily* — Rp60.000 tiap 24 jam (perlu .daftar)
+▸ *.daily* — Rp60.000 + XP tiap 24 jam, XP naik mengikuti streak (perlu .daftar)
 ▸ *.transferwallet <nomor/@tag> <jumlah/all>* — kirim saldo (perlu .daftar)
 ▸ *.redeem <kode>* — tukar kode, sekali per pemain (perlu .daftar)
 ▸ *.topsultan* — 10 saldo tertinggi (alias ${aliasTeks('.topsultan', { tebal: true, pemisah: ' / ' })})
@@ -209,5 +257,6 @@ return {
   },
   cmds: Object.keys(HANDLERS),
   run: (c) => HANDLERS[c.cmd](c),
+  expose: { profileLine },
 }
 }
