@@ -51,7 +51,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
 | 💰 **Ekonomi** | `.wallet` `.daily` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
 | 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
-| 🎲 **Hiburan & AI** | `.ai` `.fc` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin, kerang ajaib, dan iseng lainnya |
+| 🎲 **Hiburan & AI** | `.ai` `.fc` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar koin (bisa menantang pemain lain, gratis atau bertaruh), kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke grup pilihan |
 | 📖 **Lainnya** | `.ping` `.info` `.del` `.kontakowner` `.donasi` | Kesehatan bot & batas aktif, hapus pesan hasil bot, kontak owner, dukungan donasi lewat QRIS |
@@ -155,7 +155,24 @@ Sesi login disimpan di folder `auth/`. **Jangan di-commit atau dibagikan.** Siap
    - **Owner** dan **admin grup** boleh menghapus pesan apa pun di grup itu. Untuk pesan orang lain, **bot harus admin grup**.
    - **Peminta** hasil unduhan, `.play`, `.spotify`, `.pin`, `.pixiv`, `.sauce`, `.crop`, `.hd`, atau `.rembg` boleh menghapus hasil miliknya sendiri.
    - Di chat pribadi hanya pesan bot yang bisa dihapus. Catatan peminta hanya disimpan di memori, jadi hilang saat bot restart.
-7. **Mode privat (`.privatebot on`)** membuat bot hanya membalas owner, di grup maupun chat pribadi. Karena permainan yang sedang berjalan butuh jawaban pemain, `.suit`, `.ttt`, dan `.bj` yang belum selesai **dibatalkan dan taruhannya dikembalikan** saat mode privat dinyalakan.
+7. **Mode privat (`.privatebot on`)** membuat bot hanya membalas owner, di grup maupun chat pribadi. Karena permainan yang sedang berjalan butuh jawaban pemain, `.suit`, `.ttt`, `.bj`, dan tantangan `.fc` yang belum selesai **dibatalkan dan taruhannya dikembalikan** saat mode privat dinyalakan.
+
+### Lempar koin `.fc` (alias `.flip` `.koin` `.flipcoin`)
+
+| Ketik | Yang terjadi | Perlu `.daftar`? |
+|---|---|---|
+| `.fc` | Lempar koin biasa (Kepala/Ekor), langsung keluar hasilnya. Bisa di grup maupun chat pribadi | **Tidak** |
+| `.fc @user` | Tantangan **gratis**: tanpa taruhan dan tanpa hadiah. Lawan harus menjawab `.fc terima` atau `.fc tolak` | **Tidak** (penantang maupun lawan) |
+| `.fc @user 5000` | Tantangan **bertaruh** Rp5.000 per orang. Lawan harus menjawab `.fc terima` atau `.fc tolak` | **Ya**, kedua pemain |
+| `.fc terima` / `.fc tolak` | Jawaban orang yang ditantang (batas 60 detik) | Mengikuti mode tantangannya |
+| `.fc batal` | Penantang membatalkan | Mengikuti mode tantangannya |
+
+- Tantangan (gratis maupun bertaruh) hanya di grup, dan koin baru dilempar setelah lawan mengetik `.fc terima`. Tanpa jawaban dalam 60 detik tantangan hangus.
+- Penantang selalu **Kepala**, lawan **Ekor**.
+- **Gratis:** semua boleh main, tidak perlu `.daftar` karena tidak ada wallet yang disentuh. Pemain yang belum daftar pun bisa menantang dan menerima.
+- **Bertaruh:** minimal Rp1.000, kedua pemain harus `.daftar` dan tanpa utang pinjol aktif. Pemenang membawa pot (2× taruhan). Saldo lawan tidak terpotong sebelum ia menerima. Bila ditolak, hangus, atau dibatalkan, taruhan dikembalikan.
+- **Satu tantangan per orang** pada satu waktu (gratis dan bertaruh dihitung sama), jadi seseorang tidak bisa ditantang atau menantang dua kali sekaligus. Ini tetap berlaku bila peringatan bansos sempat menunda tantangan bertaruh: setelah kamu menyetujuinya, semua pengecekan diulang dan tantangan ditolak bila saat itu kamu atau lawanmu sudah punya tantangan lain.
+- Lawan juga bisa dipilih dengan membalas pesannya (`.fc 5000`) atau menulis nomornya (`.fc 628xxx 5000`), khusus mode bertaruh. Membalas pesan dengan `.fc` saja tetap lempar koin biasa.
 
 ### Hadiah harian `.daily` dan streak
 

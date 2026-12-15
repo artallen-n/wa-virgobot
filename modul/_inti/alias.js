@@ -139,7 +139,7 @@ const PERINTAH = {
   '.cpns': ['.skd'],
 
   // hiburan, AI & lainnya
-  '.fc': ['.koin', '.flipcoin'],
+  '.fc': ['.flip', '.koin', '.flipcoin'],
   '.kerangajaib': ['.kerang'],
   '.kontakowner': ['.owner', '.contactowner'],
   '.donasi': ['.donate', '.donation'],

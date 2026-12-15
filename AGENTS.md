@@ -84,7 +84,7 @@ wa-virgobot/
 │  ├─ _inti/              MESIN BERSAMA (bukan perintah). Lihat §6.
 │  │  ├─ alias.js         SEMUA alias perintah + kategori .menu (§9.16)
 │  │  └─ limitharian.js   jatah harian .ai/.hd/.rembg (helper murni, §6.3, §9.13)
-│  ├─ <fitur>/index.js    46 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js; siapakahaku/, tebakastronomi/, tebakanatomi/, tebakpribahasa/ punya soal.js)
+│  ├─ <fitur>/index.js    46 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js; siapakahaku/, tebakastronomi/, tebakanatomi/, tebakpribahasa/ punya soal.js; hiburan/ punya taruhanfc.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
 │  └─ README.md           ringkasan singkat folder modul
 ├─ menu.png  sambutmember.png  qris.png  meme.ttf   aset opsional (versi .jpg/.jpeg pribadi diabaikan git)
@@ -190,7 +190,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `keamanan/` | .antitlp .antilink .privatebot .testowner .blacklist .unblacklist .listblacklist .whitelist .unwhitelist .listwhitelist | grup, pengaturan | direct; penjaga `_inti/keamanan.js`; `.whitelist` = batasi chat pribadi (owner, §9.14) |
 | `afk/` | .afk | grup | direct; pengecekan pesan masuk di `_inti/afk.js` |
 | `sistem/` | .ping .info .dlplatformcepat | lainnya, pengaturan | direct; angka dari `_inti/sistem.js`. `.ping` (1×/10 dtk per pengguna) & `.info` untuk semua orang; `.dlplatformcepat` owner |
-| `hiburan/` | .fc .rawr .kontakowner .donasi .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | hiburan, lainnya, rahasia | direct; `.ragnamok` jangan diubah (§1); `.donasi` gambar `qris.jpg`/`qris.png`; §9.7 |
+| `hiburan/` | .fc .rawr .kontakowner .donasi .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | hiburan, lainnya, rahasia | direct; `.ragnamok` jangan diubah (§1); `.donasi` gambar `qris.jpg`/`qris.png`; `.fc` = lempar koin biasa (tanpa `.daftar`); `.fc @user` = tantangan gratis (tanpa `.daftar`); `.fc @user <taruhan>` = bertaruh (kedua pemain `.daftar`); dua mode tantangan sama-sama perlu `.fc terima/tolak` (`taruhanfc.js`, `api.wager`, `abortPrivate` + `abortGroup`); §9.7, §9.13, §9.15 |
 | `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman | tersembunyi (`.menu status`, owner) | direct; `status.json`; §9.8 |
 | `ai/` | .ai .aimodel .aiprompt .aitemp | hiburan, pengaturan | non-direct; Ollama → API; wajib `.daftar` (pemain sudahmati tetap boleh); limit `limit_ai_harian`, **tanpa wallet**; `ai_config.json`; bisa lihat foto/stiker/video (satu frame); §9.9 |
 | `akun/` | .daftar .profile .setbio .deluser | akun, rahasia | non-direct; memakai `api.gacha.profileLine` dan `api.wallet.profileLine` |
@@ -300,7 +300,7 @@ virgobot.js ──intiCore (getter)──► _inti/*  (satu sama lain lewat core
      └─ modApi.core (besar) ────────────┴──► modul/<fitur>  (stiker, unduh, grup, akun, wallet, judi, pinjol, takdir, dll.)
 
 pemain.js ◄─ dasar, takdir, slot, pinjol, taruhan, balasan   (data pemain = pusat ekonomi/game)
-taruhan.js ◄─ blackjack, suit, tictactoe, balap (wager)  ·  quiz ◄─ tebak*, siapakahaku, math, family100, deretangka, cpns
+taruhan.js ◄─ blackjack, suit, tictactoe, balap, hiburan/`.fc` (wager)  ·  quiz ◄─ tebak*, siapakahaku, math, family100, deretangka, cpns
 stiker.js ◄─ konversi, stiker, unduh (probeVideoInfo)  ·  unduh.js ◄─ gambar (isAllowedUrl, MAX_PHOTO_MB), nnd/sauce
 gambar.js ◄─ unduh (fetchImageBuffer di .play), grup (sambutan)
 infra.js  ◄─ hampir semua (antrean `submit`, cache hasil, tmp)
@@ -310,8 +310,8 @@ limitharian.js ◄─ ai, hd, rembg (jatah harian; langsung, bukan lewat core)  
 datanegara.js ◄─ tebakbendera, tebaknegara  ·  kuisbank.js ◄─ tebakastronomi, tebakanatomi, tebakpribahasa (langsung, bukan lewat core)  ·  kuistebak.js ◄─ tebaknegara, tebakprovinsi, tebakbendera (langsung, bukan lewat core)
 daftargrup.js ◄─ daftargrup, announcement (nomor `.aktif`/`.nonaktif`/`.addbc`/`.delbc`; langsung, bukan lewat core)
 keamanan.js (whitelist) ◄─ virgobot.js `handle()` (gerbang chat pribadi)  ·  suit (expose `dmPick`) ◄─ virgobot.js `handle()`
-virgobot.js `abortPrivateGames()` ──► `abortPrivate()` di suit, tictactoe, blackjack (dipanggil `.privatebot on`, §9.15)
-virgobot.js `abortGroupGames()` ──► `abortGroup(jid)` di suit, tictactoe, blackjack, balap (dipanggil `.nonaktif`, §9.15)
+virgobot.js `abortPrivateGames()` ──► `abortPrivate()` di suit, tictactoe, blackjack, hiburan/`.fc` (dipanggil `.privatebot on`, §9.15)
+virgobot.js `abortGroupGames()` ──► `abortGroup(jid)` di suit, tictactoe, blackjack, balap, hiburan/`.fc` (dipanggil `.nonaktif`, §9.15)
 akun (`.profile`) ──► wallet (`api.wallet.profileLine`, streak `.daily`, §9.13)
 wallet (`.daily`) ──► level (`api.level.addXp` / `levelUpText`, dibaca saat klaim; modul level gagal dimuat = tanpa XP, §9.13)
 ```
@@ -413,8 +413,8 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | `.antitlp` tidak menolak telepon | `antiTeleponOnCall`; event `call` di `start()`; `config.json: antiTelepon` |
 | Blacklist / whitelist / mode privat | `isBlacklisted` (dicek di `start()`, paling awal); `privateBot` dicek di awal `handle()` (whitelist tidak berpengaruh saat aktif); `.whitelist` lewat `whitelist.allowed` (`_inti/keamanan.js`) setelah `ctx` dibangun, hanya chat pribadi non-owner; kedua daftar saling mengunci (`.unwhitelist` sebelum `.blacklist`, `.unblacklist` sebelum `.whitelist`); §9.14 |
 | Chat pribadi tidak dibalas padahal bot hidup | cek `.listwhitelist`: kalau status **aktif**, hanya owner + nomor terdaftar yang dibalas (non-terdaftar sengaja didiamkan). Matikan dengan `.whitelist off`, atau cek `.privatebot` |
-| Taruhan hilang setelah `.privatebot on` / saat mode privat menyala | seharusnya tidak terjadi lagi: `.privatebot on` memanggil `abortPrivateGames()` → `abortPrivate()` tiap game (`.suit`, `.ttt`, `.bj`) membatalkan dan me-refund, dan timeout tiap game juga membatalkan (bukan menghukum kalah) bila `privateMode()` true. Kalau masih hangus, cek game itu punya `abortPrivate` dan memakai `api.privateMode?.()` di timeout-nya; §9.15 |
-| Taruhan hilang setelah grup di-`.nonaktif` | seharusnya tidak terjadi: kedua jalur `.nonaktif` memanggil `abortGroupGames(jid)` → `abortGroup(jid)` (`.suit`, `.ttt`, `.bj`, `.balap`) membatalkan dan me-refund, log `🛑 N permainan dibatalkan karena grup dinonaktifkan`. Kalau masih hangus, cek game itu punya `abortGroup` dan memakai `api.groupOff?.(jid)` di timeout-nya; §9.15 |
+| Taruhan hilang setelah `.privatebot on` / saat mode privat menyala | seharusnya tidak terjadi lagi: `.privatebot on` memanggil `abortPrivateGames()` → `abortPrivate()` tiap game (`.suit`, `.ttt`, `.bj`, `.fc`) membatalkan dan me-refund, dan timeout tiap game juga membatalkan (bukan menghukum kalah) bila `privateMode()` true. Kalau masih hangus, cek game itu punya `abortPrivate` dan memakai `api.privateMode?.()` di timeout-nya; §9.15 |
+| Taruhan hilang setelah grup di-`.nonaktif` | seharusnya tidak terjadi: kedua jalur `.nonaktif` memanggil `abortGroupGames(jid)` → `abortGroup(jid)` (`.suit`, `.ttt`, `.bj`, `.balap`, `.fc`) membatalkan dan me-refund, log `🛑 N permainan dibatalkan karena grup dinonaktifkan`. Kalau masih hangus, cek game itu punya `abortGroup` dan memakai `api.groupOff?.(jid)` di timeout-nya; §9.15 |
 | Bot lambat / "antrean ke-N" / "penyimpanan penuh" | `submit` di `handle()`; `_inti/infra.js` (`queue`, `runQueue`, `ensureDiskRoom`); batas `antrean_maks`, `proses_bersamaan_maks`, `tmp_maks_gb` |
 | Mengubah batas tapi bot tidak berubah / `⚠️ pengaturan.ini ...` | matikan lalu jalankan ulang; baca peringatan di terminal; cek baris `⚙️ pengaturan.ini dimuat`; RAM/CPU hanya lewat `batas-ram.ps1` |
 | `pengaturan.ini` hilang / baru clone | normal: disalin otomatis dari `pengaturan.contoh.ini`; kalau contoh juga hilang, memakai `DEFS` |
@@ -436,6 +436,8 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | `.pinjol`, `.bayarpinjol` | `pinjol/index.js` + `_inti/pinjol.js` |
 | `.vasektomi .jualorgan .revive` | `takdir/index.js` + `_inti/takdir.js` |
 | Taruhan hilang/ganda setelah bot mati | `_inti/taruhan.js` (`wager.recover()` jalan saat dimuat) + `taruhan.json` |
+| `.fc @user` / bertaruh ditolak, atau hanya lempar koin biasa | `hiburan/taruhanfc.js` (`parse`, `challenge`, `accept`); hanya grup; gratis = tag tanpa nominal (tanpa `.daftar`); bertaruh = kedua pemain `.daftar`, lawan lewat tag/reply/nomor; §9.13 |
+| `.fc` tantangan "masih punya tantangan" / taruhan penantang terkunci lama | `taruhanfc.js`: satu tantangan per orang (`byUser`, `sedangMain`, dicek ulang setelah jeda peringatan bansos); sesi hanya bisa hangus lewat `arm` (60 dtk, diperpanjang sekali bila lawan menjawab peringatan bansos, `s.diperpanjang`); penantang bisa `.fc batal` kapan saja; §9.13 |
 | `.balap` tidak membuka/menolak taruhan | `balap/index.js` (`run`, `placeBet`); hanya grup; pemain harus `.daftar`, hidup, tidak sedang taruhan game lain (`wager.enter`); jendela 60 dtk |
 | Hasil `.balap` tanpa animasi / taruhan tidak cair | `playAnimation` (log `⚠️ balap gagal edit …`); bayar di `closeRace` sebelum animasi; log `🏇 balap … menang …` |
 | `.gacha` tidak mengurangi saldo / koleksi hilang | `gacha/index.js` (`cmdGacha`) + `fumo.json` (rusak = dibuat ulang, lama jadi `fumo.json.rusak-…`) |
@@ -473,7 +475,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 
 ### 8.3 Pola log
 
-`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 46 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 179) · `📩 .cmd dari …` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `📋 … ditolak: antrean penuh` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `🎁 .daily … streak … (+N XP)` · `⭐ level up …` · `⚠️ limaribu.mp4 tidak terkirim` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
+`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`) · `🧩 Modul dimuat` (**harus 46 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 180) · `📩 .cmd dari …` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `📋 … ditolak: antrean penuh` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `🎁 .daily … streak … (+N XP)` · `⭐ level up …` · `⚠️ limaribu.mp4 tidak terkirim` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
 
 ---
 

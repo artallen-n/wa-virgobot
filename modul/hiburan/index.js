@@ -5,9 +5,12 @@
 // Pustaka Node (fs) di-require langsung seperti modul lain (modul/stiker, unduh, ...); api.core tidak membuka fs.
 
 const fs = require('fs')
+const buatTaruhanFc = require('./taruhanfc')
+const { aliasTeks } = require('../_inti/alias')
 
 module.exports = (api) => {
   const core = api.core
+  const taruhan = buatTaruhanFc(api) // .fc lawan pemain (gratis / bertaruh)
 
   // --- Omke Gams -----------------------------------------------------------
   // .omkegams  : kata biasa -> bahasa Omke Gams (gabungan semua tahap)
@@ -245,8 +248,9 @@ module.exports = (api) => {
     return reply(omkeGamsTL(teks))
   }
 
-  // .fc
+  // .fc — tanpa tag dan taruhan = lempar koin biasa; tag = lawan pemain, gratis atau bertaruh (taruhanfc.js)
   async function cmd_fc(mctx) {
+    if (await taruhan.handle(mctx)) return
     const { from, reply } = mctx
     const { log } = core
     const hasil = Math.random() < 0.5 ? 'Kepala!' : 'Ekor!'
@@ -330,7 +334,10 @@ module.exports = (api) => {
     name: 'hiburan',
     menuOrder: 10,
     menus: {
-      hiburan: `▸ *.fc* — lempar koin
+      hiburan: `▸ *.fc* (alias ${aliasTeks('.fc', { tebal: true, pemisah: ' / ' })}) — lempar koin (tanpa .daftar)
+▸ *.fc @user* — tantang pemain lempar koin, gratis (tanpa .daftar)
+▸ *.fc @user <taruhan>* — tantang bertaruh (min Rp1.000, kedua pemain perlu .daftar)
+   Lawan menjawab *.fc terima/tolak* · penantang bisa *.fc batal*
 ▸ *.kerangajaib <tanya>* — tanya kerang ajaib
 ▸ *.apelbusuk* — kirim tautan video
 ▸ *.omkegams <kata>* — ubah kata ke bahasa Omke Gams
@@ -343,5 +350,8 @@ module.exports = (api) => {
     direct: true,
     cmds: Object.keys(HANDLERS),
     run: (mctx) => HANDLERS[mctx.cmd](mctx),
+    abortPrivate: taruhan.abortPrivate,
+    abortGroup: taruhan.abortGroup,
+    flush: taruhan.flush,
   }
 }

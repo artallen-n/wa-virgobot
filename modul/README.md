@@ -25,7 +25,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `keamanan/` | .antitlp .antilink .privatebot .testowner .blacklist .unblacklist .listblacklist .whitelist .unwhitelist .listwhitelist | direct |
 | `afk/` | .afk (pengecekan AFK saat pesan masuk ada di `_inti/afk.js`) | direct |
 | `sistem/` | .ping .info .dlplatformcepat | direct |
-| `hiburan/` | .fc .rawr .kontakowner .donasi .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | direct |
+| `hiburan/` | .fc (lempar koin biasa tanpa .daftar; + tantangan lawan pemain di `taruhanfc.js`: gratis tanpa .daftar, bertaruh perlu .daftar, keduanya perlu `.fc terima/tolak`) .rawr .kontakowner .donasi .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | direct |
 | `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman (tersembunyi: `.menu status`, hanya owner; diatur nomor bot/owner asli) | direct |
 | `ai/` | .ai .aimodel .aiprompt .aitemp (Ollama lokal → API cadangan: OpenAI/Gemini; tanpa wallet, wajib `.daftar`, jatah `limit_ai_harian`, bisa dimatikan `limit_harian_aktif`) | non-direct |
 | `akun/` | .daftar .profile .setbio .deluser | non-direct |
