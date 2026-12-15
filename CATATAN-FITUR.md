@@ -370,12 +370,14 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **File video** tidak ikut repo ini (sengaja diabaikan `.gitignore`). Pemasang bot yang ingin memakai easter egg ini menambahkan sendiri `limaribu.mp4` di folder utama; pakai MP4 H.264 + AAC supaya bisa diputar WhatsApp (tidak dikonversi otomatis). Tanpa file itu, info transfer tetap terkirim sebagai teks.
 - **Tes:** set `transfer_limaribu_persen = 100`, restart, `.transferwallet @user 5000`; lalu `0` = selalu teks. Kembalikan ke 1.
 
-### `.burikin` versi sangat burik + earrape (`modul/konversi/index.js`)
+### `.burikin` 3 level: sangat burik + earrape (`modul/konversi/index.js`)
 
-- **Filter video:** `scale=-2:120,fps=6,eq=saturation=0.25:contrast=1.5:brightness=-0.06,noise=alls=22:allf=t+u`; encode `libx264 -preset veryfast -crf 51 -b:v 35k -maxrate 45k -bufsize 45k` (gambar pecah/kotak-kotak, 160×120 6 fps).
-- **Filter audio (earrape):** `highpass=f=450,lowpass=f=2600,acrusher=bits=4:mix=0.9:level_in=6:level_out=6,volume=18dB,alimiter=limit=0.2:attack=1:release=50:level=disabled,volume=-9dB,aresample=11025` + `aac -b:a 16k -ac 1`. Volume dinaikkan 18 dB lalu dipotong limiter keras (`alimiter` dengan `level=disabled` supaya tidak menormalkan ulang), lalu diturunkan 9 dB — tetap nyaring/pecah tanpa memicu clipping berlebih. ffmpeg 9.1 menerima rantai filter ini utuh.
-- **Cache:** kunci cache diberi tag `'burik2'` (sebelumnya tanpa tag). Kalau filter diubah lagi, ganti tag agar hasil lama di `tmp/cache` tidak dipakai ulang.
-- **Verifikasi:** `node --check` + uji perintah ffmpeg pada klip sintetis (exit 0, output 160×120, audio 11025 Hz AAC 16k). **Belum diuji langsung di WhatsApp.**
+- **Level:** `.burikin 1` (agak burik; juga default bila tanpa angka), `.burikin 2` (sedang), `.burikin 3` (paling burik = perilaku 1.4.2). Argumen selain `1`/`2`/`3` ditolak dengan petunjuk. Spek tiap level ada di `BURIKIN_LEVELS`; makin besar level: resolusi/fps/bitrate makin kecil, noise makin kasar, audio makin sempit/terdistorsi.
+- **Level 1:** video `scale=-2:240,fps=12,eq=saturation=0.6:contrast=1.15:brightness=-0.03,noise=alls=8:allf=t`, `libx264 -preset veryfast -crf 36 -b:v 160k -maxrate 200k -bufsize 200k`; audio `highpass=f=200,lowpass=f=6000,acrusher=bits=8:mix=0.4:level_in=1:level_out=1,volume=6dB,alimiter=limit=0.5:attack=5:release=100:level=disabled,volume=-3dB,aresample=22050` + AAC 48k mono.
+- **Level 2:** video `scale=-2:160,fps=8,eq=saturation=0.4:contrast=1.3:brightness=-0.05,noise=alls=15:allf=t+u`, `-crf 45 -b:v 75k -maxrate 95k -bufsize 95k`; audio `highpass=f=300,lowpass=f=4000,acrusher=bits=6:mix=0.7:level_in=3:level_out=3,volume=12dB,alimiter=limit=0.35:attack=2:release=70:level=disabled,volume=-6dB,aresample=16000` + AAC 32k mono.
+- **Level 3 (lama):** video `scale=-2:120,fps=6,eq=saturation=0.25:contrast=1.5:brightness=-0.06,noise=alls=22:allf=t+u`, `-crf 51 -b:v 35k -maxrate 45k -bufsize 45k`; audio `highpass=f=450,lowpass=f=2600,acrusher=bits=4:mix=0.9:level_in=6:level_out=6,volume=18dB,alimiter=limit=0.2:attack=1:release=50:level=disabled,volume=-9dB,aresample=11025` + AAC 16k mono. Catatan: `alimiter` dengan `level=disabled` menjaga hasil tetap nyaring/pecah tanpa dinormalkan ulang; ffmpeg 9.1 menerima seluruh rantai filter.
+- **Cache:** kunci `.burikin` memuat tag `burik3-l<level>`, jadi tiap level punya cache sendiri dan cache lama `burik2` tidak terpakai. Kalau filter diubah lagi, ganti tag.
+- **Verifikasi:** `node --check` + uji ffmpeg pada klip sintetis untuk ketiga level: exit 0, level 1 = 320×240 12 fps audio 22050 Hz/48k, level 2 = 214×160 8 fps audio 16000 Hz/32k, level 3 = 160×120 6 fps audio 11025 Hz/16k. **Belum diuji langsung di WhatsApp.**
 
 ### `.sourcecode` (`modul/hiburan/index.js`)
 
@@ -451,7 +453,7 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Masalah lama:** `name` masih `stickerbot`, `description`/`keywords` kosong, `main` menunjuk `index.js` yang tidak ada, tidak ada script `start`, dan script `test` hanya mencetak galat placeholder; `package-lock.json` masih mencatat nama/versi lama (`1.0.0`).
 - **Sekarang:** `name` = `wa-virgobot` (sama dengan nama repo), `main` = `virgobot.js`, script `start` = `node virgobot.js`, `engines.node` = `>=20`, plus `description`, `author`, `repository`, `bugs`, `homepage`, dan `keywords`. Script `test` placeholder dihapus karena repo memang tidak punya tes otomatis (`AGENTS.md` §0); verifikasi tetap `node --check` + uji manual.
 - **`npm start` bukan pengganti `start.bat`:** keduanya sama-sama menjalankan `node virgobot.js`, tetapi `npm start` melewati `batas-ram.ps1`, jadi batas `ram_maks_gb`/`cpu_maks_persen` tidak berlaku. Env `BOT_NUMBER`/`OWNER` tetap wajib diisi.
-- **Versi:** dinaikkan `1.4.0 alpha` → `1.4.1 alpha` → `1.4.2 alpha` (1.4.2: `.burikin` earrape, `.sourcecode`, API pindah ke env, `.deluser`/`.resetall`) di `BOT_VERSION`, `package.json`, `package-lock.json` (akar + `packages[""]`), badge `README.md`, dan kepala `AGENTS.md` (§1 butir 14). `version` tetap diisi manual, tidak dibaca bot saat runtime.
+- **Versi:** dinaikkan `1.4.0 alpha` → `1.4.1 alpha` → `1.4.2 alpha` → `1.4.3 alpha` (1.4.2: `.sourcecode`, API pindah ke env, `.deluser`/`.resetall`; 1.4.3: `.burikin` 3 level) di `BOT_VERSION`, `package.json`, `package-lock.json` (akar + `packages[""]`), badge `README.md`, dan kepala `AGENTS.md` (§1 butir 14). `version` tetap diisi manual, tidak dibaca bot saat runtime.
 - **Verifikasi:** `node -e` parse `package.json`/`package-lock.json`, `npm pkg get name version main scripts.start engines.node`, `node --check virgobot.js`; `npm start` tidak dijalankan sampai login agar sesi WhatsApp tidak tersentuh.
 
 ## 9.14 Whitelist chat pribadi (`.whitelist`)

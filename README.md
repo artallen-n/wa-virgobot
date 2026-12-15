@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.4.2%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.4.3%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -43,7 +43,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | Kategori | Perintah utama | Keterangan |
 |---|---|---|
 | 🎨 **Stiker** | `.s` `.sd` `.sa` `.sad` `.smix` `.sbs` `.sc` `.smeme` `.swm` | Gambar/video/GIF jadi stiker (statis, animasi, **bersuara**), mode 1:1 melar/potong tengah, meme bertulisan, ganti nama pack, campur audio sendiri (`.smix`) |
-| 🤡 **Efek & konversi** | `.pudin` `.burikin` `.toimg` `.togif` `.tovid` `.tomp3` | Efek lucu foto/video (`.burikin` = video sangat burik dengan audio nyaring/pecah gaya HP jadul), ubah stiker kembali jadi gambar/GIF/video, video jadi MP3 |
+| 🤡 **Efek & konversi** | `.pudin` `.burikin` `.toimg` `.togif` `.tovid` `.tomp3` | Efek lucu foto/video (`.burikin [1-3]` = video makin burik makin besar levelnya, tanpa angka = level 1; audio nyaring/pecah gaya HP jadul), ubah stiker kembali jadi gambar/GIF/video, video jadi MP3 |
 | 📥 **Unduh** | `.dl` `.dla` `.ig` `.tt` `.fb` `.yt` `.x` `.nnd` | Video dari Instagram, TikTok, Facebook, YouTube, X/Twitter, Niconico, Pinterest; audio MP3 |
 | 🎵 **Musik** | `.play` `.spotify` | Cari dan kirim lagu dari judul/link |
 | 🛠️ **Alat gambar** | `.hd` `.rembg` `.crop` `.qr` `.qrscan` | Perbesar gambar anime (waifu2x / Real-CUGAN), hapus background, potong rasio bebas, buat & baca QR |

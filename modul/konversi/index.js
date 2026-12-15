@@ -54,35 +54,61 @@ module.exports = (api) => {
     })
   }
 
-  // .burikin
+  // .burikin - 3 level; makin besar levelnya makin burik (tanpa angka = level 1)
+  const BURIKIN_LEVELS = {
+    1: {
+      vf: 'scale=-2:240,fps=12,eq=saturation=0.6:contrast=1.15:brightness=-0.03,noise=alls=8:allf=t',
+      venc: ['-crf', '36', '-b:v', '160k', '-maxrate', '200k', '-bufsize', '200k'],
+      af: 'highpass=f=200,lowpass=f=6000,acrusher=bits=8:mix=0.4:level_in=1:level_out=1,volume=6dB,alimiter=limit=0.5:attack=5:release=100:level=disabled,volume=-3dB,aresample=22050',
+      aenc: ['-b:a', '48k', '-ac', '1'],
+    },
+    2: {
+      vf: 'scale=-2:160,fps=8,eq=saturation=0.4:contrast=1.3:brightness=-0.05,noise=alls=15:allf=t+u',
+      venc: ['-crf', '45', '-b:v', '75k', '-maxrate', '95k', '-bufsize', '95k'],
+      af: 'highpass=f=300,lowpass=f=4000,acrusher=bits=6:mix=0.7:level_in=3:level_out=3,volume=12dB,alimiter=limit=0.35:attack=2:release=70:level=disabled,volume=-6dB,aresample=16000',
+      aenc: ['-b:a', '32k', '-ac', '1'],
+    },
+    3: {
+      vf: 'scale=-2:120,fps=6,eq=saturation=0.25:contrast=1.5:brightness=-0.06,noise=alls=22:allf=t+u',
+      venc: ['-crf', '51', '-b:v', '35k', '-maxrate', '45k', '-bufsize', '45k'],
+      af: 'highpass=f=450,lowpass=f=2600,acrusher=bits=4:mix=0.9:level_in=6:level_out=6,volume=18dB,alimiter=limit=0.2:attack=1:release=50:level=disabled,volume=-9dB,aresample=11025',
+      aenc: ['-b:a', '16k', '-ac', '1'],
+    },
+  }
+
   async function cmd_burikin(mctx) {
-    const { from, m, msg, react, reply, send, sock, submit } = mctx
+    const { from, m, msg, react, reply, send, sock, submit, arg } = mctx
     const { BURIKIN_MAX_SECONDS, bufSha, cachedProduce, cleanTmp, execFileP, hasAudioStream, log, resolveMedia, uid } = core
+    const raw = String(arg || '').trim().split(/\s+/).filter(Boolean)[0] || ''
+    const usage = 'Kirim video dengan caption *.burikin 1/2/3* (tanpa angka = level 1), atau balas video dengan *.burikin 1/2/3*\n\nVideo tidak dilenturkan. Makin besar levelnya makin burik: level 1 agak burik, level 2 sedang, level 3 paling burik (audio nyaring/pecah gaya HP jadul). Maksimal 5 menit.'
+    if (raw && !Object.prototype.hasOwnProperty.call(BURIKIN_LEVELS, raw)) return reply(`❌ Level .burikin harus 1, 2, atau 3.\n\n${usage}`)
+    const level = raw || '1'
+    const spec = BURIKIN_LEVELS[level]
     const found = resolveMedia(msg, m)
-    if (!found || !found.isVideo) return reply('Kirim video dengan caption *.burikin*, atau balas video dengan *.burikin*\n\nVideo tidak dilenturkan. Kualitas gambarnya dibuat sangat rendah, audionya pecah dan nyaring seperti speaker rusak. Maksimal 5 menit.')
+    if (!found || !found.isVideo) return reply(usage)
     return submit(async () => {
       const prefix = `burik_${uid()}`
       const inF = `tmp/${prefix}_in.mp4`
       const outF = `tmp/${prefix}.mp4`
-      log(`📞 .burikin ${from}`)
+      log(`📞 .burikin ${from} (level ${level})`)
       try {
         const buf = await downloadMediaMessage(found.target, 'buffer', {}, { reuploadRequest: sock.updateMediaMessage })
         fs.writeFileSync(inF, buf)
-        const hit = await cachedProduce('.burikin', [bufSha(buf), BURIKIN_MAX_SECONDS, 'burik2'], outF, async () => {
+        const hit = await cachedProduce('.burikin', [bufSha(buf), BURIKIN_MAX_SECONDS, `burik3-l${level}`], outF, async () => {
           const audio = await hasAudioStream(inF)
           const args = [
             '-y', '-i', inF, '-t', String(BURIKIN_MAX_SECONDS),
-            '-vf', 'scale=-2:120,fps=6,eq=saturation=0.25:contrast=1.5:brightness=-0.06,noise=alls=22:allf=t+u',
-            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '51', '-b:v', '35k', '-maxrate', '45k', '-bufsize', '45k',
+            '-vf', spec.vf,
+            '-c:v', 'libx264', '-preset', 'veryfast', ...spec.venc,
             '-pix_fmt', 'yuv420p',
           ]
-          // Audio earrape: dinaikkan lalu dipotong (limiter) dan diturunkan lagi, ditambah distorsi bitcrusher
-          if (audio) args.push('-af', 'highpass=f=450,lowpass=f=2600,acrusher=bits=4:mix=0.9:level_in=6:level_out=6,volume=18dB,alimiter=limit=0.2:attack=1:release=50:level=disabled,volume=-9dB,aresample=11025', '-c:a', 'aac', '-b:a', '16k', '-ac', '1')
+          // Audio earrape bertingkat: dinaikkan lalu dipotong (limiter) dan diturunkan lagi, ditambah distorsi bitcrusher
+          if (audio) args.push('-af', spec.af, '-c:a', 'aac', ...spec.aenc)
           else args.push('-an')
           args.push(outF)
           await execFileP('ffmpeg', args)
         })
-        await send({ video: fs.readFileSync(outF), mimetype: 'video/mp4', caption: '📞 burikin' }, { quoted: msg })
+        await send({ video: fs.readFileSync(outF), mimetype: 'video/mp4', caption: `📞 burikin ${level}` }, { quoted: msg })
         log(`✅ .burikin terkirim${hit ? ' (dari cache)' : ''}`)
       } catch (e) {
         log(`❌ .burikin gagal: ${e.message.split('\n')[0]}`)
@@ -284,7 +310,7 @@ module.exports = (api) => {
     menuOrder: 20,
     menus: {
       efek: `▸ *.pudin* — foto/video/GIF dipenyet 68,36% & sangat jelek (video maks. 5 mnt)
-▸ *.burikin* — video sangat burik, audio nyaring/pecah gaya HP jadul (maks. 5 mnt)`,
+▸ *.burikin [1-3]* — video makin burik makin besar levelnya, audio nyaring/pecah gaya HP jadul (tanpa angka = level 1, maks. 5 mnt)`,
       audio: `▸ *.tomp3* — video atau stiker bersuara jadi MP3`,
       alatgambar: `▸ *.toimg* — balas stiker, jadi gambar
 ▸ *.togif* — balas stiker animasi, jadi GIF
