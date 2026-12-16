@@ -1,4 +1,4 @@
-// modul/_inti/limitharian.js — jatah pemakaian harian member untuk .ai, .hd, dan .rembg.
+// modul/_inti/limitharian.js — jatah pemakaian harian member untuk .ai, .hd, .rembg, dan .translate (AI).
 // Helper murni (bukan pola (core) =>): di-require langsung oleh modul ai, hd, dan rembg.
 //
 // Aturan:
@@ -27,7 +27,7 @@
 //   const jatah = limit.ambil(opsi)   // hitungan naik 1 (member); owner = { bebas: true }
 //   limit.kembalikan(jatah.token)     // gagal/kiriman batal = jatah kembali
 
-const PERINTAH = ['ai', 'hd', 'rembg'] // penghitung yang dikenal: satu kantong terpisah per perintah
+const PERINTAH = ['ai', 'hd', 'rembg', 'translate'] // penghitung yang dikenal: satu kantong terpisah per perintah
 const FILE = './limit_harian.json'
 const LABEL = 'limit_harian.json'
 

@@ -2,7 +2,7 @@
 // core.X = fungsi/variabel milik file lain, dibaca saat dipakai.
 
 module.exports = (core) => {
-// Balasan atas pesan pilihan (gender .daftar, bansos .slot, pilihan .gacha, persetujuan .pinjol, verifikasi .vasektomi dan .jualorgan)
+// Balasan atas pesan pilihan (gender .daftar, bansos .slot, pilihan .gacha, pilihan .translate, persetujuan .pinjol, verifikasi .vasektomi dan .jualorgan)
 async function playerReply(c, gKey) {
   const { sock, jid, from, text, reply } = c
   const entry = core.gamePending.get(gKey)
@@ -83,6 +83,12 @@ async function playerReply(c, gKey) {
       const count = pick === '1' ? 1 : 10
       finish(`✅ Dipilih: ${count}x`)
       return await fn(c, d, count)
+    }
+    if (entry.type === 'translate') {
+      const fn = core.translateGo
+      if (!fn) return await reply('❌ Translate sedang tidak tersedia.')
+      finish(`✅ Dipilih: ${pick === '1' ? 'translate AI' : 'translate biasa'}`)
+      return await fn(c, entry.data, pick === '1')
     }
     if (entry.type === 'pinjol') {
       if (pick === '2') { finish('❎ Dibatalkan'); return await reply('Kamu menutup aplikasi pinjol. Dompetmu selamat... untuk sekarang.') }

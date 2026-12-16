@@ -374,9 +374,52 @@ module.exports = (api) => {
     return reply(`✅ Temperature AI sekarang: *${v}*`)
   }
 
+  // ----- Dipakai modul lain (.translate): satu jawaban teks, berbagi kunci "satu proses AI" dengan .ai -----
+  const adaApiAi = () => {
+    const B = api.core.PENGATURAN.v
+    return B.ai_api_provider === 'gemini' ? !!B.ai_api_key : !!B.ai_api_url
+  }
+  const tersedia = () => !!api.core.PENGATURAN.v.ai_lokal || adaApiAi()
+  // Hasil: { text, via } atau { sibuk: true }. Gagal = melempar galat (tanpa kunci API di pesannya).
+  async function teks({ key, system, prompt, temperature, maxTokens }) {
+    if (running) return { sibuk: true }
+    let ctrl = new AbortController()
+    running = { key, since: Date.now(), ctrl }
+    try {
+      const B = api.core.PENGATURAN.v
+      const cf = cfg()
+      const messages = [{ role: 'system', content: system }, { role: 'user', content: prompt }]
+      const gagal = []
+      if (B.ai_lokal) {
+        const timer = setTimeout(() => ctrl.abort(), cf.timeoutSec * 1000)
+        try {
+          const data = await ollama(cf, '/api/chat', { model: cf.model, stream: false, keep_alive: '10m', messages, options: { num_predict: maxTokens, temperature } }, ctrl)
+          const text = String(data?.message?.content || '').trim()
+          if (text) return { text, via: 'lokal' }
+          gagal.push('lokal memberi jawaban kosong')
+        } catch (e) { gagal.push(alasanOllama(cf, e)) }
+        finally { clearTimeout(timer) }
+      }
+      if (adaApiAi() && !api.isShuttingDown()) {
+        ctrl = new AbortController()
+        running.ctrl = ctrl
+        const timer = setTimeout(() => ctrl.abort(), B.api_timeout_detik * 1000)
+        try {
+          const o = { url: B.ai_api_url, key: B.ai_api_key, model: B.ai_api_model, messages, temperature, maxTokens, signal: ctrl.signal }
+          const text = B.ai_api_provider === 'gemini' ? await chatGemini(o) : await chatOpenAI(o)
+          if (text) return { text, via: 'API' }
+          gagal.push('API memberi jawaban kosong')
+        } catch (e) { gagal.push(bersih(e.message, B.ai_api_key)) }
+        finally { clearTimeout(timer) }
+      }
+      throw new Error(gagal.join('; ') || 'AI belum disiapkan')
+    } finally { running = null }
+  }
+
   const OWNER_CMDS = new Set(['.aimodel', '.aiprompt', '.aitemp'])
   return {
     name: 'ai',
+    expose: { teks, tersedia },
     menuOrder: 40,
     menus: {
       hiburan: `▸ *.ai <pertanyaan>* — tanya AI lokal/API; reply pesan untuk jadi konteks, bisa lihat foto/stiker/video (limit harian member, tanpa ingatan)`,

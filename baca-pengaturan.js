@@ -70,6 +70,8 @@ const DEFS = [
   ['limit_ai_harian', 5, 0, 1000, true],
   ['limit_hd_harian', 5, 0, 1000, true],
   ['limit_rembg_harian', 5, 0, 1000, true],
+  ['limit_translate_ai_harian', 5, 0, 1000, true],
+  ['translate_maks_karakter', 1500, 100, 3500, true],
   // .fx leverage & spread (modul/fx)
   ['fx_leverage_maks', 500, 1, 500, true],
   ['fx_leverage_maks_btc', 100, 1, 500, true],

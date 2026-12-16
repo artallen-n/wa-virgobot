@@ -4,7 +4,7 @@
 
 Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` diabaikan loader. Modul yang rusak hanya dilewati (`❌ Modul X gagal dimuat`), bot tidak crash.
 
-## Modul fitur (49)
+## Modul fitur (50)
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
@@ -29,6 +29,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `iseng/` | .kiss .pat .colek (GIF iseng; hanya grup yang sudah `.iseng on` oleh admin/owner; sumber pihak ketiga atau `aset/gif/<aksi>/`) .iseng (on/off) | direct |
 | `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman (tersembunyi: `.menu status`, hanya owner; diatur nomor bot/owner asli) | direct |
 | `ai/` | .ai .aimodel .aiprompt .aitemp (Ollama lokal → API cadangan: OpenAI/Gemini; tanpa wallet, wajib `.daftar`, jatah `limit_ai_harian`, bisa dimatikan `limit_harian_aktif`) | non-direct |
+| `translate/` | .translate (`asal\|tujuan :: teks`; pilihan AI atau biasa; jatah AI `limit_translate_ai_harian`) | non-direct |
 | `akun/` | .daftar .profile .setbio .deluser .resetall | non-direct |
 | `wallet/` | .wallet .daily .bansos .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | non-direct |
 | `judi/` | .slot .tobat .settingslot .kirimbansos (owner; `.bansos` untuk pemain ada di `wallet/`) | non-direct |

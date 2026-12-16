@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **49 modul fitur**, **84 kunci `pengaturan.ini`** (67 angka + 17 teks) + **21 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.495 baris, versi menu `1.5.2 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **50 modul fitur**, **86 kunci `pengaturan.ini`** (69 angka + 17 teks) + **21 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.495 baris, versi menu `1.5.3 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -86,8 +86,8 @@ wa-virgobot/
 ├─ modul/
 │  ├─ _inti/              MESIN BERSAMA (bukan perintah). Lihat §6.
 │  │  ├─ alias.js         SEMUA alias perintah + kategori .menu (§9.16)
-│  │  └─ limitharian.js   jatah harian .ai/.hd/.rembg (helper murni, §6.3, §9.13)
-│  ├─ <fitur>/index.js    49 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js; siapakahaku/, tebakastronomi/, tebakanatomi/, tebakpribahasa/, tebakhewan/ punya soal.js; hiburan/ punya taruhanfc.js + koinanim.js)
+│  │  └─ limitharian.js   jatah harian .ai/.hd/.rembg/.translate (helper murni, §6.3, §9.13)
+│  ├─ <fitur>/index.js    50 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js; siapakahaku/, tebakastronomi/, tebakanatomi/, tebakpribahasa/, tebakhewan/ punya soal.js; hiburan/ punya taruhanfc.js + koinanim.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
 │  └─ README.md           ringkasan singkat folder modul
 ├─ menu.png  sambutmember.png  qris.png  meme.ttf   aset opsional (versi .jpg/.jpeg pribadi diabaikan git)
@@ -165,7 +165,7 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (tabel di `_inti/alia
   - `api.*` (`modApi`): daftar kecil untuk modul ekonomi/game: `userData/userLoad/userSave/userFind`, `playerSelf`, `judolGet/Ensure`, `rp`, `THIN`, `log/sleep/rand/num`, `wager`, `quiz`, `warnJudi`, `findPlayerTarget`, `parseAmount`, `parseTargetAmount`, `playerMention`, `pinjolSettle/Tail`, `pinjolAktif`, `makeJsonStore`, `loadConf`, `onUserSave/onUserDelete`, `getSock()`, `isShuttingDown()`, `privateMode()`, `abortPrivateGames()`, `DEAD_TEXT`, `NEED_DAFTAR`, `WALLET_MAX`, `OWNER_IDS`, `OWNER_LID`, `fmtAfkDur`, `rawArg`, `senderNums`.
   - `api.core.*` (`modApi.core`): ratusan getter ke mesin inti, dipakai modul folder (stiker, unduh, grup, dst.). Dibaca saat dipakai, jadi selalu terbaru.
   - Modul ekonomi/game murni (`inves`, `fx`, `tebak*`, dst.) hanya memakai `api.*`. Pengecualian yang ada: `ai` membaca `api.core.PENGATURAN` dan `api.core.unwrapDoc`, dan `gacha` memakai `api.core.gameAsk`. `ai` juga memakai helper media `api.core` (`resolveMedia`, `findStickerSource`, `loadSticker`, `webpToPng`, `execFileP`, `uid`, `cleanTmp`).
-- **`expose`:** `level` → `api.level.levelUpText`/`addXp`/`levelOf`/`xpFor`/`rewardFor`; `gacha` → `profileLine`/`go`; `wallet` → `profileLine` (streak `.daily` di `.profile`); `unduh` → `modApi.unduh.pending`; `stiker` → `modApi.stiker.pending`; `status` → `modApi.status.onStatus`.
+- **`expose`:** `level` → `api.level.levelUpText`/`addXp`/`levelOf`/`xpFor`/`rewardFor`; `gacha` → `profileLine`/`go`; `wallet` → `profileLine` (streak `.daily` di `.profile`); `unduh` → `modApi.unduh.pending`; `stiker` → `modApi.stiker.pending`; `status` → `modApi.status.onStatus`. `ai` → `api.ai.teks`/`tersedia` (dipakai `translate`, berbagi kunci satu proses AI); `translate` → `go` (`core.translateGo`).
 - **Hook:** `onAny(c)` (semua pesan), `onText(c)` (teks non-perintah; `true` = pesan terpakai, hentikan pemrosesan), `flush()` dipanggil `shutdown()` (game menyimpan/refund state, timer dibersihkan), `abortGroup(jid)` dipanggil `abortGroupGames()` saat `.nonaktif` (batalkan + refund game di grup itu), `abortPrivate()` dipanggil `abortPrivateGames()` saat `.privatebot on` (dan saat timeout tiap game) — membatalkan permainan berjalan + mengembalikan taruhan, jumlah yang dibatalkan dikembalikan sebagai angka (§9.15).
 - **Menu:** tiap modul membawa teks menunya. Bagian: `stiker efek audio unduh alatgambar carigambar akun ekonomi game hiburan grup pengaturan lainnya` + tersembunyi `rahasia`, `status`. Kategori kosong disembunyikan. Builder (`buildMenu*`, `MENU_ALIASES`) ada di `virgobot.js`. **`menuGroup`** (teks, atau objek `{ bagian: teks }`) mengelompokkan menu: judul grup dicetak sekali saat grup berganti dan baris bagian itu dirapatkan tanpa baris kosong (`game` memakainya: ⚔️ Duel & taruhan, 🧸 Gacha & koleksi, 🧠 Kuis berhadiah (grup)).
 - **Alias (semuanya di `modul/_inti/alias.js`, §9.16):** `PERINTAH` (`'.asli': ['.alias']`) jadi `CMD_ALIASES`; `KATEGORI`/`KATEGORI_GABUNGAN`/`MENU_SEMUA` untuk argumen `.menu`. `handle()` menghitung `cmd = CMD_ALIASES.get(cmd0) || cmd0` sebelum routing, jadi alias berlaku di semua jalur dan modul hanya melihat perintah asli. `text`/`first`/`arg` tidak diubah. Alias bentrok/menunjuk perintah tak ada dilewati dengan `⚠️ Alias ...`. Modul hanya mendaftarkan perintah asli di `cmds`. Pengecualian: `.menu`/`.help`/`.aktif`/`.nonaktif` tetap **ditangani** di `virgobot.js` (§1 butir 1), tetapi aliasnya (mis. `.on` → `.aktif`) boleh ada di tabel `PERINTAH` karena `handle()` menerjemahkannya sebelum routing.
@@ -173,7 +173,7 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (tabel di `_inti/alia
 
 ---
 
-## 5. Daftar modul (49)
+## 5. Daftar modul (50)
 
 `direct` = dilayani `handle()` langkah 8. Selain itu lewat `playerCommand`.
 
@@ -198,6 +198,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `iseng/` | .kiss .pat .colek .iseng | hiburan, grup | direct; hanya grup; `.iseng on/off` = admin grup/owner, disimpan di `config.json: isengGroups` (bawaan nonaktif per grup); GIF dari pihak ketiga (nekos.best → waifu.pics) atau lokal `aset/gif/<aksi>/` sesuai `iseng_gif_sumber`, sumber lain jadi cadangan; target bisa reply pesan bot dengan `.<aksi> back` (memori, `iseng_back_menit`); tanpa `.daftar`; §9.13 |
 | `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman | tersembunyi (`.menu status`, owner) | direct; `status.json`; §9.8 |
 | `ai/` | .ai .aimodel .aiprompt .aitemp | hiburan, pengaturan | non-direct; Ollama → API; wajib `.daftar` (pemain sudahmati tetap boleh); limit `limit_ai_harian`, **tanpa wallet**; `ai_config.json`; bisa lihat foto/stiker/video (satu frame); §9.9 |
+| `translate/` (+`bahasa.js`) | .translate | lainnya | non-direct; pilihan AI/biasa lewat `gameAsk` (`translate` di `balasan.js`); AI lewat `api.ai.teks` (expose modul `ai`); jatah `limit_translate_ai_harian`; biasa = Google → MyMemory; §9.13 |
 | `akun/` | .daftar .profile .setbio .deluser .resetall | akun, rahasia | non-direct; memakai `api.gacha.profileLine` dan `api.wallet.profileLine`; `.deluser` menghapus semua data satu pemain (termasuk hook & game aktif); `.resetall` (owner asli) menghapus semua data pemain; §9.13 |
 | `wallet/` | .wallet .daily .bansos .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | ekonomi, pengaturan | non-direct; `.daily` = streak + XP lewat `api.level.addXp` (§9.13); `.bansos` = klaim mingguan, nominal masuk vs diumumkan (`[bansos]`) (§9.13); alias `.addwallet` / `.removewallet` / `.delwallet` di §9.16 |
 | `judi/` | .slot .tobat .settingslot .kirimbansos | ekonomi, rahasia | non-direct; mesin `_inti/slot.js`, `taruhan.js`; §9.10 |
@@ -237,7 +238,7 @@ Delapan file **bukan** pola `(core) =>`. Semuanya helper murni (`module.exports 
 - `alias.js` — data murni semua alias; dipakai `virgobot.js` dan modul yang menulis alias di menu. Di luar urutan §6.1 karena tidak bergantung pada apa pun.
 - `apicadangan.js` — klien API cadangan; dipakai modul `hd`, `rembg`, dan `ai`.
 - `cariprogram.js` — pencari program lokal; dipakai modul `hd` dan `rembg`.
-- `limitharian.js` — jatah harian `.ai`/`.hd`/`.rembg`; dipakai modul `hd`, `rembg`, dan `ai`.
+- `limitharian.js` — jatah harian `.ai`/`.hd`/`.rembg`; dipakai modul `hd`, `rembg`, `ai`, dan `translate`.
 - `daftargrup.js` — daftar grup terakhir per chat; dipakai modul `daftargrup` dan `announcement`.
 - `datanegara.js` — data 197 negara; dipakai modul `tebakbendera` dan `tebaknegara`.
 - `kuisbank.js` — mesin kuis tebak dari bank soal teks (tampilan soal/petunjuk disuplai pemanggil); dipakai modul `tebakastronomi`, `tebakanatomi`, `tebakpribahasa`, `tebakhewan`.
@@ -289,7 +290,7 @@ Kenapa penting:
 | `apicadangan.js` | klien API cadangan (helper murni) | `postGambar`, `chatOpenAI`, `chatGemini`, `isImg`, `bersih`, `parseParam`, `cariGambar`. Key API dibersihkan dari semua pesan galat (`bersih`) |
 | `cariprogram.js` | cari program lokal (helper murni) | `cariProgram` (urutan: nilai `pengaturan.ini` → `tools/` → PATH), `ROOT` |
 | `daftargrup.js` | daftar grup terakhir per chat (helper murni) | `simpan`, `ambil`; nomor `.aktif`/`.nonaktif`/`.addbc`/`.delbc` |
-| `limitharian.js` | jatah harian `.ai` `.hd` `.rembg` (helper murni) | `cek` (tanpa menaikkan), `ambil` (naik 1 + `token`), `kembalikan(token)`, `hapus` (`.deluser`), `hapusSemua` (`.resetall`), `teksHabis`, `teksSisa`, `teksReset`, `hariIni`; owner = `{ bebas: true }` tanpa menyentuh file; §9.13 |
+| `limitharian.js` | jatah harian `.ai` `.hd` `.rembg` `.translate` (helper murni) | `cek` (tanpa menaikkan), `ambil` (naik 1 + `token`), `kembalikan(token)`, `hapus` (`.deluser`), `hapusSemua` (`.resetall`), `teksHabis`, `teksSisa`, `teksReset`, `hariIni`; owner = `{ bebas: true }` tanpa menyentuh file; §9.13 |
 | `datanegara.js` | data negara (helper murni) | array `{ flag, name, names, region, capital, clue }` |
 | `kuisbank.js` | mesin kuis bank soal generik (helper murni) | `buatKuisBank`, `bacaBank`, `norm`; §9.13 |
 | `kuistebak.js` | mesin kuis tebak nama (helper murni) | `buatKuisTebak`, `norm`, `samarkan`; §9.13 |
@@ -313,7 +314,7 @@ gambar.js ◄─ unduh (fetchImageBuffer di .play), grup (sambutan)
 infra.js  ◄─ hampir semua (antrean `submit`, cache hasil, tmp)
 grup.js   ◄─ keamanan (isAdminP, getMeta), afk, kick/hidetag, sambutan
 apicadangan.js + cariprogram.js ◄─ hd, rembg, ai (langsung, bukan lewat core)
-limitharian.js ◄─ ai, hd, rembg (jatah harian; langsung, bukan lewat core)  ·  limit_harian.json
+limitharian.js ◄─ ai, hd, rembg, translate (jatah harian; langsung, bukan lewat core)  ·  limit_harian.json
 datanegara.js ◄─ tebakbendera, tebaknegara  ·  kuisbank.js ◄─ tebakastronomi, tebakanatomi, tebakpribahasa, tebakhewan (langsung, bukan lewat core)  ·  kuistebak.js ◄─ tebaknegara, tebakprovinsi, tebakbendera (langsung, bukan lewat core)
 daftargrup.js ◄─ daftargrup, announcement (nomor `.aktif`/`.nonaktif`/`.addbc`/`.delbc`; langsung, bukan lewat core)
 keamanan.js (`bungkamGuard`/`antilinkGuard`/`antispamGuard`) ◄─ virgobot.js `handle()` (grup aktif, langkah 4)  ·  keamanan.js (whitelist) ◄─ virgobot.js `handle()` (gerbang chat pribadi)  ·  suit (expose `dmPick`) ◄─ virgobot.js `handle()`
@@ -322,6 +323,7 @@ virgobot.js `abortGroupGames()` ──► `abortGroup(jid)` di suit, tictactoe, 
 virgobot.js `abortUserGames()` / `abortAllGames()` ──► `abortUser(key, ids)` / `abortAll()` di suit, tictactoe, blackjack, balap, hiburan/`.fc` (dipanggil `.deluser` / `.resetall`, §9.13)
 akun (`.deluser` / `.resetall`) ──► `api.onUserDelete` / `api.onUserReset` di inves, fx, gacha; `limit.hapus/hapusSemua`; `afkHapus/afkReset`; `api.wager.forget/clearAll`
 akun (`.profile`) ──► wallet (`api.wallet.profileLine`, streak `.daily`, §9.13)
+translate ──► ai (`api.ai.teks`, dibaca saat dipakai; modul ai gagal dimuat = translate biasa saja)  ·  balasan.js ──► `core.translateGo`
 wallet (`.daily`) ──► level (`api.level.addXp` / `levelUpText`, dibaca saat klaim; modul level gagal dimuat = tanpa XP, §9.13)
 ```
 
@@ -359,6 +361,7 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 | status | `status_aman_jeda_min_detik` · `_maks_detik` | 5 · 20 | dibaca `modul/status`; tidak tampil di `.info` (fitur tersembunyi) |
 | gambar | `hd_skala` · `hd_input_maks_px` · `hd_timeout_menit` · `waifu2x_noise` · `realcugan_noise` · `rembg_timeout_menit` · `api_timeout_detik` · `api_hasil_maks_mb` · `ai_gambar_maks_px` · `ai_video_frame_detik` | 2 · 2560 · 5 · 1 · -1 · 3 · 60 · 40 · 1024 · 0 | dibaca `hd/`, `rembg/`, `ai/` lewat `core.PENGATURAN.v` |
 | limit | `limit_ai_harian` · `limit_hd_harian` · `limit_rembg_harian` | 5 · 5 · 5 | tidak ada konstanta lama (fitur baru); dibaca `ai/`, `hd/`, `rembg/` lewat `core.PENGATURAN.v`, dipakai `_inti/limitharian.js`; 0 = ditutup untuk member; sakelar `limit_harian_aktif` (kunci teks) mematikan semua hitungan; §9.13 |
+| limit | `limit_translate_ai_harian` · `translate_maks_karakter` | 5 · 1500 | dibaca `translate/`; 0 jatah = member langsung translate biasa; `limit_harian_aktif` juga berlaku; §9.13 |
 | fx | `fx_api_cache_detik` · `fx_api_cek_menit` · `fx_api_maks_harian` · `fx_api_basi_menit` | 60 · 5 · 700 · 15 | dibaca `fx/` lewat `core.PENGATURAN.v`; kunci teks `fx_harga` (`gameplay`/`asli`); sumber & kunci API lewat env `FX_API`/`FX_API_KEY`; §9.12 |
 | fx | `fx_leverage_maks` · `fx_leverage_maks_btc` · `fx_spread_persen` | 500 · 100 · 0,01 | kedua mode; `fx/`; §9.12 |
 | easteregg | `transfer_limaribu_persen` | 1 | dibaca `wallet/` lewat `core.PENGATURAN.v`; 0 = mati, 100 = selalu; tidak muncul di daftar "diubah dari bawaan" (`SENYAP` di `baca-pengaturan.js`, dipakai log start & `.info`), tetapi tetap dihitung dalam jumlah nilai; §9.13 |
@@ -370,13 +373,13 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 
 **Kunci teks** (`DEFS_TEKS`, 17 kunci, di `[umum]`, `[gambar]`, `[ai]`, `[limit]`, `[fx]`, dan `[iseng]`): `nama_bot` (bawaan `VirgoBot`), `iseng_gif_sumber` (`api`/`lokal`), `hd_lokal`, `hd_mesin` (`waifu2x`/`realcugan`), `hd_kirim_sebagai` (`dokumen`/`gambar`), `waifu2x_*`, `realcugan_*`, `rembg_lokal`, `rembg_*`, `ai_lokal`, `fx_harga` (`gameplay`/`asli`), `limit_harian_aktif` (`ya`/`tidak`).
 
-**Kunci env API** (`DEFS_ENV`, 21 kunci, dibaca `baca-pengaturan.js` dari `process.env`): `hd_api_url`/`key`/`key_header`/`key_awalan`/`field`/`param`/`hasil` → `HD_API_*` (7), `rembg_api_*` → `REMBG_API_*` (7), `ai_api_provider`/`url`/`key`/`model`/`gambar` → `AI_API_*` (5), `fx_api`/`fx_api_key` → `FX_API`/`FX_API_KEY` (2). Validasi sama dengan kunci teks (`ya`/`url`/`pilihan`): nilai env salah → peringatan `⚠️ env <NAMA> ...` + nilai bawaan; kunci rahasia (`*_KEY`) tidak pernah dicetak nilainya. Nilainya tetap disimpan di `PENGATURAN.v` dengan nama kunci lama (`ai_api_key`, `hd_api_url`, dst.) supaya modul tidak perlu pembaca baru. `PENGATURAN.jumlah` menghitung kunci `pengaturan.ini` saja (84 = 67 angka + 17 teks); `PENGATURAN.v` berisi 105 entri; `.info`/`.ping` menampilkan `PENGATURAN.jumlah`.
+**Kunci env API** (`DEFS_ENV`, 21 kunci, dibaca `baca-pengaturan.js` dari `process.env`): `hd_api_url`/`key`/`key_header`/`key_awalan`/`field`/`param`/`hasil` → `HD_API_*` (7), `rembg_api_*` → `REMBG_API_*` (7), `ai_api_provider`/`url`/`key`/`model`/`gambar` → `AI_API_*` (5), `fx_api`/`fx_api_key` → `FX_API`/`FX_API_KEY` (2). Validasi sama dengan kunci teks (`ya`/`url`/`pilihan`): nilai env salah → peringatan `⚠️ env <NAMA> ...` + nilai bawaan; kunci rahasia (`*_KEY`) tidak pernah dicetak nilainya. Nilainya tetap disimpan di `PENGATURAN.v` dengan nama kunci lama (`ai_api_key`, `hd_api_url`, dst.) supaya modul tidak perlu pembaca baru. `PENGATURAN.jumlah` menghitung kunci `pengaturan.ini` saja (86 = 69 angka + 17 teks); `PENGATURAN.v` berisi 107 entri; `.info`/`.ping` menampilkan `PENGATURAN.jumlah`.
 
 **Cara kerja**
 
 - `virgobot.js` (paling atas) → `baca-pengaturan.js` → objek `BATAS`/`PENGATURAN`. Konstanta lama tetap ada dengan nama sama; nilainya kini berasal dari `BATAS`. Modul membaca `core.PENGATURAN.v` / `core.PENGATURAN_DEFS` (dipakai `.info`).
 - **Validasi:** tiap kunci punya rentang. Salah (bukan angka/bulat, di luar rentang, kunci hilang) → **nilai bawaan + peringatan `⚠️ pengaturan.ini ...`**; bot tidak mati. Kunci tak dikenal dan kunci ganda ikut diperingatkan.
-- **Log start:** `⚙️ pengaturan.ini dimuat: 84 nilai, diubah dari bawaan: ...` (atau `(semua nilai = bawaan)`).
+- **Log start:** `⚙️ pengaturan.ini dimuat: 86 nilai, diubah dari bawaan: ...` (atau `(semua nilai = bawaan)`).
 - **Kunci baru setelah update:** file pengguna tidak diubah otomatis. Bot memberi satu peringatan `⚠️ pengaturan.ini tidak memuat kunci ...` dan memakai bawaan.
 - **Tiga tempat harus sama:** nilai bawaan di `DEFS`/`DEFS_TEKS` (`baca-pengaturan.js`) = yang tertulis di `pengaturan.contoh.ini`. Menambah batas baru = (1) baris di `DEFS`/`DEFS_TEKS`, (2) baris + komentar di `pengaturan.contoh.ini`, (3) pakai `BATAS.<kunci>` di tempat batas dipakai, (4) tampilkan di `.info`/`.ping` bila perlu. Jangan lupa memperbarui jumlah kunci di dokumen ini. **Kunci API/rahasia baru** = (1) baris di `DEFS_ENV`, (2) env dengan nama yang sama di `start.example.bat` **dan** `start.example.sh` (bawaan sama), (3) pakai `v.<kunci>` seperti biasa, (4) perbarui dokumentasi env.
 - **`tmp_maks_gb`:** kalau kunci tidak sah/tidak ada, env `BOT_DISK_LIMIT_GB` (lama) dipakai sebagai cadangan.
@@ -427,6 +430,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | `.hd` / `.rembg` / `.ai` minta `.daftar` | disengaja: ketiganya butuh akun pemain (`api.playerSelf`) sebagai kunci jatah |
 | Jatah reset jam 07.00 bukan 00.00 | mesin bot berjalan di zona UTC (umum di server Linux); set `TZ=Asia/Jakarta` di `start.sh`, atau ubah jam sistem |
 | `.ai` gagal / tidak membalas | `ai/index.js`; Ollama harus hidup di `127.0.0.1:11434` atau isi env `AI_API_PROVIDER`/`AI_API_URL`/`AI_API_KEY`/`AI_API_MODEL`/`AI_API_GAMBAR`; hanya 1 proses AI global; jatah harian dikembalikan bila gagal |
+| `.translate` langsung biasa tanpa pilihan, atau gagal | normal bila jatah habis/0, belum `.daftar`, atau AI tidak disiapkan; gagal biasa = cek internet, log `❌ .translate biasa gagal` (endpoint Google tidak resmi bisa membatasi); AI gagal = log `⚠️ .translate AI gagal`; `translate/index.js`; §9.13 |
 | AFK tidak muncul/tidak dicabut | `_inti/afk.js` (`afkOnMessage`), `handle()` langkah 3; `afk.json` |
 | Sambutan member baru | `_inti/grup.js` (`welcomeMembers`); event di `start()`; `.sambutmember` di `grup/index.js`; `sambutmember.png` |
 | `.antilink` tidak menghapus | `_inti/keamanan.js` (`antilinkGuard`, `hasLink`); `handle()` langkah 4; bot harus admin grup. Deteksi ketat: semua domain ber-TLD (`j.co`, `bit.ly/abc`), skema apa pun, `www.`, penyamaran `[dot]`/`(.)`; nama file umum (`data.json`, `sticker.webp`) dikecualikan |
@@ -504,7 +508,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 
 ### 8.3 Pola log
 
-`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`, `⚠️ env <NAMA> ...`) · `🧩 Modul dimuat` (**harus 49 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 195) · `📩 .cmd dari …` · `🏛️ .bansos …` · `😘 iseng …` / `😘 .iseng on/off di …` · `⚠️ iseng: GIF … gagal` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🗑️ .deluser <key> (<nama>) oleh …` · `♻️ .resetall oleh …: N pemain, M data judol dihapus` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `📋 … ditolak: antrean penuh` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `🎁 .daily … streak … (+N XP)` · `⭐ level up …` · `⚠️ limaribu.mp4 tidak terkirim` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
+`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`, `⚠️ env <NAMA> ...`) · `🧩 Modul dimuat` (**harus 50 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 198) · `📩 .cmd dari …` · `🏛️ .bansos …` · `😘 iseng …` / `😘 .iseng on/off di …` · `⚠️ iseng: GIF … gagal` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🗑️ .deluser <key> (<nama>) oleh …` · `♻️ .resetall oleh …: N pemain, M data judol dihapus` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `📋 … ditolak: antrean penuh` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `🎁 .daily … streak … (+N XP)` · `⭐ level up …` · `⚠️ limaribu.mp4 tidak terkirim` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ … gagal` galat perintah.
 
 ---
 
@@ -541,7 +545,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
    PowerShell: `Get-ChildItem modul -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }`
 2. Tidak ada identifier tak terdefinisi (khususnya `X` yang seharusnya `core.X`). Di **modul fitur**, `fs`/pustaka Node lain di-`require` langsung; `modApi.core` tidak membuka `fs` (§8.2).
-3. Jalankan bot: log menunjukkan **49 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
+3. Jalankan bot: log menunjukkan **50 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
 4. Coba perintah yang disentuh di WhatsApp, termasuk jalur galat dan jalur grup vs pribadi.
 5. Bila menyentuh `pengaturan.contoh.ini` atau `DEFS`: pastikan peringatan `⚠️ pengaturan.ini ...` tidak muncul pada file contoh bersih.
 
@@ -571,7 +575,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 |---|---|
 | menambah/menghapus folder modul | §5 (tabel), jumlah modul di §0, §8.3, §10 |
 | menambah getter/berkas di `_inti` | §6.3, §6.4 (dan §6.1 bila urutan `require` berubah) |
-| menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 84), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
+| menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 86), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
 | menambah kunci env API | §7.1/§7.2 (jumlah 21), `DEFS_ENV` di `baca-pengaturan.js`, `start.example.bat`, `start.example.sh` |
 | menaikkan versi bot (setiap update) | `BOT_VERSION` di `virgobot.js`, `version` di `package.json`, badge versi `README.md`, keadaan di kepala `AGENTS.md` (§1 butir 14) |
 | menambah kunci `config.json` | §7.2 (daftar kunci + catatan bila `loadConf()` tidak mengisi bawaannya), `README.md` §3 bila terlihat pengguna |

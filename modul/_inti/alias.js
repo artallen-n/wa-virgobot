@@ -162,6 +162,7 @@ const PERINTAH = {
   '.choose': ['.pilih'],
   '.calc': ['.kalkulator'],
   '.time': ['.waktu'],
+  '.translate': ['.tr', '.terjemah', '.terjemahkan'],
   '.base64': ['.b64'],
   '.ping': ['.p'],
   '.info': ['.botinfo'],

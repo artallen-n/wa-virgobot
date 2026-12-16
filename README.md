@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.2%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.3%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -54,7 +54,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.antispam` `.bungkam` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link, anti-spam (peringatan lalu kick), bungkam (hapus semua pesan seseorang), sakelar fitur iseng, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.setppbot` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, ganti foto profil bot, siaran ke grup pilihan |
-| 📖 **Lainnya** | `.ping` `.info` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` `.sourcecode` | Kesehatan bot & batas aktif, hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS, tautan source code bot |
+| 📖 **Lainnya** | `.ping` `.info` `.translate` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` `.sourcecode` | Kesehatan bot & batas aktif, penerjemah (AI atau biasa), hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS, tautan source code bot |
 
 **Sorotan teknis**
 
@@ -315,6 +315,23 @@ Semua orang boleh memakainya di grup maupun chat pribadi, tanpa `.daftar` dan ta
 - **`.hash <teks>`** menghasilkan MD5, SHA-1, SHA-256, dan SHA-512 (hex) dari teks (UTF-8, maksimal 20.000 karakter). Bisa juga membalas pesan teks dengan `.hash`.
 - **`.base64`** (alias `.b64`): `.base64 encode <teks>` mengubah teks jadi Base64 (maksimal 5.000 karakter), `.base64 decode <base64>` mengembalikannya (maksimal 8.000 karakter; mendukung Base64URL, padding `=` boleh hilang, hasilnya harus teks UTF-8, bukan data biner). Bisa juga membalas pesan teks. Di grup yang `.antilink`-nya aktif, hasil decode berisi link tidak ditampilkan kecuali oleh owner/admin.
 
+### Penerjemah `.translate` (alias `.tr` `.terjemah` `.terjemahkan`)
+
+```text
+.translate indonesia|inggris :: aku lapar
+.translate auto|jepang :: good morning
+.translate inggris|indonesia          (sambil reply pesan yang mau diterjemahkan)
+```
+
+Bot bertanya dulu: balas pesannya dengan **1 = translate AI** atau **2 = translate biasa** (berlaku 1 menit).
+
+- **Jatah AI:** 5 kali per hari untuk member (`limit_translate_ai_harian`), terpisah dari jatah `.ai`. Owner tanpa batas. Jatah hanya terpakai bila AI benar-benar menjawab.
+- **Langsung translate biasa tanpa pilihan** bila jatah habis (atau diset 0), belum `.daftar`, atau AI tidak disiapkan (`ai_lokal = tidak` dan API cadangan kosong).
+- **AI gagal atau sedang dipakai** `.ai`/orang lain: otomatis dialihkan ke translate biasa, jatah tidak berkurang.
+- Translate AI memakai model `.ai` (`.aimodel`) dan API cadangan yang sama. Model kecil seperti `gemma3:1b` hasilnya bisa kurang akurat.
+- Translate biasa memakai Google Translate (endpoint tidak resmi, tanpa kunci), cadangannya MyMemory untuk teks pendek. **Teksnya dikirim ke layanan tersebut.**
+- Bahasa: Indonesia, Inggris, Melayu, Jawa, Sunda, Jepang, Korea, Mandarin, Thailand, Vietnam, Filipina, Hindi, Arab, Turki, Rusia, Jerman, Prancis, Spanyol, Portugis, Italia, Belanda (nama atau kode `id`, `en`, `ja`, ...). Bahasa asal boleh `auto`.
+
 ---
 
 ## Konfigurasi
@@ -356,6 +373,8 @@ limit_harian_aktif = ya    # ya/tidak: pakai jatah harian .ai .hd .rembg atau ti
 limit_ai_harian = 5        # jatah .ai per hari untuk member
 limit_hd_harian = 5        # jatah .hd per hari untuk member
 limit_rembg_harian = 5     # jatah .rembg per hari untuk member
+limit_translate_ai_harian = 5  # jatah translate AI per hari untuk member (.translate)
+translate_maks_karakter = 1500 # panjang teks maksimal .translate
 ram_maks_gb = 4            # batas RAM (Windows, lewat batas-ram.ps1)
 cpu_maks_persen = 33       # batas CPU (Windows, lewat batas-ram.ps1)
 bansos_klaim_nominal = 100000  # yang masuk wallet saat .bansos
@@ -518,7 +537,7 @@ wa-virgobot/
 ├─ package-lock.json      kunci versi dependensi
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    49 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    50 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 

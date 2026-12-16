@@ -518,6 +518,19 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 
 - `BOT_VERSION`, `package.json`, dan badge `README.md` dinaikkan `1.5.1` → `1.5.2`, `package-lock.json` ikut. Isinya tampilan `.menu game` (bagian di atas): `menuGroup` di `virgobot.js` + modul game, `menuOrder` kuis diurutkan ulang, dan jumlah soal dihapus dari menu kuis — jumlahnya kini didaftar lengkap di README (bagian "Jumlah soal tiap kuis"). Alias, jumlah modul (49), dan `pengaturan.ini` (84 kunci) tidak berubah.
 
+### `.translate` (`modul/translate/`)
+
+- **Alur:** `.translate asal|tujuan :: teks` (atau reply tanpa `::`) → `gameAsk(c, 'translate', …)` → balasan `1`/`2` di `_inti/balasan.js` → `core.translateGo`. Jatah habis/0, belum `.daftar`, atau AI tidak disiapkan = langsung biasa tanpa pilihan (permintaan owner).
+- **Jebakan:** teks diambil dari `c.text`, bukan `c.arg` (`arg` menghilangkan baris baru).
+- **Satu proses AI global:** jangan panggil Ollama langsung dari sini; pakai `api.ai.teks` supaya tidak jalan bersamaan dengan `.ai`. Jalur `.ai` sendiri (`cmdAi`) tidak diubah, jadi logika Ollama → API ada di dua tempat di `ai/index.js`.
+- **Jatah:** kantong `translate` di `limitharian.js`; `ambil()` lalu `kembalikan(token)` bila AI gagal/sibuk/kiriman gagal.
+- **Footer hasil** `\n───\n🌐 ` dipakai `quotedText` untuk membuang footer saat hasil di-reply.
+- **Verifikasi:** `node --check`, boot sampai modul termuat (50 modul, 198 alias, 86 kunci), simulasi dengan `fetch` tiruan. **Belum diuji di WhatsApp maupun ke Google/MyMemory/Ollama sungguhan.**
+
+### Versi 1.5.3 alpha
+
+- Fitur baru `.translate`. Modul 49 → **50**, alias 195 → **198** (`.tr` `.terjemah` `.terjemahkan`), `pengaturan.ini` 84 → **86** kunci (`limit_translate_ai_harian`, `translate_maks_karakter`).
+
 ## 9.14 Whitelist chat pribadi (`.whitelist`)
 
 - **Tujuan:** saat aktif, chat pribadi hanya diproses untuk owner dan nomor terdaftar. Nomor lain **didiamkan** (tanpa balasan) dan hanya dicatat `🔐 Whitelist: chat pribadi dari … diabaikan`, paling banyak 1×/60 dtk per pengirim (`canNotify`). **Grup tidak terpengaruh**: akses grup tetap diatur `.aktif`/`.nonaktif`.
