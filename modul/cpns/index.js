@@ -213,7 +213,7 @@ module.exports = (api) => {
     menuOrder: 50,
     menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
-      game: `▸ *.cpns [twk/tiu/tkp]* — soal pilihan ganda A–E, hadiah Rp3.000–4.000 + XP (ketik *nyerah* untuk berhenti)`,
+      game: `▸ *.cpns [twk/tiu/tkp]* — soal TWK/TIU/TKP pilihan ganda A–E, hadiah Rp3.000–4.000 + XP (ketik *nyerah* untuk berhenti)`,
     },
     cmds: ['.cpns'],
     run,

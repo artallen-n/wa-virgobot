@@ -310,7 +310,7 @@ module.exports = (api) => {
     menuOrder: 13,
     menuGroup: '⚔️ Duel & taruhan',
     menus: {
-      game: `▸ *.balap* — balapan kuda (grup), taruhan dibuka 60 detik · pasang *.balap <nominal> <no kuda>*`,
+      game: `▸ *.balap* — balapan kuda (grup), taruhan dibuka 60 detik · pasang *.balap <nominal> <no kuda>* (min Rp1.000, perlu .daftar)`,
     },
     cmds: ['.balap'],
     run,

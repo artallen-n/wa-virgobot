@@ -399,7 +399,7 @@ module.exports = (api) => {
     menuOrder: 12,
     menuGroup: '⚔️ Duel & taruhan',
     menus: {
-      game: `▸ *.ttt @user [taruhan]* — tic-tac-toe, isi kotak *.ttt <1-9>* (gratis atau taruhan min Rp1.000)`,
+      game: `▸ *.ttt @user [taruhan]* — tic-tac-toe, isi kotak *.ttt <1-9>* · gratis atau taruhan min Rp1.000 (perlu .daftar)`,
     },
     cmds: ['.ttt'],
     run,

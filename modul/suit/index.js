@@ -482,7 +482,7 @@ module.exports = (api) => {
     menuOrder: 11,
     menuGroup: '⚔️ Duel & taruhan',
     menus: {
-      game: `▸ *.suit @user [taruhan/all]* — batu gunting kertas, lawan menerima dengan *.suit terima* (gratis; *all* = seluruh wallet lawan)`,
+      game: `▸ *.suit @user [taruhan/all]* — batu gunting kertas, lawan menerima dengan *.suit terima* · gratis, taruhan min Rp1.000 (perlu .daftar), *all* = seluruh wallet lawan`,
     },
     cmds: ['.suit'],
     run,

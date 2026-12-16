@@ -282,6 +282,28 @@ Kuis "Siapakah aku?" berisi 300 soal (tokoh, hewan, benda, profesi, tempat, dan 
 - Yang sudah `.daftar` mendapat Rp2.500 + 15 XP (maksimal 20 hadiah per jam). Yang belum daftar tetap boleh main dan menang, tanpa hadiah. Pemain sudahmati juga tanpa hadiah.
 - Satu grup hanya bisa menjalankan satu kuis pada satu waktu.
 
+### Jumlah soal tiap kuis
+
+Bank soal tetap, diambil acak dan tidak berulang sebelum habis (kecuali `.family100`, yang mengundi survei acak tanpa mengulang dua kali berturut-turut):
+
+| Kuis | Jumlah soal |
+|---|---|
+| `.tebakkata` | 441 kata |
+| `.tebakbendera` | 197 bendera negara |
+| `.tebaknegara` | 197 negara |
+| `.tebakprovinsi` | 38 provinsi |
+| `.tebaktokoh` | 226 tokoh |
+| `.tebakunsur` | 118 unsur kimia |
+| `.tebakastronomi` | 182 soal |
+| `.tebakanatomi` | 171 soal |
+| `.tebakpribahasa` | 101 pribahasa |
+| `.tebakhewan` | 300 soal (Mudah 100, Jago 100, Sulit 50, Ekstrem 50) |
+| `.siapakahaku` | 300 soal |
+| `.cpns` | 110 soal (TWK 30, TIU 35, TKP 45) |
+| `.family100` | 74 survei, tiap survei berisi beberapa jawaban |
+
+`.math`, `.tebakangka`, dan `.deretangka` tidak memakai bank soal: soalnya dibuat acak saat dimainkan, jadi jumlahnya tidak terbatas.
+
 ### Alat kecil: `.roll`, `.choose`, `.calc`, `.time`, `.hash`, `.base64`
 
 Semua orang boleh memakainya di grup maupun chat pribadi, tanpa `.daftar` dan tanpa menyentuh wallet.
