@@ -84,6 +84,9 @@ const PERINTAH = {
   '.listwhitelist': ['.listwl'],
   '.testowner': ['.to'],
 
+  // sistem / identitas bot
+  '.setppbot': ['.setbotpp'],
+
   // akun & ekonomi
   '.daftar': ['.register', '.reg'],
   '.profile': ['.profil', '.me', '.profilku'],

@@ -210,6 +210,129 @@ async function antilinkGuard(sock, msg, { jid, from, text, isOwner, conf }) {
   return false
 }
 
+// Tipe pesan yang bukan "pesan chat" (reaksi, protokol, dst.): tidak dihapus .bungkam dan tidak dihitung .antispam
+const BUKAN_CHAT = new Set(['messageContextInfo', 'reactionMessage', 'encReactionMessage', 'protocolMessage', 'senderKeyDistributionMessage', 'pollUpdateMessage', 'keepInChatMessage', 'editedMessage'])
+const tipePesan = (m) => Object.keys(m || {}).find((k) => !BUKAN_CHAT.has(k) && k !== 'messageContextInfo') || ''
+
+// .bungkam: pesan dari orang yang dibungkam di grup ini dihapus otomatis (hukuman, tanpa balasan).
+// Data di config.json: "bungkam" = { "<id grup>": [{ nomor, ids }] }, ids = nomor telepon + LID orang itu.
+// Owner, bot sendiri, dan admin grup tidak pernah dihapus pesannya (admin = orang yang dipromosikan setelah dibungkam).
+// Mengembalikan true kalau pesan dihapus, supaya handle() berhenti memprosesnya (perintahnya pun tidak jalan).
+async function bungkamGuard(sock, msg, { jid, from, isOwner, conf, m }) {
+  const daftar = conf.bungkam?.[jid]
+  if (isOwner || msg.key.fromMe || !Array.isArray(daftar) || !daftar.length || !tipePesan(m)) return false
+  const ids = core.senderIds(msg).filter(Boolean).map((j) => num(j))
+  if (!daftar.some((e) => (Array.isArray(e?.ids) && e.ids.length ? e.ids : [e?.nomor]).some((n) => ids.includes(String(n))))) return false
+  try {
+    if (core.isAdminP(core.findParticipant(await core.getMeta(sock, jid), core.senderIds(msg)))) return false
+    await sock.sendMessage(jid, { delete: msg.key })
+    core.log(`🤐 .bungkam: pesan dari ${from} dihapus`)
+    return true
+  } catch (e) { core.log(`⚠️ .bungkam: ${String(e.message).split('\n')[0]}`) }
+  return false
+}
+
+// .antispam: pesan yang sama berulang -> peringatan -> kick. Aktif per grup (config.json: "antiSpam" = [id grup]).
+// Batas dari pengaturan.ini bagian [antispam]. State hanya di memori (hilang saat bot restart).
+// Admin grup dan owner tidak dihitung. Admin baru dicek (getMeta, jaringan) SETELAH ambang terlewati, jadi pesan biasa murah.
+const spamState = new Map() // "<grup>|<pengirim>" -> { items: [{ k, t }], v, last, seen, kickedAt, adminAt, admin }
+let spamSweepAt = 0
+
+// Kunci "pesan yang sama": teks (huruf besar/kecil + spasi berlebih diabaikan) atau hash file untuk stiker/gambar/video/audio.
+function kunciPesan(m, text) {
+  const tipe = tipePesan(m)
+  if (!tipe) return ''
+  const media = m[tipe]
+  if (['stickerMessage', 'imageMessage', 'videoMessage', 'audioMessage'].includes(tipe)) {
+    const sha = media?.fileSha256 ? Buffer.from(media.fileSha256).toString('base64') : ''
+    if (!sha) return ''
+    return `${tipe}:${sha}:${String(text || '').trim().toLowerCase().replace(/\s+/g, ' ')}`
+  }
+  const t = String(text || '').trim().toLowerCase().replace(/\s+/g, ' ')
+  return t ? `teks:${t}` : ''
+}
+
+async function antispamGuard(sock, msg, { jid, from, isOwner, conf, m, text }) {
+  if (isOwner || msg.key.fromMe || !(conf.antiSpam || []).includes(jid)) return false
+  const key = kunciPesan(m, text)
+  if (!key) return false
+  const v = core.PENGATURAN.v
+  const now = Date.now()
+  const jendela = v.antispam_jendela_detik * 1000
+  const lupa = v.antispam_reset_menit * 60000
+
+  // Sapu state yang sudah lama tidak dipakai (tanpa timer)
+  if (now - spamSweepAt > 60000) {
+    spamSweepAt = now
+    for (const [k, s] of spamState) if (now - s.seen > Math.max(lupa, 60000)) spamState.delete(k)
+  }
+
+  const pengirim = core.senderIds(msg).find(Boolean)
+  if (!pengirim) return false
+  const uk = `${jid}|${num(pengirim)}`
+  let s = spamState.get(uk)
+  if (!s) { s = { items: [], v: 0, last: 0, seen: now, kickedAt: 0, adminAt: 0, admin: false }; spamState.set(uk, s) }
+  s.seen = now
+  // Baru saja dikeluarkan: pesan susulan yang masih dalam perjalanan ditelan tanpa peringatan baru
+  if (s.kickedAt && now - s.kickedAt < 60000) return true
+  if (s.v > 0 && now - s.last > lupa) s.v = 0
+  s.items = s.items.filter((i) => now - i.t <= jendela)
+  s.items.push({ k: key, t: now })
+  if (s.items.filter((i) => i.k === key).length <= v.antispam_batas_sama) return false
+
+  // Terdeteksi spam. Admin grup dibebaskan (hasil cek disimpan 30 dtk supaya tidak memanggil jaringan tiap pesan).
+  if (now - s.adminAt > 30000) {
+    try {
+      s.admin = core.isAdminP(core.findParticipant(await core.getMeta(sock, jid), core.senderIds(msg)))
+      s.adminAt = Date.now()
+    } catch (e) { core.log(`⚠️ .antispam: ${String(e.message).split('\n')[0]}`); return false }
+  }
+  if (s.admin) { s.items = []; return false }
+  // Selama menunggu cek admin, pesan lain dari orang ini bisa sudah memicu kick: jangan beri peringatan/kick ganda
+  if (s.kickedAt && Date.now() - s.kickedAt < 60000) return true
+
+  // Hitung pelanggaran dan putuskan tindakan secara sinkron (tanpa await di antaranya)
+  s.v++
+  s.last = Date.now()
+  const ke = s.v
+  const warnMaks = Math.min(v.antispam_warn_kali, v.antispam_kick_pesan - 1)
+  const kick = ke >= v.antispam_kick_pesan
+  const warn = !kick && ke <= warnMaks
+  const label = `@${num(pengirim)}`
+  const kirim = (text) => sock.sendMessage(jid, { text, mentions: [pengirim] }, { quoted: msg }).catch((e) => core.log(`⚠️ .antispam: kirim gagal: ${String(e.message).split('\n')[0]}`))
+
+  if (warn) {
+    core.log(`🚨 .antispam: peringatan ${ke}/${warnMaks} untuk ${from}`)
+    await kirim(`⚠️ ${label}, terdeteksi *spam* (pesan yang sama dikirim berulang).\nPeringatan *${ke}/${warnMaks}*. Kalau diteruskan kamu akan dikeluarkan dari grup.`)
+    return true
+  }
+  if (!kick) return true // antara peringatan terakhir dan kick: pesan spam didiamkan
+
+  // Kick. Hitungan direset dulu supaya pesan susulan tidak memicu kick/peringatan ganda.
+  s.v = 0; s.items = []; s.kickedAt = Date.now()
+  try {
+    const meta = await core.getMeta(sock, jid)
+    const p = core.findParticipant(meta, core.senderIds(msg))
+    if (!core.isAdminP(core.findParticipant(meta, core.botIds(sock)))) {
+      s.kickedAt = 0
+      core.log(`⚠️ .antispam: ${from} seharusnya dikeluarkan, tetapi bot bukan admin grup`)
+      if (core.canNotify(`antispam-bukanadmin:${jid}`, 300000)) await kirim(`🚨 ${label} terus spam, tetapi bot belum jadi admin grup sehingga tidak bisa mengeluarkannya.`)
+      return true
+    }
+    const target = p?.id || pengirim
+    const res = await sock.groupParticipantsUpdate(jid, [target], 'remove')
+    const status = res?.[0]?.status
+    if (status && String(status) !== '200') throw new Error(`ditolak WhatsApp (kode ${status})`)
+    core.log(`🚪 .antispam: ${from} dikeluarkan karena spam`)
+    await sock.sendMessage(jid, { text: `🚪 ${label} dikeluarkan dari grup karena spam.`, mentions: [target] })
+      .catch((e) => core.log(`⚠️ .antispam: kirim gagal: ${String(e.message).split('\n')[0]}`))
+  } catch (e) {
+    s.kickedAt = 0
+    core.log(`❌ .antispam: gagal mengeluarkan ${from}: ${String(e.message).split('\n')[0]}`)
+  }
+  return true
+}
+
 // .antitlp: tolak telepon dan video call masuk
 async function antiTeleponOnCall(sock, calls) {
   if (core.loadConf().antiTelepon !== true) return
@@ -222,5 +345,5 @@ async function antiTeleponOnCall(sock, calls) {
   }
 }
 
-return { antilinkGuard, antiTeleponOnCall, setBlacklist, isBlacklisted, normNum, collectTargets, incomingStickers, rememberIncomingSticker, hasLink, whitelist }
+return { antilinkGuard, bungkamGuard, antispamGuard, antiTeleponOnCall, setBlacklist, isBlacklisted, normNum, collectTargets, incomingStickers, rememberIncomingSticker, hasLink, whitelist }
 }

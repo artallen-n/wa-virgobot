@@ -88,6 +88,12 @@ const DEFS = [
   // .kiss/.pat/.colek (modul/iseng): jeda per pengirim (detik) dan umur balasan "back" (menit)
   ['iseng_cooldown_detik', 5, 0, 600, true],
   ['iseng_back_menit', 10, 1, 120, true],
+  // .antispam (modul/_inti/keamanan.js): pesan sama berulang -> peringatan -> kick
+  ['antispam_batas_sama', 3, 1, 50, true],
+  ['antispam_jendela_detik', 10, 2, 300, true],
+  ['antispam_warn_kali', 2, 0, 10, true],
+  ['antispam_kick_pesan', 5, 1, 100, true],
+  ['antispam_reset_menit', 10, 1, 1440, true],
   // peluncur (dipakai batas-ram.ps1; di sini hanya divalidasi supaya salah ketik ketahuan)
   ['ram_maks_gb', 4, 0.5, 1024, false],
   ['cpu_maks_persen', 33, 1, 100, true],

@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.4.3%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.0%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -52,8 +52,8 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, bansos mingguan, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
 | 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
-| 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link, sakelar fitur iseng, sambutan anggota baru |
-| ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, siaran ke grup pilihan |
+| 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.antispam` `.bungkam` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link, anti-spam (peringatan lalu kick), bungkam (hapus semua pesan seseorang), sakelar fitur iseng, sambutan anggota baru |
+| ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.setppbot` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, ganti foto profil bot, siaran ke grup pilihan |
 | 📖 **Lainnya** | `.ping` `.info` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` `.sourcecode` | Kesehatan bot & batas aktif, hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS, tautan source code bot |
 
 **Sorotan teknis**
@@ -195,6 +195,42 @@ Bercanda dengan GIF anime: `.kiss @user` (mencium), `.pat @user` (mengelus kepal
 - **Balas "back":** target bisa me-reply pesan bot dengan `.pat back` (atau `.kiss back` / `.colek back` sesuai aksinya) untuk membalas dengan peran ditukar. Berlaku `iseng_back_menit` (bawaan 10 menit) dan sekali pakai.
 - Jeda antar perintah iseng per pengirim: `iseng_cooldown_detik` (bawaan 5 detik).
 
+### Anti spam `.antispam`
+
+Admin grup atau owner mengetik **`.antispam on`** di grup (matikan dengan `.antispam off`; tanpa argumen = status + aturan yang sedang berlaku). Bawaan **nonaktif** per grup. Bot harus **admin grup** supaya bisa mengeluarkan pelaku.
+
+- **Yang dianggap spam:** pesan yang **sama** (teks yang sama, besar/kecil huruf dan spasi berlebih diabaikan; atau stiker/gambar/video/audio yang sama) dari satu orang di satu grup lebih dari **3 kali dalam 10 detik**. Jadi pesan yang sama ke-4 dalam 10 detik sudah dihitung spam.
+- **Bertahap:** pesan spam pertama dan kedua dibalas **peringatan** (`Peringatan 1/2`, `2/2`, orangnya di-tag). Pesan spam ketiga dan keempat didiamkan. Pesan spam **kelima** membuat orang itu **dikeluarkan** dari grup.
+- **Yang tidak pernah dihitung:** admin grup, owner, dan bot sendiri. Reaksi tidak dihitung. Pesan berisi link di grup yang `.antilink`-nya aktif sudah dihapus lebih dulu oleh antilink, jadi tidak ikut dihitung.
+- Hitungan pelanggaran kembali ke 0 kalau orang itu tidak spam lagi selama 10 menit.
+- Semua angka di atas bisa diatur di `pengaturan.ini` bagian `[antispam]` (restart bot setelah mengubah):
+
+| Kunci | Bawaan | Arti |
+|---|---|---|
+| `antispam_batas_sama` | 3 | pesan yang sama boleh dikirim sebanyak ini dalam jendela waktu; yang berikutnya dihitung spam |
+| `antispam_jendela_detik` | 10 | panjang jendela waktu (detik) |
+| `antispam_warn_kali` | 2 | jumlah pesan peringatan sebelum kick (0 = tanpa peringatan) |
+| `antispam_kick_pesan` | 5 | pesan spam ke berapa yang memicu kick |
+| `antispam_reset_menit` | 10 | hitungan pelanggaran direset bila tidak spam lagi selama ini (menit) |
+
+### Bungkam `.bungkam` / `.unbungkam` / `.listbungkam`
+
+Hukuman untuk anggota yang mengganggu: **semua pesan** orang yang dibungkam di grup itu **dihapus otomatis oleh bot** (teks, stiker, gambar, dan perintahnya pun tidak diproses). Khusus **admin grup** dan owner, hanya di grup yang sudah `.aktif`. Bot harus **admin grup** supaya bisa menghapus pesan orang lain.
+
+| Ketik | Fungsi |
+|---|---|
+| `.bungkam @user` | bungkam orang yang di-tag (bisa juga **balas pesannya** dengan `.bungkam`, atau tulis nomornya) |
+| `.unbungkam @user` | cabut bungkam (juga bisa dengan reply atau nomor) |
+| `.listbungkam` | daftar yang sedang dibungkam di grup ini |
+
+- Admin grup, owner, dan bot sendiri **tidak bisa dibungkam**. Kalau orang yang dibungkam kemudian dijadikan admin, pesannya tidak lagi dihapus.
+- Berlaku **per grup** dan **permanen** sampai dicabut (tetap ada setelah bot restart; disimpan di `config.json`). Menonaktifkan bot di grup dengan `.nonaktif` tidak menghapus daftarnya.
+- Yang dihapus adalah pesan baru yang masuk setelah bungkam; pesan lama tidak disentuh.
+
+### Foto profil bot `.setppbot` (owner)
+
+`.setppbot` (alias `.setbotpp`) mengganti **foto profil bot sendiri**: kirim gambar dengan caption `.setppbot`, atau balas gambar dengan `.setppbot`. Gambar yang bukan persegi dipotong dari **tengah**. Hanya gambar (video tidak bisa) dan hanya owner.
+
 ### Suit `.suit` (alias `.rps` `.suten`)
 
 | Ketik | Yang terjadi | Perlu `.daftar`? |
@@ -298,6 +334,11 @@ bansos_cooldown_hari = 7       # jeda klaim .bansos (hari)
 iseng_gif_sumber = api     # api = pihak ketiga dulu, lokal = aset/gif/<aksi>/ dulu
 iseng_cooldown_detik = 5   # jeda .kiss/.pat/.colek per pengirim
 iseng_back_menit = 10      # batas waktu balasan "... back"
+antispam_batas_sama = 3    # pesan sama boleh dikirim sebanyak ini dalam jendela waktu
+antispam_jendela_detik = 10  # jendela waktu .antispam (detik)
+antispam_warn_kali = 2     # jumlah peringatan sebelum kick
+antispam_kick_pesan = 5    # pesan spam ke berapa yang memicu kick
+antispam_reset_menit = 10  # pelanggaran direset bila tidak spam lagi selama ini
 ```
 
 - Setiap kunci dijelaskan lewat komentar di `pengaturan.contoh.ini`.
@@ -325,7 +366,7 @@ set "FX_API=yahoo"
 
 ### 3. `config.json` (lewat perintah WhatsApp)
 
-Dibuat otomatis saat pengaturan pertama diubah lewat perintah. Pengaturan seperti grup aktif, blacklist, whitelist, nama pack stiker, batas durasi stiker bersuara, dan fps diubah **lewat perintah** (`.setpack`, `.setlimitsa`, `.setfps`, `.antilink`, ...), jadi tidak perlu diedit manual.
+Dibuat otomatis saat pengaturan pertama diubah lewat perintah. Pengaturan seperti grup aktif, blacklist, whitelist, daftar orang yang dibungkam, grup yang memakai anti-link/anti-spam, nama pack stiker, batas durasi stiker bersuara, dan fps diubah **lewat perintah** (`.setpack`, `.setlimitsa`, `.setfps`, `.antilink`, `.antispam`, `.bungkam`, ...), jadi tidak perlu diedit manual.
 
 ### 4. Gambar donasi (`.donasi`)
 
@@ -492,6 +533,10 @@ Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.m
 | GIF `.kiss` / `.pat` / `.colek` tidak muncul | Bot membalas teks saja bila layanan pihak ketiga gagal **dan** folder lokal kosong, atau bila konversi GIF→MP4 gagal. GIF butuh `ffmpeg` di PATH (sama seperti fitur media lain); cek log `⚠️ iseng: konversi GIF ke MP4 gagal` / `⚠️ iseng: kirim GIF gagal`. Isi `aset/gif/kiss/`, `aset/gif/pat/`, `aset/gif/colek/` dengan `.gif`/`.mp4`, atau set `iseng_gif_sumber = lokal` di bagian `[iseng]` |
 | Nama bot tidak berubah setelah mengedit `nama_bot` | Matikan lalu jalankan lagi bot; nilai dikunci saat bot mulai |
 | `.antilink` tidak menghapus pesan | Bot harus menjadi **admin grup** |
+| `.bungkam` tidak menghapus pesan orangnya | Bot harus menjadi **admin grup**. Cek juga `.listbungkam` (orangnya harus ada di daftar) dan pastikan bot sudah `.aktif` di grup itu. Admin grup tidak pernah dihapus pesannya |
+| `.antispam` hanya memperingatkan, tidak mengeluarkan | Bot harus menjadi **admin grup** (bila bukan, bot memberi tahu sekali per 5 menit). Pelaku baru dikeluarkan pada pesan spam ke-`antispam_kick_pesan` (bawaan 5), dan admin grup/owner tidak pernah dihitung. Pesan berisi link di grup `.antilink` dihapus lebih dulu dan tidak ikut dihitung |
+| `.antispam` tidak bereaksi sama sekali | Admin grup harus mengetik `.antispam on` di grup itu (bawaan nonaktif), dan bot harus `.aktif` di grup. Pesan harus **identik** (huruf besar/kecil dan spasi berlebih diabaikan) dan lebih dari `antispam_batas_sama` kali dalam `antispam_jendela_detik` detik |
+| `.setppbot` gagal | Harus owner, dan harus mengirim/membalas **gambar** (bukan video). Galat dari WhatsApp ditampilkan satu baris; detailnya ada di log (`❌ .setppbot`) |
 | Bot lambat / "antrean ke-N" | Normal saat banyak permintaan. Atur `antrean_maks` dan `proses_bersamaan_maks` |
 | Fitur "penyimpanan penuh" | Folder `tmp/` mencapai `tmp_maks_gb`. Folder itu aman dihapus saat bot mati |
 

@@ -1,4 +1,4 @@
-// modul/keamanan/index.js — Keamanan & akses: anti telepon, anti link, mode privat, blacklist, whitelist, testowner
+// modul/keamanan/index.js — Keamanan & akses: anti telepon, anti link, anti spam, bungkam, mode privat, blacklist, whitelist, testowner
 // Dipindahkan dari virgobot.js tanpa perubahan perilaku. Modul ini dimuat otomatis oleh loader (folder modul/).
 // "direct": perintah dijalankan langsung dengan konteks lengkap (sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd,
 // send, reply, react, submit, cutNotice) dan galatnya ditangani sama seperti perintah inti. Fungsi/variabel inti diambil lewat api.core.
@@ -41,6 +41,110 @@ module.exports = (api) => {
     if (v === 'off') return reply('✅ Anti link dinonaktifkan.')
     const botAdmin = meta && isAdminP(findParticipant(meta, botIds(sock)))
     return reply('✅ Anti link aktif. Pesan berisi link dari member akan dihapus.' + (meta && !botAdmin ? '\nℹ️ Jadikan bot sebagai admin grup agar dapat menghapus pesan.' : ''))
+  }
+
+  // Gerbang perintah grup khusus admin: hanya di grup; pengirim harus admin grup atau owner. Mengembalikan data grup, atau null
+  // (balasan penolakan sudah dikirim). meta bisa null bila pengirimnya owner dan data grup gagal diambil.
+  async function gerbangAdminGrup(mctx) {
+    const { cmd, isGroup, isOwner, jid, msg, reply, sock } = mctx
+    const { GROUP_ONLY_TEXT, findParticipant, getMeta, isAdminP, log, senderIds } = core
+    if (!isGroup) { await reply(GROUP_ONLY_TEXT); return null }
+    let meta = null
+    try { meta = await getMeta(sock, jid) } catch (e) { log(`⚠️ ${cmd}: ${e.message}`) }
+    if (!isOwner) {
+      if (!meta) { await reply('❌ Data grup tidak bisa diambil, coba lagi.'); return null }
+      if (!isAdminP(findParticipant(meta, senderIds(msg)))) { await reply('❌ Khusus admin grup/owner.'); return null }
+    }
+    return { meta }
+  }
+
+  // .antispam on/off
+  async function cmd_antispam(mctx) {
+    const { arg, from, jid, reply, sock } = mctx
+    const { PENGATURAN, botIds, findParticipant, isAdminP, loadConf, log, saveConf } = core
+    const g = await gerbangAdminGrup(mctx)
+    if (!g) return
+    const { meta } = g
+    const v = arg.toLowerCase() === 'of' ? 'off' : arg.toLowerCase()
+    const c = loadConf()
+    const list = c.antiSpam || []
+    const P = PENGATURAN.v
+    const aturan = `Pesan yang sama lebih dari *${P.antispam_batas_sama}x* dalam *${P.antispam_jendela_detik} detik* dianggap spam. ` +
+      (P.antispam_warn_kali > 0 && P.antispam_kick_pesan > 1
+        ? `Pelaku diperingatkan sampai ${Math.min(P.antispam_warn_kali, P.antispam_kick_pesan - 1)}x, lalu dikeluarkan pada pesan spam ke-${P.antispam_kick_pesan}.`
+        : `Pelaku langsung dikeluarkan pada pesan spam ke-${P.antispam_kick_pesan}.`) +
+      ' Admin grup tidak dihitung.'
+    if (v !== 'on' && v !== 'off') return reply(`Status .antispam: *${list.includes(jid) ? 'aktif' : 'nonaktif'}*\nGunakan: *.antispam on* atau *.antispam off*\n\n${aturan}`)
+    c.antiSpam = list.filter((x) => x !== jid)
+    if (v === 'on') c.antiSpam.push(jid)
+    saveConf(c)
+    log(`🚨 .antispam ${v} di ${jid} oleh ${from}`)
+    if (v === 'off') return reply('✅ Anti spam dinonaktifkan.')
+    const botAdmin = meta && isAdminP(findParticipant(meta, botIds(sock)))
+    return reply(`✅ Anti spam aktif.\n${aturan}` + (meta && !botAdmin ? '\nℹ️ Jadikan bot sebagai admin grup agar dapat mengeluarkan pelaku spam.' : ''))
+  }
+
+  // .bungkam / .unbungkam / .listbungkam — data di config.json: bungkam = { "<id grup>": [{ nomor, ids }] }
+  async function cmd_bungkam(mctx) {
+    const { arg, cmd, from, jid, m, msg, reply, send, sock } = mctx
+    const { botIds, collectTargets, findParticipant, isAdminP, loadConf, log, num, participantNums, protectedReason, saveConf, THIN } = core
+    const g = await gerbangAdminGrup(mctx)
+    if (!g) return
+    const { meta } = g
+    const bctx = m.extendedTextMessage?.contextInfo
+    const c = loadConf()
+    const semua = (c.bungkam && typeof c.bungkam === 'object' && !Array.isArray(c.bungkam)) ? c.bungkam : {}
+    const list = Array.isArray(semua[jid]) ? semua[jid] : []
+
+    if (cmd === '.listbungkam') {
+      if (!list.length) return reply('📃 Tidak ada yang dibungkam di grup ini.')
+      return reply(`🤐 *DIBUNGKAM DI GRUP INI* (${list.length})\n${THIN}\n${list.map((e, i) => `${i + 1}. ${e.nomor}`).join('\n')}\n${THIN}\nCabut dengan *.unbungkam @user*`)
+    }
+
+    const targets = collectTargets(arg, bctx).slice(0, 10)
+    if (!targets.length) {
+      return reply(cmd === '.bungkam'
+        ? 'Gunakan: *.bungkam @user*, atau balas pesan orangnya dengan *.bungkam*\nSemua pesan orang itu akan dihapus bot sampai dicabut dengan *.unbungkam*.'
+        : 'Gunakan: *.unbungkam @user*, atau balas pesan orangnya dengan *.unbungkam*\nLihat daftar dengan *.listbungkam*.')
+    }
+
+    const done = []; const skipped = []; const mentions = []
+    for (const n of targets) {
+      const p = meta ? findParticipant(meta, [n]) : null
+      const nums = [...new Set([n, ...participantNums(p)])]
+      const pn = p && [p.phoneNumber, p.jid, p.id].filter(Boolean).find((j) => String(j).endsWith('@s.whatsapp.net'))
+      const nomor = pn ? num(pn) : n
+      const idx = list.findIndex((e) => (e.ids || [e.nomor]).some((x) => nums.includes(String(x))))
+      if (cmd === '.unbungkam') {
+        // orang yang sudah keluar dari grup pun tetap bisa dicabut (dicocokkan lewat nomor yang diketik)
+        if (idx < 0) { skipped.push(`${nomor} (tidak sedang dibungkam)`); continue }
+        list.splice(idx, 1); done.push(p ? `@${num(p.id)}` : nomor); if (p) mentions.push(p.id)
+        continue
+      }
+      if (!meta) { skipped.push(`${nomor} (data grup tidak bisa diambil)`); continue }
+      if (!p) { skipped.push(`${nomor} (tidak ada di grup ini)`); continue }
+      const why = nums.map((x) => protectedReason(sock, x)).find(Boolean)
+      if (why) { skipped.push(`${nomor} (${why} tidak bisa dibungkam)`); continue }
+      if (isAdminP(p)) { skipped.push(`${nomor} (admin grup tidak bisa dibungkam)`); continue }
+      if (idx >= 0) { skipped.push(`${nomor} (sudah dibungkam)`); continue }
+      list.push({ nomor, ids: nums }); done.push(`@${num(p.id)}`); mentions.push(p.id)
+    }
+    if (done.length) {
+      if (list.length) semua[jid] = list; else delete semua[jid]
+      c.bungkam = semua
+      saveConf(c)
+    }
+    log(`🤐 ${cmd} di ${jid} oleh ${from}: berhasil [${done.join(', ')}] dilewati [${skipped.join(', ')}]`)
+
+    let out = ''
+    if (done.length) out += cmd === '.bungkam'
+      ? `🤐 Dibungkam (semua pesannya akan dihapus):\n${done.map((n) => `• ${n}`).join('\n')}`
+      : `🔊 Bungkam dicabut:\n${done.map((n) => `• ${n}`).join('\n')}`
+    if (skipped.length) out += `${out ? '\n\n' : ''}⚠️ Dilewati:\n${skipped.map((n) => `• ${n}`).join('\n')}`
+    if (cmd === '.bungkam' && done.length && meta && !isAdminP(findParticipant(meta, botIds(sock)))) {
+      out += '\n\nℹ️ Jadikan bot sebagai admin grup agar dapat menghapus pesan.'
+    }
+    return send({ text: out, mentions }, { quoted: msg })
   }
 
   // .privatebot
@@ -233,6 +337,10 @@ module.exports = (api) => {
     '.listwhitelist': cmd_listwhitelist,
     '.antitlp': cmd_antitlp,
     '.antilink': cmd_antilink,
+    '.antispam': cmd_antispam,
+    '.bungkam': cmd_bungkam,
+    '.unbungkam': cmd_bungkam,
+    '.listbungkam': cmd_bungkam,
     '.privatebot': cmd_privatebot,
     '.testowner': cmd_testowner,
     '.blacklist': cmd_blacklist,
@@ -244,7 +352,11 @@ module.exports = (api) => {
     name: 'keamanan',
     menuOrder: 20,
     menus: {
-      grup: `▸ *.antilink on/off* — hapus otomatis pesan berisi link (admin)`,
+      grup: `▸ *.antilink on/off* — hapus otomatis pesan berisi link (admin)
+▸ *.antispam on/off* — peringatan lalu kick untuk pesan sama yang dikirim berulang (admin)
+▸ *.bungkam @user* — hapus otomatis semua pesan orang itu, bisa juga dengan reply (admin)
+▸ *.unbungkam @user* — cabut bungkam (admin)
+▸ *.listbungkam* — daftar yang dibungkam di grup ini (admin)`,
       pengaturan: `▸ *.blacklist <nomor>* — blokir pengguna (owner)
 ▸ *.unblacklist <nomor>* — buka blokir (owner)
 ▸ *.listblacklist* — daftar blokir (owner)

@@ -22,9 +22,9 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `alat/` | .qr .qrscan | direct |
 | `grup/` | .listadmin .infogc .getppgc .setgambarsm .hidetag .kick .setppgc .setnamagc .setdeskripsigc .sambutmember .getpp .tambahkegrup | direct |
 | `daftargrup/` | .listgrup (+ `.aktif`/`.nonaktif <nomor>` dari chat pribadi; owner asli) | direct |
-| `keamanan/` | .antitlp .antilink .privatebot .testowner .blacklist .unblacklist .listblacklist .whitelist .unwhitelist .listwhitelist | direct |
+| `keamanan/` | .antitlp .antilink .antispam .bungkam .unbungkam .listbungkam .privatebot .testowner .blacklist .unblacklist .listblacklist .whitelist .unwhitelist .listwhitelist | direct |
 | `afk/` | .afk (pengecekan AFK saat pesan masuk ada di `_inti/afk.js`) | direct |
-| `sistem/` | .ping .info .dlplatformcepat | direct |
+| `sistem/` | .ping .info .dlplatformcepat .setppbot (owner; ganti foto profil bot) | direct |
 | `hiburan/` | .fc (lempar koin biasa tanpa .daftar, beranimasi lewat `koinanim.js`; + tantangan lawan pemain di `taruhanfc.js`: gratis tanpa .daftar, bertaruh perlu .daftar, keduanya perlu `.fc terima/tolak`) .rawr .kontakowner .donasi .sourcecode .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | direct |
 | `iseng/` | .kiss .pat .colek (GIF iseng; hanya grup yang sudah `.iseng on` oleh admin/owner; sumber pihak ketiga atau `aset/gif/<aksi>/`) .iseng (on/off) | direct |
 | `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman (tersembunyi: `.menu status`, hanya owner; diatur nomor bot/owner asli) | direct |
@@ -92,7 +92,7 @@ Folder berawalan `_` tidak dimuat loader perintah. `virgobot.js` me-require file
 |---|---|
 | `sistem.js` | pemantauan CPU/RAM/disk, versi Baileys (.ping/.info) |
 | `infra.js` | cache & retry, file sementara, antrean tugas, cache hasil unduhan/stiker |
-| `keamanan.js` | blacklist, deteksi link, penjaga `.antilink` (`antilinkGuard`), penolakan telepon `.antitlp` (`antiTeleponOnCall`) |
+| `keamanan.js` | blacklist, deteksi link, penjaga grup `.antilink` (`antilinkGuard`), `.bungkam` (`bungkamGuard`), `.antispam` (`antispamGuard`), penolakan telepon `.antitlp` (`antiTeleponOnCall`) |
 | `stiker.js` | patch protobuf stiker audio, EXIF, konversi, encoder WebP, stiker suara, meme |
 | `unduh.js` | yt-dlp/gallery-dl, `.play`, platform, Niconico, `.sauce`, Spotify, catatan `.del` |
 | `gambar.js` | pencarian gambar, Pixiv, Pinterest |

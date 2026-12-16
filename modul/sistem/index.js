@@ -1,8 +1,10 @@
-// modul/sistem/index.js — Info sistem bot: .ping (semua orang), .info (semua orang), .dlplatformcepat (owner)
+// modul/sistem/index.js — Info sistem bot: .ping (semua orang), .info (semua orang), .dlplatformcepat (owner), .setppbot (owner)
 // Dipindahkan dari virgobot.js; isi .ping/.info diperluas agar menampilkan batas aktif dari pengaturan.ini.
 // "direct": perintah dijalankan langsung dengan konteks lengkap (sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd,
 // send, reply, react, submit, cutNotice) dan galatnya ditangani sama seperti perintah inti. Fungsi/variabel inti diambil lewat api.core.
 const fs = require('fs')
+const { downloadMediaMessage } = require('@whiskeysockets/baileys')
+const { aliasTeks } = require('../_inti/alias')
 const { monitorEventLoopDelay } = require('perf_hooks')
 const os = require('os')
 
@@ -170,10 +172,44 @@ module.exports = (api) => {
     return reply((arg ? '' : status) + 'Gunakan: *.dlplatformcepat on* atau *.dlplatformcepat off*')
   }
 
+  // Potong gambar jadi persegi dari TENGAH. Baileys sendiri memotong dari pojok kiri atas (atau melarkan gambar),
+  // jadi foto bukan persegi akan salah bingkai kalau diserahkan mentah. Gagal dibaca (mis. format WebP) = dikirim apa adanya.
+  async function persegiTengah(buf) {
+    try {
+      const { Jimp } = require('jimp')
+      const img = await Jimp.read(buf)
+      const sisi = Math.min(img.width, img.height)
+      img.crop({ x: Math.floor((img.width - sisi) / 2), y: Math.floor((img.height - sisi) / 2), w: sisi, h: sisi })
+      return await img.getBuffer('image/jpeg', { quality: 92 })
+    } catch { return buf }
+  }
+
+  // .setppbot (alias .setbotpp): ganti foto profil bot dengan gambar yang dikirim (caption) atau di-reply
+  async function cmd_setppbot(mctx) {
+    const { from, isOwner, m, msg, react, reply, sock, submit } = mctx
+    const { log, resolveMedia } = core
+    if (!isOwner) return reply('❌ Khusus owner.')
+    const found = resolveMedia(msg, m)
+    if (!found || found.isVideo) return reply(`Kirim gambar dengan caption *.setppbot*, atau balas gambar dengan *.setppbot*\nAlias: ${aliasTeks('.setppbot', { tebal: true, pemisah: ' / ' })}`)
+    return submit(async () => {
+      try {
+        if (!sock.user?.id) throw new Error('bot belum terhubung')
+        const buf = await downloadMediaMessage(found.target, 'buffer', {}, { reuploadRequest: sock.updateMediaMessage })
+        await sock.updateProfilePicture(sock.user.id, await persegiTengah(buf))
+        log(`🖼️ .setppbot oleh ${from}`)
+        await reply('✅ Foto profil bot diganti.')
+      } catch (e) {
+        log(`❌ .setppbot: ${String(e.message).split('\n')[0]}`)
+        await reply('❌ Gagal mengganti foto profil bot: ' + String(e.message).split('\n')[0]).catch(() => {})
+      } finally { await react('') }
+    })
+  }
+
   const HANDLERS = {
     '.ping': cmd_ping,
     '.info': cmd_info,
     '.dlplatformcepat': cmd_dlplatformcepat,
+    '.setppbot': cmd_setppbot,
   }
 
   return {
@@ -182,7 +218,8 @@ module.exports = (api) => {
     menus: {
       lainnya: `▸ *.info* — identitas bot, batas aktif (pengaturan.ini), dan status pengaturan
 ▸ *.ping* — kesehatan, latensi, dan beban bot (semua orang)`,
-      pengaturan: `▸ *.dlplatformcepat on/off* — opsi video/audio saat unduh (owner)`,
+      pengaturan: `▸ *.dlplatformcepat on/off* — opsi video/audio saat unduh (owner)
+▸ *.setppbot* — ganti foto profil bot dengan gambar yang dikirim/di-reply (owner; alias ${aliasTeks('.setppbot')})`,
     },
     direct: true,
     cmds: Object.keys(HANDLERS),
