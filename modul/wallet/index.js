@@ -138,7 +138,7 @@ async function cmdBansos(c) {
   return c.reply(
     `🏛️ *BANSOS CAIR!*\n${THIN}\n` +
     `Pemerintah mengumumkan bansos *${rp(diumumkan)}* untukmu.\n` +
-    `💸 Dana yang sampai ke wallet: *${rp(masuk)}*\n` +
+    `💸 Entah bagaimana, dana yang sampai ke wallet: *${rp(masuk)}*\n` +
     `💰 Saldo: ${rp(me.rec.wallet)}\n` +
     `⏰ Bansos berikutnya: ${v.bansos_cooldown_hari} hari lagi.` + pinjolTail(pr)
   )
