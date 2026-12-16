@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.0%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.1%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -50,7 +50,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🖼️ **Cari gambar** | `.pin` `.pixiv` `.sauce` | Pinterest, Pixiv, dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe) |
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
 | 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, bansos mingguan, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
-| 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
+| 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakhewan` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.antispam` `.bungkam` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link, anti-spam (peringatan lalu kick), bungkam (hapus semua pesan seseorang), sakelar fitur iseng, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.setppbot` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, ganti foto profil bot, siaran ke grup pilihan |
@@ -264,6 +264,14 @@ Tiga kuis bank soal, hanya di grup yang sudah `.aktif`: **`.tebakastronomi`** (1
 - Ketik perintahnya lalu jawab langsung di chat tanpa perintah. Huruf besar/kecil, spasi, dan tanda baca tidak berpengaruh; banyak soal menerima nama lain (mis. `Mercury`, `Femur`).
 - Waktu 60 detik, petunjuk tambahan (kategori/sistem tubuh atau arti pribahasa, jumlah huruf, huruf awal) di detik ke-30. Tambahkan `nyerah` untuk mengakhiri soal dan membuka jawabannya.
 - Hadiah, batas per jam, dan aturan satu-kuis-per-grup sama seperti `.siapakahaku`.
+
+### Kuis `.tebakhewan`
+
+Kuis tebak hewan dengan **300 soal** dari empat level yang **dicampur** dalam satu perintah: Mudah (100), Jago (100), Sulit (50), dan Ekstrem (50). Level tampil di soal. Hanya di grup yang sudah `.aktif`.
+
+- Ketik `.tebakhewan` lalu jawab langsung di chat tanpa perintah. Huruf besar/kecil, spasi, dan tanda baca tidak berpengaruh. Soal level Jago ke atas menerima nama Indonesia, Inggris, maupun nama ilmiah (mis. `Okapi`, `Axolotl`, `Riftia pachyptila`).
+- Waktu 60 detik, petunjuk tambahan (jenis nama yang diterima, jumlah huruf, huruf awal) di detik ke-30. Tambahkan `nyerah` untuk mengakhiri soal dan membuka jawabannya (soal level Ekstrem menampilkan keterangan nama umum di jawaban).
+- Hadiah, batas per jam, dan aturan satu-kuis-per-grup sama seperti `.tebakastronomi` dan kuis lain. Alias perintah: `.hewan`, `.fauna`.
 
 ### Kuis `.siapakahaku`
 
@@ -488,7 +496,7 @@ wa-virgobot/
 ├─ package-lock.json      kunci versi dependensi
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    48 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    49 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 
