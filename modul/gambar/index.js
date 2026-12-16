@@ -8,24 +8,45 @@ const fs = require('fs')
 module.exports = (api) => {
   const core = api.core
 
-  // .nsfw
+  // .nsfw — di chat pribadi: owner mengatur bawaan bot (nsfwPixiv);
+  // di grup: admin grup atau owner mengatur khusus grup itu (config.json: nsfwGroups).
   async function cmd_nsfw(mctx) {
-    const { arg, isOwner, reply } = mctx
-    const { loadConf, log, saveConf } = core
-    if (!isOwner) return reply('❌ Khusus owner atau bot.')
+    const { arg, isGroup, isOwner, jid, msg, reply, sock } = mctx
+    const { findParticipant, getMeta, isAdminP, loadConf, log, nsfwAktif, saveConf, senderIds } = core
+    if (!isGroup && !isOwner) return reply('❌ Khusus owner atau bot.')
     const c = loadConf()
     const v = arg.toLowerCase()
-    if (v === 'on' || v === '1' || v === 'aktif' || v === 'true') {
-      c.nsfwPixiv = true; saveConf(c)
-      log(`🔞 NSFW diaktifkan`)
-      return reply('✅ NSFW diaktifkan (Pixiv, .sauce, .danbooru, .gelbooru, .kodenuklir).\n\n⚠️ Catatan: Sebaiknya jangan terlalu gegabah.')
+    const on = v === 'on' || v === '1' || v === 'aktif' || v === 'true'
+    const off = v === 'off' || v === '0' || v === 'nonaktif' || v === 'false'
+    const status = () => {
+      const bawaan = `Bawaan bot (chat pribadi): *${c.nsfwPixiv ? 'aktif' : 'nonaktif'}*`
+      if (!isGroup) return `Status NSFW:\n${bawaan}`
+      const kustom = typeof c.nsfwGroups[jid] === 'boolean'
+      return `Status NSFW:\nGrup ini: *${nsfwAktif(jid) ? 'aktif' : 'nonaktif'}*${kustom ? '' : ' (mengikuti bawaan bot)'}\n${bawaan}`
     }
-    if (v === 'off' || v === '0' || v === 'nonaktif' || v === 'false') {
-      c.nsfwPixiv = false; saveConf(c)
-      log(`🛡️ NSFW dimatikan`)
-      return reply('✅ NSFW dimatikan.')
+    if (!on && !off) {
+      return reply(status() + `\nGunakan: *.nsfw aktif* atau *.nsfw nonaktif*` + (isGroup ? '\nHanya admin grup atau owner yang bisa mengubah.' : ''))
     }
-    return reply(`Status NSFW: *${c.nsfwPixiv ? 'aktif' : 'nonaktif'}*\nGunakan: *.nsfw aktif* atau *.nsfw nonaktif*`)
+    if (isGroup) {
+      let boleh = isOwner
+      if (!boleh) {
+        try { boleh = isAdminP(findParticipant(await getMeta(sock, jid), senderIds(msg))) }
+        catch (e) { log(`⚠️ .nsfw: cek admin gagal (${String(e.message).split('\n')[0]})`) }
+      }
+      if (!boleh) return reply('❌ Hanya admin grup atau owner yang bisa mengubah .nsfw di grup ini.')
+      c.nsfwGroups[jid] = on
+      saveConf(c)
+      log(`${on ? '🔞' : '🛡️'} NSFW grup ${on ? 'diaktifkan' : 'dimatikan'} (${jid})`)
+      return reply(on
+        ? '✅ NSFW di grup ini diaktifkan (Pixiv, .sauce, .danbooru, .gelbooru, .kodenuklir).\n\n⚠️ Catatan: Sebaiknya jangan terlalu gegabah.'
+        : '✅ NSFW di grup ini dimatikan.')
+    }
+    c.nsfwPixiv = on
+    saveConf(c)
+    log(`${on ? '🔞 NSFW bawaan bot diaktifkan' : '🛡️ NSFW bawaan bot dimatikan'}`)
+    return reply(on
+      ? '✅ NSFW bawaan bot (chat pribadi) diaktifkan (Pixiv, .sauce, .danbooru, .gelbooru, .kodenuklir).\n\n⚠️ Catatan: Sebaiknya jangan terlalu gegabah.'
+      : '✅ NSFW bawaan bot (chat pribadi) dimatikan.')
   }
 
   // .pin
@@ -108,12 +129,14 @@ module.exports = (api) => {
   // .pixiv
   async function cmd_pixiv(mctx) {
     const { arg, from, jid, m, msg, react, reply, send, submit } = mctx
-    const { IMG_SEARCH_COUNT, PIXIV_COOKIE, extractPixivId, fetchPixivImage, fetchPixivLinkMetadata, findUrl, isAllowedUrl, isPixivHost, loadConf, log, pixivSearch, recordResult } = core
+    const { IMG_SEARCH_COUNT, PENGATURAN, PIXIV_COOKIE, extractPixivId, fetchPixivImage, fetchPixivLinkMetadata, findUrl, isAllowedUrl, isPixivHost, log, nsfwAktif, pixivSearch, recordResult } = core
     const inputUrl = findUrl(arg, m)
     if (inputUrl && (!isAllowedUrl(inputUrl, ['pixiv.net']) || !isPixivHost(inputUrl))) return reply('❌ Link ini bukan dari Pixiv.')
     const pixivId = inputUrl ? extractPixivId(inputUrl) : null
     if (inputUrl && !pixivId) return reply('❌ Link Pixiv tidak valid.')
     if (!inputUrl && !arg) return reply('Gunakan: *.pixiv <kata kunci>*\nLink ilustrasi Pixiv juga didukung.')
+    const nsfwOn = nsfwAktif(jid)
+    const tampilkanAi = (((PENGATURAN && PENGATURAN.v) || {}).pixiv_tampilkan_ai) === true
     return submit(async () => {
       try {
         if (pixivId) {
@@ -122,21 +145,27 @@ module.exports = (api) => {
           let metadata = null
           try { metadata = await fetchPixivLinkMetadata(pixivId) }
           catch (e) { log(`⚠️ Metadata Pixiv ${pixivId} tidak terbaca: ${e.message}`) }
-          const conf = loadConf()
           const restrict = metadata && Number.isFinite(metadata.xRestrict) ? metadata.xRestrict : 1
-          if (restrict > 0 && !conf.nsfwPixiv) {
+          if (metadata?.isAi && !tampilkanAi) {
+            await reply('❌ Ilustrasi ini dibuat oleh AI. Atur pixiv_tampilkan_ai = ya di pengaturan.ini lalu restart bot untuk menampilkannya.')
+            return
+          }
+          if (restrict > 0 && !nsfwOn) {
             await reply('❌ Konten ini hanya bisa dibuka jika .nsfw aktif.')
             return
           }
-          if (restrict > 0 && conf.nsfwPixiv && !PIXIV_COOKIE) {
-            await reply('❌ Gagal: Tidak ada ilustrasi R-18 (non-AI) ditemukan. Cek cookie PIXIV_COOKIE masih berlaku.')
+          if (restrict > 0 && !PIXIV_COOKIE) {
+            await reply('❌ Konten R-18 butuh PIXIV_COOKIE yang terisi di start.bat/start.sh.')
             return
           }
           let buf
           try { buf = await fetchPixivImage(pixivId) }
           catch (e) {
-            if (restrict > 0) throw new Error('Tidak ada ilustrasi R-18 (non-AI) ditemukan. Cek cookie PIXIV_COOKIE masih berlaku.')
-            throw e
+            log(`⚠️ .pixiv link ${pixivId} gagal: ${String(e.message).split('\n')[0]}`)
+            await reply(restrict > 0
+              ? '❌ Gagal membuka ilustrasi R-18. Pastikan PIXIV_COOKIE masih berlaku.'
+              : '❌ Ilustrasi tidak bisa dibuka.')
+            return
           }
           const title = metadata?.title || '(tanpa judul)'
           const pageCount = metadata?.pageCount || 1
@@ -148,7 +177,7 @@ module.exports = (api) => {
         }
         log(`🎨 Pixiv: ${arg}`)
         await reply(`🎨 Mencari "${arg}"...`)
-        const results = await pixivSearch(arg, IMG_SEARCH_COUNT)
+        const results = await pixivSearch(arg, IMG_SEARCH_COUNT, nsfwOn)
         if (!results.length) { await reply('❌ Tidak ada hasil.'); return }
         let sent = 0
         for (const r of results) {
@@ -163,7 +192,7 @@ module.exports = (api) => {
         if (!sent) await reply('❌ Gagal mengunduh ilustrasi.')
       } catch (e) {
         log(`❌ .pixiv: ${e.message.split('\n')[0]}`)
-        const errText = e.message.includes('Tidak ada ilustrasi R-18')
+        const errText = /Tidak ada ilustrasi/i.test(e.message)
           ? '❌ Gagal: ' + e.message
           : '❌ Ilustrasi tidak ditemukan atau tidak bisa dibuka.'
         await reply(errText).catch(() => {})
@@ -182,8 +211,8 @@ module.exports = (api) => {
     menuOrder: 5,
     menus: {
       carigambar: `▸ *.pin <kata kunci/link>* — 1 gambar Pinterest (link pin video juga bisa)
-▸ *.pixiv <kata kunci/link>* — 1 ilustrasi Pixiv`,
-      pengaturan: `▸ *.nsfw on/off* — konten dewasa Pixiv, .sauce, .danbooru, .gelbooru, .kodenuklir (owner)`,
+▸ *.pixiv <kata kunci/link>* — 1 ilustrasi Pixiv (saat *.nsfw* aktif: campuran SFW/NSFW acak; hasil AI disembunyikan kecuali pixiv_tampilkan_ai = ya di pengaturan.ini)`,
+      pengaturan: `▸ *.nsfw on/off* — konten dewasa Pixiv, .sauce, .danbooru, .gelbooru, .kodenuklir (chat pribadi: owner; di grup: admin grup atau owner)`,
     },
     direct: true,
     cmds: Object.keys(HANDLERS),

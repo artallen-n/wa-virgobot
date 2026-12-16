@@ -100,10 +100,12 @@ module.exports = (api) => {
     const sambutAktif = sambut.filter(([, vl]) => vl && vl.status === 'aktif').length
     const antiLinkList = Array.isArray(c.antiLink) ? c.antiLink : []
     const isengList = Array.isArray(c.isengGroups) ? c.isengGroups : []
+    const nsfwIni = core.nsfwAktif(jid)
     const grupIni = isGroup
       ? `\n📍 *Grup ini*\n` +
         `• Bot: ${onOff(c.groups.includes(jid))}\n` +
         `• Anti link: ${onOff(antiLinkList.includes(jid))}\n` +
+        `• NSFW: ${onOff(nsfwIni)}${typeof c.nsfwGroups[jid] === 'boolean' ? '' : ' (mengikuti bawaan bot)'}\n` +
         `• Fitur iseng (.kiss/.pat/.colek): ${onOff(isengList.includes(jid))}\n` +
         `• Sambutan member: ${getWelcome(c, jid).status}${getWelcome(c, jid).pesanCustom ? ' (pesan custom diisi)' : ''}\n`
       : ''
@@ -118,8 +120,8 @@ module.exports = (api) => {
       `🧱 Sistem: ${os.type()} ${os.release()} (${os.arch()})\n` +
       `⌛ Aktif: ${fmtUptime(process.uptime())}\n` +
       `📦 Konten & kredensial\n` +
-      `• NSFW (Pixiv, .sauce, booru, .kodenuklir): ${c.nsfwPixiv ? 'aktif' : 'nonaktif'}\n` +
-      `• Cookie Pixiv: ${PIXIV_COOKIE ? 'terisi' : 'kosong'}${c.nsfwPixiv && !PIXIV_COOKIE ? ' (NSFW aktif tapi hasil R-18 tidak akan muncul)' : ''}\n` +
+      `• NSFW bawaan bot (Pixiv, .sauce, booru, .kodenuklir): ${c.nsfwPixiv ? 'aktif' : 'nonaktif'}${isGroup ? ` · grup ini: ${nsfwIni ? 'aktif' : 'nonaktif'}` : ''}\n` +
+      `• Cookie Pixiv: ${PIXIV_COOKIE ? 'terisi' : 'kosong'}${nsfwIni && !PIXIV_COOKIE ? ' (NSFW aktif tapi hasil R-18 tidak akan muncul)' : ''}\n` +
       `• API key SauceNAO: ${SAUCENAO_API_KEY ? 'terisi' : 'kosong'}\n` +
       `• API Danbooru (username + key): ${v.danbooru_username && v.danbooru_api_key ? 'terisi' : 'kosong'}\n` +
       `• API Gelbooru (user ID + key): ${v.gelbooru_user_id && v.gelbooru_api_key ? 'terisi' : 'kosong'}\n` +

@@ -1,5 +1,5 @@
 // modul/nhentai/index.js — .kodenuklir (alias .nhentai): kirim gallery nhentai sebagai PDF
-// API key dari env start.bat/start.sh (NHENTAI_API_KEY -> PENGATURAN.v.nhentai_api_key). Wajib .nsfw aktif (config.json: nsfwPixiv).
+// API key dari env start.bat/start.sh (NHENTAI_API_KEY -> PENGATURAN.v.nhentai_api_key). Wajib .nsfw aktif untuk chat terkait (config.json: nsfwPixiv bawaan / nsfwGroups per grup).
 // Memakai nhentai API v2 (GET /api/v2/galleries/{id}, GET /api/v2/cdn) lalu tiap halaman diubah ke JPEG lewat ffmpeg dan dirangkai jadi PDF.
 // Koneksi lewat _inti/jaringan.js (DoH) supaya tetap jalan saat domain diblokir DNS ISP.
 
@@ -98,9 +98,9 @@ module.exports = (api) => {
   // .kodenuklir <kode> (alias .nhentai)
   async function cmd_kodenuklir(mctx) {
     const { arg, from, jid, msg, react, reply, send, submit } = mctx
-    const { loadConf, log, cleanTmp, recordResult, uid } = core
+    const { log, cleanTmp, recordResult, uid } = core
     const v = P()
-    if (!loadConf().nsfwPixiv) return reply('🔞 .kodenuklir hanya bisa dipakai bila *.nsfw on* (diatur owner dengan *.nsfw on*).')
+    if (!core.nsfwAktif(jid)) return reply('🔞 .kodenuklir hanya bisa dipakai bila *.nsfw on* (admin grup atau owner menyalakannya dengan *.nsfw on*).')
     const key = String(v.nhentai_api_key || '').trim()
     if (!key) return reply('❌ .kodenuklir belum disiapkan (NHENTAI_API_KEY belum diisi di start.bat).')
     const code = parseCode(arg)

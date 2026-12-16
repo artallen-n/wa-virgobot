@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.4%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.6%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -47,12 +47,12 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 📥 **Unduh** | `.dl` `.dla` `.ig` `.tt` `.fb` `.yt` `.x` `.nnd` | Video dari Instagram, TikTok, Facebook, YouTube, X/Twitter, Niconico, Pinterest; audio MP3 |
 | 🎵 **Musik** | `.play` `.spotify` | Cari dan kirim lagu dari judul/link |
 | 🛠️ **Alat gambar** | `.hd` `.rembg` `.crop` `.qr` `.qrscan` | Perbesar gambar anime (waifu2x / Real-CUGAN), hapus background, potong rasio bebas, buat & baca QR |
-| 🖼️ **Cari gambar** | `.pin` `.pixiv` `.danbooru` `.gelbooru` `.kodenuklir` `.sauce` | Pinterest, Pixiv, Danbooru & Gelbooru (API key di `start.bat`, hasil dewasa wajib `.nsfw on`), gallery nhentai jadi PDF (`.kodenuklir`/`.nhentai`), dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe) |
+| 🖼️ **Cari gambar** | `.pin` `.pixiv` `.danbooru` `.gelbooru` `.kodenuklir` `.sauce` | Pinterest, Pixiv (saat `.nsfw` aktif: campuran SFW/NSFW acak; hasil AI disembunyikan kecuali `pixiv_tampilkan_ai = ya`), Danbooru & Gelbooru (API key di `start.bat`), gallery nhentai jadi PDF (`.kodenuklir`/`.nhentai`), dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe). Konten dewasa memakai `.nsfw` per grup (admin grup/owner) atau bawaan bot (owner) |
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
 | 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, bansos mingguan, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
 | 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakhewan` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
-| 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.antispam` `.bungkam` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link, anti-spam (peringatan lalu kick), bungkam (hapus semua pesan seseorang), sakelar fitur iseng, sambutan anggota baru |
+| 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.antispam` `.bungkam` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link (perintah ber-link seperti `.dl`/`.pixiv` tetap jalan; link dari member biasa dihapus), anti-spam (peringatan lalu kick), bungkam (hapus semua pesan seseorang), sakelar fitur iseng, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.setppbot` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, ganti foto profil bot, siaran ke grup pilihan |
 | 📖 **Lainnya** | `.ping` `.info` `.translate` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` `.sourcecode` | Kesehatan bot & batas aktif, penerjemah (AI atau biasa), hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS, tautan source code bot |
 
@@ -302,7 +302,7 @@ Bank soal tetap, diambil acak dan tidak berulang sebelum habis (kecuali `.family
 | `.cpns` | 110 soal (TWK 30, TIU 35, TKP 45) |
 | `.family100` | 74 survei, tiap survei berisi beberapa jawaban |
 
-`.math`, `.tebakangka`, dan `.deretangka` tidak memakai bank soal: soalnya dibuat acak saat dimainkan, jadi jumlahnya tidak terbatas.
+`.math`, `.tebakangka`, dan `.deretangka` tidak memakai bank soal: soalnya dibuat acak saat dimainkan, jadi jumlahnya tidak terbatas. `.tebakkata` juga punya alias `.tebakkalimat` dan `.wordle`.
 
 ### Alat kecil: `.roll`, `.choose`, `.calc`, `.time`, `.hash`, `.base64`
 
@@ -315,11 +315,20 @@ Semua orang boleh memakainya di grup maupun chat pribadi, tanpa `.daftar` dan ta
 - **`.hash <teks>`** menghasilkan MD5, SHA-1, SHA-256, dan SHA-512 (hex) dari teks (UTF-8, maksimal 20.000 karakter). Bisa juga membalas pesan teks dengan `.hash`.
 - **`.base64`** (alias `.b64`): `.base64 encode <teks>` mengubah teks jadi Base64 (maksimal 5.000 karakter), `.base64 decode <base64>` mengembalikannya (maksimal 8.000 karakter; mendukung Base64URL, padding `=` boleh hilang, hasilnya harus teks UTF-8, bukan data biner). Bisa juga membalas pesan teks. Di grup yang `.antilink`-nya aktif, hasil decode berisi link tidak ditampilkan kecuali oleh owner/admin.
 
+### Pencarian Pixiv `.pixiv` dan sakelar `.nsfw`
+
+- **`.pixiv <kata kunci>`** mengirim satu ilustrasi Pixiv acak (bisa juga link `https://www.pixiv.net/artworks/<id>`). Saat `.nsfw` nonaktif hanya ilustrasi aman (SFW) yang diambil; saat aktif, hasilnya **campuran acak SFW dan R-18** (R-18 membutuhkan env `PIXIV_COOKIE`).
+- **Hasil buatan AI disembunyikan secara bawaan**, baik di pencarian maupun lewat link. Bila ingin ditampilkan, ubah `pengaturan.ini` bagian `[gambar]`: `pixiv_tampilkan_ai = ya`, lalu restart bot. Link artwork AI ditolak selama setelan ini `tidak`.
+- **`.nsfw on/off`** (tanpa argumen = status) mengatur konten dewasa untuk Pixiv, `.sauce`, `.danbooru`, `.gelbooru`, `.kodenuklir`:
+  - Di **chat pribadi**, owner mengatur **bawaan bot** (dipakai chat pribadi dan grup yang belum diatur sendiri).
+  - Di **grup**, **admin grup atau owner** mengatur khusus grup itu. Jadi grup A bisa aktif dan grup B nonaktif walaupun bawaannya sama.
+  - Status `.nsfw` di grup menampilkan status grup itu dan bawaan bot.
+
 ### Pencarian booru `.danbooru` / `.gelbooru` dan `.kodenuklir` (NSFW)
 
 - **`.danbooru <tag>`** dan **`.gelbooru <tag>`** mencari satu gambar acak dari Danbooru/Gelbooru. Bisa beberapa tag sekaligus, dipisah spasi atau koma, dan boleh menyebut rating (`rating:general`, `rating:sensitive`, `rating:questionable`, `rating:explicit`; singkatan `rating:g`/`s`/`q`/`e` juga diterima). Contoh: `.gelbooru 1girl,blue_archive,rating:general`. Isi kunci API di `start.bat`/`start.sh`: `DANBOORU_USERNAME` + `DANBOORU_API_KEY`, dan `GELBOORU_USER_ID` + `GELBOORU_API_KEY`.
 - **`.kodenuklir <kode>`** (alias **`.nhentai`**) mengirim gallery nhentai sebagai **PDF** (contoh: `.kodenuklir 177013`, boleh juga link `https://nhentai.net/g/177013/`). Isi env `NHENTAI_API_KEY` di `start.bat`/`start.sh`.
-- **Konten dewasa wajib `.nsfw on` (owner):** `.kodenuklir` menolak jalan bila `.nsfw` nonaktif. `.danbooru`/`.gelbooru` saat `.nsfw` nonaktif hanya bisa mencari rating aman (`rating:general`); meminta rating dewasa (`sensitive`/`questionable`/`explicit`) ditolak dan tanpa `.nsfw` hasil dewasa tidak ditampilkan. Hasil dewasa baru ditampilkan setelah `.nsfw` aktif.
+- **Konten dewasa memakai `.nsfw`** (lihat bagian `.pixiv` dan `.nsfw` di atas; bisa diatur per grup oleh admin grup/owner atau bawaan bot oleh owner): `.kodenuklir` menolak jalan bila `.nsfw` nonaktif di grup/chat itu. `.danbooru`/`.gelbooru` saat `.nsfw` nonaktif hanya bisa mencari rating aman (`rating:general`); meminta rating dewasa (`sensitive`/`questionable`/`explicit`) ditolak dan tanpa `.nsfw` hasil dewasa tidak ditampilkan. Hasil dewasa baru ditampilkan setelah `.nsfw` aktif.
 - **Tag yang dikecualikan** diatur di `pengaturan.ini` bagian `[gambar]`: `booru_exclude_tag = loli,shota,scat` (pisah koma, kosongkan untuk menonaktifkan). Tag itu dibuang dari hasil `.danbooru`/`.gelbooru`; gallery `.kodenuklir` yang memuat salah satunya ditolak. Restart bot setelah mengubah.
 - **Batas waktu** bisa dinaikkan bila internet lambat, di `pengaturan.ini` `[gambar]`: `booru_timeout_detik` (bawaan 30, berlaku untuk cari data dan unduh gambar `.danbooru`/`.gelbooru`) dan `nhentai_timeout_detik` (bawaan 30, per permintaan data/CDN/halaman `.kodenuklir`). Rentang 5-600 detik; restart bot setelah mengubah. Total satu perintah `.kodenuklir` tetap dibatasi `timeout_tugas_menit` di `[antrean]`.
 
@@ -400,6 +409,7 @@ antispam_warn_kali = 2     # jumlah peringatan sebelum kick
 antispam_kick_pesan = 5    # pesan spam ke berapa yang memicu kick
 antispam_reset_menit = 10  # pelanggaran direset bila tidak spam lagi selama ini
 booru_exclude_tag = loli,shota,scat  # tag yang dikecualikan di .danbooru/.gelbooru/.kodenuklir
+pixiv_tampilkan_ai = tidak  # ya/tidak: tampilkan hasil AI di .pixiv (bawaan tidak)
 booru_timeout_detik = 30   # batas waktu satu permintaan .danbooru/.gelbooru (5-600)
 nhentai_timeout_detik = 30 # batas waktu satu permintaan .kodenuklir (5-600)
 ```
@@ -429,7 +439,7 @@ set "FX_API=yahoo"
 
 ### 3. `config.json` (lewat perintah WhatsApp)
 
-Dibuat otomatis saat pengaturan pertama diubah lewat perintah. Pengaturan seperti grup aktif, blacklist, whitelist, daftar orang yang dibungkam, grup yang memakai anti-link/anti-spam, nama pack stiker, batas durasi stiker bersuara, dan fps diubah **lewat perintah** (`.setpack`, `.setlimitsa`, `.setfps`, `.antilink`, `.antispam`, `.bungkam`, ...), jadi tidak perlu diedit manual.
+Dibuat otomatis saat pengaturan pertama diubah lewat perintah. Pengaturan seperti grup aktif, blacklist, whitelist, daftar orang yang dibungkam, grup yang memakai anti-link/anti-spam, sakelar NSFW per grup (`nsfwGroups`) dan bawaan bot (`nsfwPixiv`), nama pack stiker, batas durasi stiker bersuara, dan fps diubah **lewat perintah** (`.setpack`, `.setlimitsa`, `.setfps`, `.antilink`, `.antispam`, `.bungkam`, `.nsfw`, ...), jadi tidak perlu diedit manual.
 
 ### 4. Gambar donasi (`.donasi`)
 
@@ -529,7 +539,7 @@ Model diunduh otomatis saat pemakaian pertama.
 
 | Perintah | Fungsi |
 |---|---|
-| `node cek-cookies.js` | Diagnosa `cookies.txt` dan isi `start.bat` tanpa mencetak nilai rahasia. Tambah `--fix` untuk merapikan file cookie (cadangan dibuat otomatis) dan `--live` untuk tes sungguhan ke SauceNAO, Pixiv, dan Ollama; API Gemini ikut dites hanya bila env `AI_API_PROVIDER=gemini` (OpenAI belum dites); sumber `.fx` harga asli (Yahoo/Twelve Data + `FX_API_KEY`) ikut dites bila `fx_harga = asli` |
+| `node cek-cookies.js` | Diagnosa `cookies.txt` dan isi `start.bat`/`start.sh` tanpa mencetak nilai rahasia: env penting, kunci Danbooru/Gelbooru/nhentai (`DANBOORU_*`, `GELBOORU_*`, `NHENTAI_API_KEY`). Tambah `--fix` untuk merapikan file cookie (cadangan dibuat otomatis) dan `--live` untuk tes sungguhan ke SauceNAO, Danbooru, Gelbooru, nhentai, Pixiv, dan Ollama; API Gemini ikut dites hanya bila env `AI_API_PROVIDER=gemini` (OpenAI belum dites); sumber `.fx` harga asli (Yahoo/Twelve Data + `FX_API_KEY`) ikut dites bila `fx_harga = asli` |
 | `node restore-auth.js list` | Tampilkan daftar backup sesi login (bot harus **mati**) |
 | `node restore-auth.js` | Pulihkan backup sah terbaru ke `auth/`. Pakai `node restore-auth.js 2` untuk backup terbaru ke-2 |
 
@@ -581,6 +591,7 @@ Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.m
 | Permainan tiba-tiba batal | Mode privat (`.privatebot`) baru dinyalakan, atau `config.json` mengaktifkannya. Permainan bertaruhan yang berjalan dibatalkan dan taruhannya dikembalikan, bukan dihitung kalah |
 | Unduhan gagal, galat `Command failed` | `yt-dlp`, `gallery-dl`, atau `ffmpeg` belum ada di `PATH` atau sudah kedaluwarsa. Coba `yt-dlp -U` |
 | IG/FB/X/Niconico minta login | Isi `cookies.txt` dan env `GDL_COOKIES`, lalu cek dengan `node cek-cookies.js` |
+| `.danbooru` / `.gelbooru` / `.kodenuklir` gagal terhubung atau API key ditolak | Cek kredensial dan tes koneksi dengan `node cek-cookies.js --live` (lihat bagian **Alat bantu**) |
 | `Bot sudah berjalan (PID …)` | Ada instance lain. Kalau yakin tidak ada, hapus file `bot.lock` |
 | Bot tidak mau jalan, langsung keluar | `BOT_NUMBER` atau `OWNER` kosong di `start.bat`/`start.sh` |
 | Mengubah `pengaturan.ini` tapi tak berpengaruh | Matikan bot (dan jendela PowerShell) lalu jalankan lagi. Baca peringatan di terminal |
@@ -595,7 +606,10 @@ Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.m
 | `.kiss` / `.pat` / `.colek` bilang belum aktif | Admin grup atau owner harus mengetik `.iseng on` di grup itu (disimpan di `config.json`) |
 | GIF `.kiss` / `.pat` / `.colek` tidak muncul | Bot membalas teks saja bila layanan pihak ketiga gagal **dan** folder lokal kosong, atau bila konversi GIF→MP4 gagal. GIF butuh `ffmpeg` di PATH (sama seperti fitur media lain); cek log `⚠️ iseng: konversi GIF ke MP4 gagal` / `⚠️ iseng: kirim GIF gagal`. Isi `aset/gif/kiss/`, `aset/gif/pat/`, `aset/gif/colek/` dengan `.gif`/`.mp4`, atau set `iseng_gif_sumber = lokal` di bagian `[iseng]` |
 | Nama bot tidak berubah setelah mengedit `nama_bot` | Matikan lalu jalankan lagi bot; nilai dikunci saat bot mulai |
-| `.antilink` tidak menghapus pesan | Bot harus menjadi **admin grup** |
+| `.antilink` tidak menghapus pesan | Bot harus menjadi **admin grup**. Perintah resmi yang membawa link (`.dl`, `.dla`, `.play`, `.spotify`, `.ig`, `.yt`, `.tt`, `.fb`, `.x`, `.nnd`, `.pin`, `.pixiv`, `.tambahkegrup` dengan link undangan) dikecualikan dari penghapusan; link dari pesan biasa atau perintah lain tetap dihapus |
+| `.nsfw` ditolak di grup | Hanya **admin grup atau owner** yang bisa mengubah `.nsfw` di grup. Di chat pribadi hanya owner (mengubah bawaan bot). `.nsfw` tanpa argumen menampilkan status |
+| `.pixiv` tidak menampilkan hasil R-18 walau `.nsfw` aktif | Isi env `PIXIV_COOKIE` di `start.bat`/`start.sh`. Saat `.nsfw` aktif hasil Pixiv memang campuran acak SFW dan R-18 |
+| `.pixiv` tidak menampilkan ilustrasi AI | Bawaan hasil AI disembunyikan. Set `pixiv_tampilkan_ai = ya` di `[gambar]` `pengaturan.ini` lalu restart |
 | `.bungkam` tidak menghapus pesan orangnya | Bot harus menjadi **admin grup**. Cek juga `.listbungkam` (orangnya harus ada di daftar) dan pastikan bot sudah `.aktif` di grup itu. Admin grup tidak pernah dihapus pesannya |
 | `.antispam` hanya memperingatkan, tidak mengeluarkan | Bot harus menjadi **admin grup** (bila bukan, bot memberi tahu sekali per 5 menit). Pelaku baru dikeluarkan pada pesan spam ke-`antispam_kick_pesan` (bawaan 5), dan admin grup/owner tidak pernah dihitung. Pesan berisi link di grup `.antilink` dihapus lebih dulu dan tidak ikut dihitung |
 | `.antispam` tidak bereaksi sama sekali | Admin grup harus mengetik `.antispam on` di grup itu (bawaan nonaktif), dan bot harus `.aktif` di grup. Pesan harus **identik** (huruf besar/kecil dan spasi berlebih diabaikan) dan lebih dari `antispam_batas_sama` kali dalam `antispam_jendela_detik` detik |

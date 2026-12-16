@@ -139,6 +139,8 @@ const DEFS_TEKS = [
   ['limit_harian_aktif', true, 'ya'],
   // .danbooru/.gelbooru/.kodenuklir (bagian [gambar]): tag yang selalu dikecualikan, pisah koma
   ['booru_exclude_tag', 'loli,shota,scat', 'teks'],
+  // .pixiv (bagian [gambar]): tampilkan hasil AI generated (aiType 2); bawaan tidak = disembunyikan
+  ['pixiv_tampilkan_ai', false, 'ya'],
 ]
 
 // Kunci API/rahasia yang dibaca dari environment (diisi di start.bat / start.sh), BUKAN dari pengaturan.ini.

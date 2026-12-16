@@ -1,6 +1,6 @@
 // modul/booru/index.js — Pencarian gambar Danbooru & Gelbooru (.danbooru, .gelbooru)
 // API key & username/user_id dibaca dari PENGATURAN.v (env start.bat/start.sh: DANBOORU_USERNAME/DANBOORU_API_KEY, GELBOORU_USER_ID/GELBOORU_API_KEY).
-// Hasil dewasa hanya ditampilkan bila .nsfw aktif (config.json: nsfwPixiv). Tag yang dikecualikan diatur di pengaturan.ini [gambar] booru_exclude_tag.
+// Hasil dewasa hanya ditampilkan bila .nsfw aktif untuk chat terkait (config.json: nsfwPixiv bawaan / nsfwGroups per grup). Tag yang dikecualikan diatur di pengaturan.ini [gambar] booru_exclude_tag.
 // Koneksi lewat _inti/jaringan.js (DoH) supaya tetap jalan saat domain diblokir DNS ISP.
 
 const { fetchAman } = require('../_inti/jaringan')
@@ -108,20 +108,20 @@ module.exports = (api) => {
   // .danbooru <tag> [tag...] [rating:...]
   async function cmd_danbooru(mctx) {
     const { arg, from, jid, msg, react, reply, send, submit } = mctx
-    const { loadConf, log, recordResult } = core
+    const { log, recordResult } = core
     const v = P()
     const username = String(v.danbooru_username || '').trim()
     const key = String(v.danbooru_api_key || '').trim()
-    const usage = 'Gunakan: *.danbooru <tag>* (beberapa tag dipisah spasi/koma, boleh tambah rating:general/sensitive/questionable/explicit)\nContoh: *.danbooru 1girl,blue_archive,rating:general\nHasil dewasa hanya tampil bila *.nsfw on*.'
+    const usage = 'Gunakan: *.danbooru <tag>* (beberapa tag dipisah spasi/koma, boleh tambah rating:general/sensitive/questionable/explicit)\nContoh: *.danbooru 1girl,blue_archive,rating:general\nHasil dewasa hanya tampil bila *.nsfw on* (admin grup/owner).'
     if (!username || !key) return reply('❌ .danbooru belum disiapkan (DANBOORU_USERNAME dan DANBOORU_API_KEY belum diisi di start.bat).')
     const q = String(arg || '').trim().replace(/\s+/g, ' ')
     if (!q) return reply(usage)
     const parsed = parseQuery(q)
     if (parsed.error) return reply(`❌ ${parsed.error}.`)
     if (!parsed.tags.length && !parsed.rating) return reply(usage)
-    const nsfw = !!loadConf().nsfwPixiv
+    const nsfw = core.nsfwAktif(jid)
     if (!nsfw && parsed.rating && parsed.rating !== 'general') {
-      return reply(`❌ Rating ${parsed.rating} hanya tersedia bila *.nsfw on* (diatur owner). Saat *.nsfw* nonaktif hanya rating general yang bisa dicari.`)
+      return reply(`❌ Rating ${parsed.rating} hanya tersedia bila *.nsfw on* (admin grup/owner). Saat *.nsfw* nonaktif hanya rating general yang bisa dicari.`)
     }
     const wantRating = parsed.rating || (nsfw ? null : 'general')
     const autoRating = !parsed.rating && !nsfw
@@ -162,7 +162,7 @@ module.exports = (api) => {
         })
         if (!ok.length) {
           await reply(list.length && !nsfw
-            ? '❌ Tidak ada hasil aman untuk tag ini. Hasil dewasa hanya ditampilkan bila *.nsfw on* (diatur owner).'
+            ? '❌ Tidak ada hasil aman untuk tag ini. Hasil dewasa hanya ditampilkan bila *.nsfw on* (admin grup/owner).'
             : '❌ Tidak ada hasil.')
           return
         }
@@ -197,19 +197,19 @@ module.exports = (api) => {
   // .gelbooru <tag> [tag...] [rating:...]
   async function cmd_gelbooru(mctx) {
     const { arg, from, jid, msg, react, reply, send, submit } = mctx
-    const { loadConf, log, recordResult } = core
+    const { log, recordResult } = core
     const v = P()
     const { key, uid: userId } = parseGelbooru(v.gelbooru_api_key, v.gelbooru_user_id)
-    const usage = 'Gunakan: *.gelbooru <tag>* (beberapa tag dipisah spasi/koma, boleh tambah rating:general/sensitive/questionable/explicit)\nContoh: *.gelbooru 1girl,blue_archive,rating:general\nHasil dewasa hanya tampil bila *.nsfw on*.'
+    const usage = 'Gunakan: *.gelbooru <tag>* (beberapa tag dipisah spasi/koma, boleh tambah rating:general/sensitive/questionable/explicit)\nContoh: *.gelbooru 1girl,blue_archive,rating:general\nHasil dewasa hanya tampil bila *.nsfw on* (admin grup/owner).'
     if (!userId || !key) return reply('❌ .gelbooru belum disiapkan (GELBOORU_USER_ID dan GELBOORU_API_KEY belum diisi di start.bat).')
     const q = String(arg || '').trim().replace(/\s+/g, ' ')
     if (!q) return reply(usage)
     const parsed = parseQuery(q)
     if (parsed.error) return reply(`❌ ${parsed.error}.`)
     if (!parsed.tags.length && !parsed.rating) return reply(usage)
-    const nsfw = !!loadConf().nsfwPixiv
+    const nsfw = core.nsfwAktif(jid)
     if (!nsfw && parsed.rating && parsed.rating !== 'general') {
-      return reply(`❌ Rating ${parsed.rating} hanya tersedia bila *.nsfw on* (diatur owner). Saat *.nsfw* nonaktif hanya rating general yang bisa dicari.`)
+      return reply(`❌ Rating ${parsed.rating} hanya tersedia bila *.nsfw on* (admin grup/owner). Saat *.nsfw* nonaktif hanya rating general yang bisa dicari.`)
     }
     const wantRating = parsed.rating || (nsfw ? null : 'general')
     const excluded = parseExclude(v.booru_exclude_tag)
@@ -239,7 +239,7 @@ module.exports = (api) => {
         })
         if (!ok.length) {
           await reply(list.length && !nsfw
-            ? '❌ Tidak ada hasil aman untuk tag ini. Hasil dewasa hanya ditampilkan bila *.nsfw on* (diatur owner).'
+            ? '❌ Tidak ada hasil aman untuk tag ini. Hasil dewasa hanya ditampilkan bila *.nsfw on* (admin grup/owner).'
             : '❌ Tidak ada hasil.')
           return
         }

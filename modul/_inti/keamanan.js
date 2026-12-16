@@ -196,10 +196,22 @@ function hasLink(t) {
   return false
 }
 
+// Perintah sah yang memang memakai tautan (mis. .dl <link YouTube>) tidak dihapus antilink.
+// Hanya perintah asli (alias sudah diterjemahkan handle()) dan tautan yang benar-benar dipakai perintah itu;
+// pesan seperti ".situs.com" tetap terdeteksi karena bukan perintah.
+const LINK_CMDS = new Set(['.dl', '.dla', '.play', '.spotify', '.ig', '.yt', '.tt', '.fb', '.x', '.nnd', '.pin', '.pixiv', '.tambahkegrup'])
+function commandWithAllowedLink(cmd, text) {
+  if (!LINK_CMDS.has(cmd)) return false
+  const t = String(text || '')
+  if (cmd === '.tambahkegrup') return /(?:https?:\/\/)?chat\.whatsapp\.com\/(?:invite\/)?[0-9A-Za-z_-]{10,}/i.test(t)
+  return /https?:\/\/\S+/i.test(t)
+}
+
 // .antilink: pesan berisi link dari member biasa dihapus tanpa balasan (owner, admin, dan bot dikecualikan).
 // Mengembalikan true kalau pesan dihapus, supaya handle() berhenti memprosesnya.
-async function antilinkGuard(sock, msg, { jid, from, text, isOwner, conf }) {
-  if (isOwner || msg.key.fromMe || !(conf.antiLink || []).includes(jid) || !hasLink(text)) return false
+async function antilinkGuard(sock, msg, { jid, from, text, isOwner, conf, cmd }) {
+  if (isOwner || msg.key.fromMe || !(conf.antiLink || []).includes(jid)) return false
+  if (commandWithAllowedLink(cmd, text) || !hasLink(text)) return false
   try {
     if (!core.isAdminP(core.findParticipant(await core.getMeta(sock, jid), core.senderIds(msg)))) {
       await sock.sendMessage(jid, { delete: msg.key })

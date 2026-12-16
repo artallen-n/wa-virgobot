@@ -237,8 +237,9 @@ async function pinterestSearch(query, count = 1) {
   return core.shuffle([...pool]).slice(0, count)
 }
 
-// Pixiv: AJAX search, mode r18 jika NSFW aktif, buang hasil AI (aiType 2)
-async function tryPixivPage(query, page, mode) {
+// Pixiv: AJAX search, buang hasil AI (aiType 2) kecuali pixiv_tampilkan_ai = ya.
+// Mode r18 hanya R-18 (xRestrict > 0); mode safe/all disaring SFW (xRestrict === 0).
+async function tryPixivPage(query, page, mode, { tampilkanAi = false } = {}) {
   const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
   const encoded = encodeURIComponent(query)
   const apiUrl = `https://www.pixiv.net/ajax/search/artworks/${encoded}` +
@@ -260,15 +261,15 @@ async function tryPixivPage(query, page, mode) {
   if (json.error) throw new Error(json.message || 'error')
   const list = json?.body?.illustManga?.data || json?.body?.illust?.data || []
   const valid = list.filter((i) => i?.id)
-  // aiType 2 = ilustrasi hasil AI generated, dibuang
-  const noAi = valid.filter((i) => i.aiType !== 2)
-  if (valid.length !== noAi.length) log(`🤖 Dibuang ${valid.length - noAi.length} hasil AI di halaman ${page}`)
+  // aiType 2 = ilustrasi hasil AI generated; dibuang kecuali pixiv_tampilkan_ai = ya
+  const noAi = tampilkanAi ? valid : valid.filter((i) => i.aiType !== 2)
+  if (!tampilkanAi && valid.length !== noAi.length) log(`🤖 Dibuang ${valid.length - noAi.length} hasil AI di halaman ${page}`)
   const items = noAi.map((i) => ({ id: String(i.id), title: i.title || '', xRestrict: i.xRestrict || 0 }))
   // Diagnostik (tanpa nilai cookie): sebaran xRestrict hasil API untuk mode ini
   const r18n = items.filter((i) => i.xRestrict > 0).length
-  log(`🔎 Pixiv API p${page} mode=${mode} cookie=${PIXIV_COOKIE ? 'ada' : 'kosong'} login=${loginStat}: mentah ${valid.length}, non-AI ${items.length}, R-18 ${r18n}, SFW ${items.length - r18n}`)
-  // Mode r18 hanya boleh mengembalikan karya R-18 (xRestrict > 0), jangan loloskan SFW
-  return mode === 'r18' ? items.filter((i) => i.xRestrict > 0) : items
+  log(`🔎 Pixiv API p${page} mode=${mode} cookie=${PIXIV_COOKIE ? 'ada' : 'kosong'} login=${loginStat}: mentah ${valid.length}, ${tampilkanAi ? 'semua' : 'non-AI'} ${items.length}, R-18 ${r18n}, SFW ${items.length - r18n}`)
+  // Mode r18 hanya boleh mengembalikan karya R-18 (xRestrict > 0); mode lain hanya SFW agar R-18 tidak lolos saat .nsfw off
+  return mode === 'r18' ? items.filter((i) => i.xRestrict > 0) : items.filter((i) => i.xRestrict === 0)
 }
 
 // Diagnostik sekali jalan saat R-18 kosong. Hanya mencetak status, tidak pernah mencetak isi cookie.
@@ -300,35 +301,63 @@ async function pixivDiagnose(query) {
   } catch (e) { log(`🩺 Diagnostik gagal: ${e.message.split('\n')[0]}`) }
 }
 
-async function pixivSearch(query, count = 1) {
-  const conf = loadConf()
-  const nsfw = !!conf.nsfwPixiv
+async function pixivSearch(query, count = 1, nsfwOpt) {
+  const nsfw = typeof nsfwOpt === 'boolean' ? nsfwOpt : !!core.nsfwAktif()
+  const tampilkanAi = core.PENGATURAN?.v?.pixiv_tampilkan_ai === true
 
   if (nsfw && !PIXIV_COOKIE) log('⚠️ NSFW aktif tapi PIXIV_COOKIE kosong, hasil R-18 tidak akan muncul')
 
   const startPage = Math.floor(Math.random() * 10) + 1
   const pagesToTry = [...new Set([startPage, 1, 2])]
-  // NSFW aktif: hanya r18, tanpa fallback diam-diam ke SFW
-  const modes = nsfw ? ['r18'] : ['safe', 'all']
-
-  for (const mode of modes) {
-    for (const page of pagesToTry) {
-      try {
-        const items = await tryPixivPage(query, page, mode)
-        if (items.length) {
-          log(`✅ Pixiv (page ${page}, mode ${mode}): ${items.length}`)
-          return core.shuffle(items).slice(0, count)
+  const ambil = async (modes) => {
+    for (const mode of modes) {
+      for (const page of pagesToTry) {
+        try {
+          const items = await tryPixivPage(query, page, mode, { tampilkanAi })
+          if (items.length) {
+            log(`✅ Pixiv (page ${page}, mode ${mode}): ${items.length}`)
+            return items
+          }
+        } catch (e) {
+          log(`Pixiv p${page} m${mode}: ${e.message.split('\n')[0]}`)
         }
-      } catch (e) {
-        log(`Pixiv p${page} m${mode}: ${e.message.split('\n')[0]}`)
       }
     }
+    return []
   }
-  if (nsfw) {
+
+  if (!nsfw) {
+    const items = await ambil(['safe', 'all'])
+    if (items.length) return core.shuffle(items).slice(0, count)
+    throw new Error('Tidak ada ilustrasi ditemukan di Pixiv (semua halaman sudah dicoba)')
+  }
+
+  // NSFW aktif: campur acak hasil SFW dan R-18 (bukan hanya R-18)
+  const sfw = await ambil(['safe', 'all'])
+  const r18 = await ambil(['r18'])
+  if (!sfw.length && !r18.length) {
     await pixivDiagnose(query)
-    throw new Error('Tidak ada ilustrasi R-18 (non-AI) ditemukan. Cek cookie PIXIV_COOKIE masih berlaku.')
+    throw new Error('Tidak ada ilustrasi ditemukan di Pixiv (SFW maupun R-18). Cek cookie PIXIV_COOKIE masih berlaku.')
   }
-  throw new Error('Tidak ada ilustrasi ditemukan di Pixiv (semua halaman sudah dicoba)')
+  const seen = new Set()
+  const gabung = []
+  for (const it of [...sfw, ...r18]) {
+    if (seen.has(it.id)) continue
+    seen.add(it.id)
+    gabung.push(it)
+  }
+  let pick
+  if (count >= 2 && sfw.length && r18.length) {
+    // Pastikan pilihan berisi campuran SFW dan R-18 saat meminta lebih dari satu
+    const a = core.shuffle(sfw)[0]
+    const b = core.shuffle(r18)[0]
+    const sisa = core.shuffle(gabung.filter((i) => i.id !== a.id && i.id !== b.id)).slice(0, Math.max(0, count - 2))
+    pick = core.shuffle([a, b, ...sisa])
+  } else {
+    pick = core.shuffle(gabung).slice(0, count)
+  }
+  log(`🎲 Pixiv campuran: ${sfw.length} SFW, ${r18.length} R-18`)
+  return pick
 }
 async function fetchPixivImage(id) {
   for (const host of ['pixiv.re', 'pixiv.cat']) {
@@ -377,10 +406,12 @@ async function fetchPixivLinkMetadata(id) {
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const json = await res.json()
   if (json?.error || !json?.body) throw new Error('metadata tidak tersedia')
+  const aiType = Number(json.body.illustAiType ?? json.body.aiType ?? 0)
   return {
     xRestrict: Number(json.body.xRestrict),
     pageCount: Math.max(1, Number(json.body.pageCount) || 1),
     title: String(json.body.title || ''),
+    isAi: aiType === 2,
   }
 }
 // Daftar domain Pinterest sah (termasuk domain regional); subdomain (jp., id., br., dst.) diterima lewat endsWith

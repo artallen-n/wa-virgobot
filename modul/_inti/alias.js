@@ -129,7 +129,7 @@ const PERINTAH = {
   '.level': ['.lvl'],
   '.toplevel': ['.toplvl', '.rank'],
   '.tebakangka': ['.tebakno'],
-  '.tebakkata': ['.tebakkalimat'],
+  '.tebakkata': ['.tebakkalimat', '.wordle'],
   '.tebakbendera': ['.bendera', '.flag'],
   '.tebaknegara': ['.negara'],
   '.tebakprovinsi': ['.provinsi'],

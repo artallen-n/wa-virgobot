@@ -78,7 +78,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.4 alpha'
+const BOT_VERSION = '1.5.6 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -286,9 +286,11 @@ const slotModeOf = (c) => (SLOT_MODES.includes(c?.slotMode) ? c.slotMode : c?.sl
 const loadConf = () => {
   let data = {}
   try { data = JSON.parse(fs.readFileSync(CONF, 'utf8')) } catch {}
-  const c = { pack: 'Stiker Bot', author: 'Bot', groups: [], nsfwPixiv: false, blacklist: [], privateBot: false, limitSa: LIMIT_SA_DEFAULT, fps: FPS_DEFAULT, slotNormal: false, slotRtp: 95, ...data }
+  const c = { pack: 'Stiker Bot', author: 'Bot', groups: [], nsfwPixiv: false, nsfwGroups: {}, blacklist: [], privateBot: false, limitSa: LIMIT_SA_DEFAULT, fps: FPS_DEFAULT, slotNormal: false, slotRtp: 95, ...data }
   if (!Array.isArray(c.groups)) c.groups = []
   if (!Array.isArray(c.blacklist)) c.blacklist = []
+  if (typeof c.nsfwPixiv !== 'boolean') c.nsfwPixiv = false
+  if (!c.nsfwGroups || typeof c.nsfwGroups !== 'object' || Array.isArray(c.nsfwGroups)) c.nsfwGroups = {}
   if (typeof c.privateBot !== 'boolean') c.privateBot = false
   c.slotMode = slotModeOf(c)
   c.slotNormal = c.slotMode !== 'off'
@@ -298,6 +300,12 @@ const loadConf = () => {
   return c
 }
 const saveConf = (c) => fs.writeFileSync(CONF, JSON.stringify(c, null, 2))
+// NSFW efektif: pengaturan per grup (nsfwGroups[jid]) bila ada, selain itu bawaan bot (nsfwPixiv).
+const nsfwAktif = (jid) => {
+  const c = loadConf()
+  if (typeof jid === 'string' && jid.endsWith('@g.us') && typeof c.nsfwGroups[jid] === 'boolean') return c.nsfwGroups[jid]
+  return c.nsfwPixiv === true
+}
 
 // null = ada tanda "|" tapi pack atau author kosong.
 // Tanpa "|": argumen diabaikan, pack config yang dipakai (supaya caption biasa tidak error).
@@ -384,6 +392,7 @@ const intiCore = {
   get judolGet() { return judolGet },
   get judolSave() { return judolSave },
   get loadConf() { return loadConf },
+  get nsfwAktif() { return nsfwAktif },
   get saveConf() { return saveConf },
   get log() { return log },
   get makeJsonStore() { return makeJsonStore },
@@ -768,6 +777,7 @@ modApi.core = {
   get listUrlMsg() { return listUrlMsg },
   get loadConf() { return loadConf },
   get loadSticker() { return loadSticker },
+  get nsfwAktif() { return nsfwAktif },
   get log() { return log },
   get makeAnimatedWebp() { return makeAnimatedWebp },
   get makeOgg() { return makeOgg },
@@ -1104,7 +1114,7 @@ async function handle(sock, msg, isOwner) {
     // .bungkam (modul/_inti/keamanan.js): pesan orang yang dibungkam dihapus tanpa balasan
     if (await bungkamGuard(sock, msg, { jid, from, isOwner, conf, m })) return
     // .antilink (modul/_inti/keamanan.js): link dari member biasa dihapus tanpa balasan
-    if (await antilinkGuard(sock, msg, { jid, from, text, isOwner, conf })) return
+    if (await antilinkGuard(sock, msg, { jid, from, text, isOwner, conf, cmd })) return
     // .antispam (modul/_inti/keamanan.js): pesan sama berulang -> peringatan -> kick. Setelah antilink: pesan berisi link sudah dihapus lebih dulu
     if (await antispamGuard(sock, msg, { jid, from, text, isOwner, conf, m })) return
   } else if (cmd === '.aktif' || cmd === '.nonaktif') {

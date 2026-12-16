@@ -74,8 +74,8 @@ function makeKit(core, mctx) {
       const up = await sauceBuildUpload(inF, prefix, found)
       // Cooldown baru dicatat di sini: pencarian benar-benar akan dijalankan (validasi dan persiapan berkas sudah lolos)
       if (!isOwner) sauceCooldownMark(senderNums(msg)) // owner dikecualikan dari jeda
-      const nsfwOk = !!loadConf().nsfwPixiv // sama dengan .nsfw: konten dewasa hanya tampil bila aktif
-      const NSFW_MSG = '🔞 Hasil yang cocok berupa konten dewasa. Hasil seperti ini hanya ditampilkan bila .nsfw aktif (diatur owner).'
+      const nsfwOk = core.nsfwAktif(jid) // konten dewasa hanya tampil bila NSFW aktif di chat/grup ini
+      const NSFW_MSG = '🔞 Hasil yang cocok berupa konten dewasa. Hasil seperti ini hanya ditampilkan bila .nsfw aktif (admin grup/owner).'
       let cap; let thumbUrl
       if (service === 'trace') {
         cap = traceMoeCaption(await traceMoeSearch(up))

@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Diagnosa cookies & kredensial bot: cookies.txt (Netscape) untuk yt-dlp/gallery-dl,
 // plus cek env penting (BOT_NUMBER, OWNER, PIXIV_COOKIE, SAUCENAO_API_KEY, GDL_COOKIES)
-// dan kunci API di env start.bat/start.sh (HD_API_*, REMBG_API_*, AI_API_*, FX_API*).
+// dan kunci API di env start.bat/start.sh (AI_API_*, FX_API*, DANBOORU_*, GELBOORU_*, NHENTAI_API_KEY).
 //
 // Pakai:
 //   node cek-cookies.js                          -> file dari GDL_COOKIES / cookies.txt
 //   node cek-cookies.js C:\stickerbot\cookies.txt
 //   node cek-cookies.js cookies.txt --fix        -> rapikan (cadangan dibuat dulu)
-//   node cek-cookies.js cookies.txt --live       -> tes sungguhan ke SauceNAO, Pixiv, Ollama, Gemini, forex (.fx)
+//   node cek-cookies.js cookies.txt --live       -> tes sungguhan ke SauceNAO, Pixiv, Ollama, Gemini, forex (.fx),
+//                                                   Danbooru, Gelbooru, dan nhentai
 //
 // Nilai rahasia (cookie, API key, nomor) TIDAK pernah dicetak utuh: hanya awalan/akhiran
 // dan panjangnya, supaya aman ditempel ke chat/tiket bantuan.
@@ -15,6 +16,7 @@
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
+const { fetchAman } = require('./modul/_inti/jaringan')
 
 const args = process.argv.slice(2)
 const fix = args.includes('--fix')
@@ -58,6 +60,28 @@ try { peng = require('./baca-pengaturan').muatPengaturan().v } catch {}
 const aiProvider = envVal('AI_API_PROVIDER').toLowerCase() === 'gemini' ? 'gemini' : 'openai'
 
 const mask = (s, keep = 4) => (s.length <= keep * 2 ? '*'.repeat(s.length) : s.slice(0, keep) + '…' + s.slice(-keep))
+
+// Bersihkan nilai Gelbooru seperti parseGelbooru di modul/booru (tempelan "KEY&user_id=..." masih diterima bot).
+const cleanGelbooru = (rawKey, rawUid) => {
+  const s = String(rawKey || '').trim()
+  let key = s
+  let uid = String(rawUid || '').trim()
+  const mk = s.match(/(?:^|[?&])api_key=([^&#\s]+)/i)
+  const mu = s.match(/(?:^|[?&])user_id=(\d+)/i)
+  if (mk) key = mk[1]
+  else {
+    const amp = key.search(/[?&#]/)
+    if (amp >= 0) key = key.slice(0, amp)
+  }
+  if (mu && !/^\d+$/.test(uid)) uid = mu[1]
+  const muid = uid.match(/user_id=(\d+)/i)
+  if (muid) uid = muid[1]
+  else if (!/^\d+$/.test(uid)) {
+    const d = uid.match(/^(\d+)/)
+    if (d) uid = d[1]
+  }
+  return { key: key.trim(), uid: uid.trim() }
+}
 
 // ===== Lokasi cookies.txt =====
 function resolveCookieFile() {
@@ -106,6 +130,37 @@ function checkCredentials() {
     if (!ok) warns.push('SAUCENAO_API_KEY bukan 40 karakter hex; kemungkinan salah salin.')
     lines.push(`   SAUCENAO_API_KEY : ada (${mask(sa)}, ${sa.length} karakter) ${ok ? '✓' : '⚠'}`)
   }
+
+  // Booru & nhentai: kredensial dari env start.bat / start.sh. Booru butuh pasangan
+  // (username + key / user ID + key); nhentai cukup API key.
+  const danUser = envVal('DANBOORU_USERNAME')
+  const danKey = envVal('DANBOORU_API_KEY')
+  if (!danUser && !danKey) {
+    lines.push('   .danbooru        : kosong (opsional; DANBOORU_USERNAME + DANBOORU_API_KEY belum diisi)')
+  } else {
+    const ok = !!danUser && !!danKey
+    if (!ok) warns.push(`DANBOORU_${danUser ? 'API_KEY' : 'USERNAME'} kosong: .danbooru butuh DANBOORU_USERNAME dan DANBOORU_API_KEY.`)
+    lines.push(`   DANBOORU_USERNAME: ${danUser ? `ada (${mask(danUser)})` : '❌ KOSONG'}`)
+    lines.push(`   DANBOORU_API_KEY : ${danKey ? `ada (${mask(danKey)}, ${danKey.length} karakter)` : '❌ KOSONG'} ${ok ? '✓' : '⚠'}`)
+  }
+  const gelRawUid = envVal('GELBOORU_USER_ID')
+  const gelRawKey = envVal('GELBOORU_API_KEY')
+  const gel = cleanGelbooru(gelRawKey, gelRawUid)
+  if (!gelRawUid && !gelRawKey) {
+    lines.push('   .gelbooru        : kosong (opsional; GELBOORU_USER_ID + GELBOORU_API_KEY belum diisi)')
+  } else {
+    const uidNum = /^\d+$/.test(gel.uid)
+    const ok = !!gel.uid && !!gel.key
+    if (!ok) warns.push(`Gelbooru butuh GELBOORU_${gel.uid ? 'API_KEY' : (gel.key ? 'USER_ID' : 'USER_ID dan GELBOORU_API_KEY')}${gel.key && !gel.uid ? ' (user ID angka, bukan username)' : ''}.`)
+    else if (!uidNum) warns.push('GELBOORU_USER_ID bukan angka; isi dengan user ID angka dari profil Gelbooru, bukan username.')
+    if ((gelRawKey && gelRawKey !== gel.key) || (gelRawUid && gelRawUid !== gel.uid)) {
+      warns.push('Nilai Gelbooru berisi tempelan (mis. KEY&user_id=...); bot membersihkannya otomatis, tapi sebaiknya isi hanya key dan user ID.')
+    }
+    lines.push(`   GELBOORU_USER_ID : ${gel.uid ? `ada (${mask(gel.uid)})` : '❌ KOSONG'}`)
+    lines.push(`   GELBOORU_API_KEY : ${gel.key ? `ada (${mask(gel.key)}, ${gel.key.length} karakter)` : '❌ KOSONG'} ${ok && uidNum ? '✓' : '⚠'}`)
+  }
+  const nhKey = envVal('NHENTAI_API_KEY')
+  lines.push(`   NHENTAI_API_KEY  : ${nhKey ? `ada (${mask(nhKey)}, ${nhKey.length} karakter) ✓` : 'kosong (opsional; .kodenuklir tidak bisa dipakai)'}`)
 
   // GDL_COOKIES: jalur file yang benar-benar dipakai bot (yt-dlp & gallery-dl).
   const gdl = envVal('GDL_COOKIES')
@@ -261,6 +316,79 @@ async function checkLive() {
       else if (!res.ok) warns.push(`SauceNAO menjawab HTTP ${res.status}; key belum bisa dipastikan.`)
       else console.log('   SauceNAO : ✅ key diterima (HTTP 200)')
     } catch (e) { warns.push('SauceNAO tidak bisa dihubungi: ' + String(e.message).split('\n')[0]) }
+  }
+
+  // Danbooru / Gelbooru / nhentai: lewat fetchAman (DoH) seperti modul aslinya supaya
+  // hasilnya mencerminkan koneksi bot. Satu permintaan kecil per layanan.
+  const danUserLive = envVal('DANBOORU_USERNAME')
+  const danKeyLive = envVal('DANBOORU_API_KEY')
+  if (!danUserLive || !danKeyLive) {
+    console.log('   Danbooru : dilewati (DANBOORU_USERNAME / DANBOORU_API_KEY kosong)')
+  } else {
+    try {
+      const params = new URLSearchParams({ limit: '1', tags: 'rating:general', login: danUserLive, api_key: danKeyLive })
+      const res = await fetchAman(`https://danbooru.donmai.us/posts.json?${params}`, {
+        headers: { 'User-Agent': 'VirgoBot/cek-cookies', Accept: 'application/json' },
+        timeoutMs: 20000,
+      })
+      if (res.status === 401 || res.status === 403) warns.push(`Danbooru menolak kredensial (HTTP ${res.status}). Periksa DANBOORU_USERNAME dan DANBOORU_API_KEY.`)
+      else if (res.status === 429) warns.push('Danbooru membatasi permintaan (HTTP 429); kredensial belum bisa dipastikan, coba lagi nanti.')
+      else if (!res.ok) warns.push(`Danbooru menjawab HTTP ${res.status}; kredensial belum bisa dipastikan.`)
+      else {
+        const j = await res.json().catch(() => null)
+        if (Array.isArray(j)) console.log('   Danbooru : ✅ kredensial diterima (HTTP 200)')
+        else warns.push('Danbooru menjawab tanpa daftar post; kredensial belum bisa dipastikan.')
+      }
+    } catch (e) {
+      warns.push('Danbooru tidak bisa dihubungi: ' + String(e.message).split(danKeyLive).join('***').split('\n')[0])
+    }
+  }
+
+  const gelUidLive = envVal('GELBOORU_USER_ID')
+  const gelKeyLive = envVal('GELBOORU_API_KEY')
+  const gelLive = cleanGelbooru(gelKeyLive, gelUidLive)
+  if (!gelLive.uid || !gelLive.key) {
+    console.log('   Gelbooru : dilewati (GELBOORU_USER_ID / GELBOORU_API_KEY kosong)')
+  } else {
+    try {
+      const params = new URLSearchParams({ page: 'dapi', s: 'post', q: 'index', json: '1', limit: '1', tags: 'rating:general', api_key: gelLive.key, user_id: gelLive.uid })
+      const res = await fetchAman(`https://gelbooru.com/index.php?${params}`, {
+        headers: { 'User-Agent': 'VirgoBot/cek-cookies', Accept: 'application/json' },
+        timeoutMs: 20000,
+      })
+      if (res.status === 401 || res.status === 403) warns.push(`Gelbooru menolak API key (HTTP ${res.status}). Periksa GELBOORU_USER_ID (user ID angka, bukan username) dan GELBOORU_API_KEY.`)
+      else if (res.status === 429) warns.push('Gelbooru membatasi permintaan (HTTP 429); API key belum bisa dipastikan, coba lagi nanti.')
+      else if (!res.ok) warns.push(`Gelbooru menjawab HTTP ${res.status}; API key belum bisa dipastikan.`)
+      else {
+        const j = await res.json().catch(() => null)
+        if (j && (j.post || j['@attributes'])) console.log('   Gelbooru : ✅ API key diterima (HTTP 200)')
+        else warns.push('Gelbooru menjawab tanpa data post; API key belum bisa dipastikan.')
+      }
+    } catch (e) {
+      warns.push('Gelbooru tidak bisa dihubungi: ' + String(e.message).split(gelLive.key).join('***').split('\n')[0])
+    }
+  }
+
+  const nhKeyLive = envVal('NHENTAI_API_KEY')
+  if (!nhKeyLive) {
+    console.log('   nhentai  : dilewati (NHENTAI_API_KEY kosong)')
+  } else {
+    try {
+      const res = await fetchAman('https://nhentai.net/api/v2/galleries/1', {
+        headers: { 'User-Agent': 'VirgoBot/cek-cookies', Accept: 'application/json', Authorization: `Key ${nhKeyLive}` },
+        timeoutMs: 20000,
+      })
+      if (res.status === 401 || res.status === 403) warns.push(`nhentai menolak API key (HTTP ${res.status}). Periksa NHENTAI_API_KEY.`)
+      else if (res.status === 429) warns.push('nhentai membatasi permintaan (HTTP 429); API key belum bisa dipastikan, coba lagi nanti.')
+      else if (!res.ok) warns.push(`nhentai menjawab HTTP ${res.status}; API key belum bisa dipastikan.`)
+      else {
+        const j = await res.json().catch(() => null)
+        if (j && j.id) console.log('   nhentai  : ✅ terhubung & key diterima (HTTP 200)')
+        else warns.push('nhentai menjawab tanpa data gallery; API key belum bisa dipastikan.')
+      }
+    } catch (e) {
+      warns.push('nhentai tidak bisa dihubungi: ' + String(e.message).split(nhKeyLive).join('***').split('\n')[0])
+    }
   }
 
   const pix = envVal('PIXIV_COOKIE')
