@@ -12,6 +12,32 @@ module.exports = (api) => {
 
   const parseExclude = (raw) => [...new Set(String(raw || '').split(/[,\n]+/).map((t) => t.trim().toLowerCase().replace(/^-+/, '')).filter(Boolean))]
 
+  // Nama rating diseragamkan: general/sensitive/questionable/explicit (singkatan g/s/q/e diterima).
+  const RATING = { g: 'general', general: 'general', s: 'sensitive', sensitive: 'sensitive', q: 'questionable', questionable: 'questionable', e: 'explicit', explicit: 'explicit' }
+  const RATING_DAN = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' }
+  const ratingOf = (r) => RATING[String(r || '').trim().toLowerCase()] || null
+
+  // Pecah argumen menjadi daftar tag + (paling banyak satu) rating. Koma dan spasi sama-sama pemisah.
+  // Contoh: "1girl,blue_archive,rating:general" -> { tags: ['1girl', 'blue_archive'], rating: 'general' }
+  const parseQuery = (raw) => {
+    const tokens = String(raw || '').trim().split(/[\s,]+/).filter(Boolean)
+    const tags = []
+    const ratings = []
+    for (const tok of tokens) {
+      const m = tok.match(/^rating:(.+)$/i)
+      if (m) {
+        const r = RATING[m[1].toLowerCase()]
+        if (!r) return { error: `rating "${m[1]}" tidak dikenal (pakai rating:general / sensitive / questionable / explicit)` }
+        if (!ratings.includes(r)) ratings.push(r)
+        continue
+      }
+      const t = tok.toLowerCase()
+      if (!tags.includes(t)) tags.push(t)
+    }
+    if (ratings.length > 1) return { error: `pilih satu rating saja (diberikan: ${ratings.join(', ')})` }
+    return { tags, rating: ratings[0] || null }
+  }
+
   // Gelbooru: terima nilai env yang bersih atau tempelan ("KEY&user_id=123", "api_key=KEY&user_id=123",
   // atau seluruh URL query). Kembalikan { key, uid } tanpa pernah mencetak nilainya.
   const parseGelbooru = (rawKey, rawUid) => {
@@ -62,49 +88,74 @@ module.exports = (api) => {
       throw new Error(`${what} gagal terhubung: ${scrub(e.message, secrets)}`)
     }
     if (!res.ok) {
+      const fail = (msg) => {
+        const e = new Error(msg)
+        e.status = res.status
+        return e
+      }
       if (res.status === 401 || res.status === 403) {
-        throw new Error(what === 'Gelbooru'
+        throw fail(what === 'Gelbooru'
           ? 'API key ditolak, periksa GELBOORU_USER_ID (user ID angka, bukan username) dan GELBOORU_API_KEY di start.bat'
           : 'API key ditolak, periksa isian API di start.bat')
       }
-      if (res.status === 429) throw new Error('terlalu banyak permintaan ke API, coba lagi sebentar')
-      if (res.status === 422 || res.status === 400) throw new Error('tag tidak valid atau terlalu banyak')
-      throw new Error(`HTTP ${res.status}`)
+      if (res.status === 429) throw fail('terlalu banyak permintaan ke API, coba lagi sebentar')
+      if (res.status === 422 || res.status === 400) throw fail('tag tidak valid atau terlalu banyak')
+      throw fail(`HTTP ${res.status}`)
     }
     return res.json()
   }
 
-  // .danbooru <tag>
+  // .danbooru <tag> [tag...] [rating:...]
   async function cmd_danbooru(mctx) {
     const { arg, from, jid, msg, react, reply, send, submit } = mctx
     const { loadConf, log, recordResult } = core
     const v = P()
     const username = String(v.danbooru_username || '').trim()
     const key = String(v.danbooru_api_key || '').trim()
+    const usage = 'Gunakan: *.danbooru <tag>* (beberapa tag dipisah spasi/koma, boleh tambah rating:general/sensitive/questionable/explicit)\nContoh: *.danbooru 1girl,blue_archive,rating:general\nHasil dewasa hanya tampil bila *.nsfw on*.'
     if (!username || !key) return reply('❌ .danbooru belum disiapkan (DANBOORU_USERNAME dan DANBOORU_API_KEY belum diisi di start.bat).')
     const q = String(arg || '').trim().replace(/\s+/g, ' ')
-    if (!q) return reply('Gunakan: *.danbooru <tag>*\nContoh: *.danbooru 1girl blue_eyes*\nHasil dewasa hanya tampil bila *.nsfw on*.')
+    if (!q) return reply(usage)
+    const parsed = parseQuery(q)
+    if (parsed.error) return reply(`❌ ${parsed.error}.`)
+    if (!parsed.tags.length && !parsed.rating) return reply(usage)
     const nsfw = !!loadConf().nsfwPixiv
+    if (!nsfw && parsed.rating && parsed.rating !== 'general') {
+      return reply(`❌ Rating ${parsed.rating} hanya tersedia bila *.nsfw on* (diatur owner). Saat *.nsfw* nonaktif hanya rating general yang bisa dicari.`)
+    }
+    const wantRating = parsed.rating || (nsfw ? null : 'general')
+    const autoRating = !parsed.rating && !nsfw
     const excluded = parseExclude(v.booru_exclude_tag)
     const timeoutMs = (Number(v.booru_timeout_detik) || 30) * 1000
     return submit(async () => {
       try {
         log(`🖼️ .danbooru "${q}" (${nsfw ? 'NSFW aktif' : 'aman saja'}) untuk ${from}`)
-        const toks = q.split(' ').filter(Boolean)
-        // Danbooru membatasi jumlah tag pencarian; rating:general hanya ditempel bila tag pengguna sedikit.
-        // Sisanya (rating & tag yang dikecualikan) disaring setelah data diterima.
-        let tags = q
-        if (!nsfw && toks.length <= 1 && !/^rating:/i.test(q)) tags = `${q} rating:general`
-        const params = new URLSearchParams({ limit: String(POOL), tags, login: username, api_key: key })
-        const data = await getJson(
-          `https://danbooru.donmai.us/posts.json?${params}`,
-          { 'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`, Accept: 'application/json' },
-          'Danbooru', [key], timeoutMs
-        )
+        // Rating aman otomatis ditambahkan ke query saat .nsfw nonaktif. Bila batas jumlah tag akun
+        // terlampaui (HTTP 400/422), ulangi tanpa rating di query lalu saring di sisi bot.
+        const buildTags = (withRating) => {
+          const arr = [...parsed.tags]
+          if (withRating && wantRating) arr.push(`rating:${RATING_DAN[wantRating]}`)
+          return arr.join(' ')
+        }
+        const fetchList = async (tags) => {
+          const params = new URLSearchParams({ limit: String(POOL), tags, login: username, api_key: key })
+          return getJson(
+            `https://danbooru.donmai.us/posts.json?${params}`,
+            { 'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`, Accept: 'application/json' },
+            'Danbooru', [key], timeoutMs
+          )
+        }
+        let data
+        try {
+          data = await fetchList(buildTags(true))
+        } catch (e) {
+          if (autoRating && (e.status === 422 || e.status === 400)) data = await fetchList(buildTags(false))
+          else throw e
+        }
         const list = Array.isArray(data) ? data : []
         const ok = list.filter((p) => {
           if (!p || !p.id) return false
-          if (!nsfw && String(p.rating || '').toLowerCase() !== 'g') return false
+          if (wantRating && ratingOf(p.rating) !== wantRating) return false
           if (!isImageUrl(p.file_url || p.large_file_url || '')) return false
           if (hasExcluded(p.tag_string, excluded)) return false
           return true
@@ -143,22 +194,34 @@ module.exports = (api) => {
     })
   }
 
-  // .gelbooru <tag>
+  // .gelbooru <tag> [tag...] [rating:...]
   async function cmd_gelbooru(mctx) {
     const { arg, from, jid, msg, react, reply, send, submit } = mctx
     const { loadConf, log, recordResult } = core
     const v = P()
     const { key, uid: userId } = parseGelbooru(v.gelbooru_api_key, v.gelbooru_user_id)
+    const usage = 'Gunakan: *.gelbooru <tag>* (beberapa tag dipisah spasi/koma, boleh tambah rating:general/sensitive/questionable/explicit)\nContoh: *.gelbooru 1girl,blue_archive,rating:general\nHasil dewasa hanya tampil bila *.nsfw on*.'
     if (!userId || !key) return reply('❌ .gelbooru belum disiapkan (GELBOORU_USER_ID dan GELBOORU_API_KEY belum diisi di start.bat).')
     const q = String(arg || '').trim().replace(/\s+/g, ' ')
-    if (!q) return reply('Gunakan: *.gelbooru <tag>*\nContoh: *.gelbooru 1girl blue_eyes*\nHasil dewasa hanya tampil bila *.nsfw on*.')
+    if (!q) return reply(usage)
+    const parsed = parseQuery(q)
+    if (parsed.error) return reply(`❌ ${parsed.error}.`)
+    if (!parsed.tags.length && !parsed.rating) return reply(usage)
     const nsfw = !!loadConf().nsfwPixiv
+    if (!nsfw && parsed.rating && parsed.rating !== 'general') {
+      return reply(`❌ Rating ${parsed.rating} hanya tersedia bila *.nsfw on* (diatur owner). Saat *.nsfw* nonaktif hanya rating general yang bisa dicari.`)
+    }
+    const wantRating = parsed.rating || (nsfw ? null : 'general')
     const excluded = parseExclude(v.booru_exclude_tag)
     const timeoutMs = (Number(v.booru_timeout_detik) || 30) * 1000
     return submit(async () => {
       try {
         log(`🖼️ .gelbooru "${q}" (${nsfw ? 'NSFW aktif' : 'aman saja'}) untuk ${from}`)
-        const tags = [q, ...(nsfw ? [] : ['rating:general']), ...excluded.map((t) => `-${t}`)].join(' ')
+        const tags = [
+          ...parsed.tags,
+          ...(wantRating ? [`rating:${wantRating}`] : []),
+          ...excluded.map((t) => `-${t}`),
+        ].join(' ')
         const params = new URLSearchParams({ page: 'dapi', s: 'post', q: 'index', json: '1', limit: String(POOL), tags, api_key: key, user_id: userId })
         const data = await getJson(
           `https://gelbooru.com/index.php?${params}`,
@@ -169,7 +232,7 @@ module.exports = (api) => {
         const list = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? [raw] : [])
         const ok = list.filter((p) => {
           if (!p || !p.id) return false
-          if (!nsfw && String(p.rating || '').toLowerCase() !== 'general') return false
+          if (wantRating && ratingOf(p.rating) !== wantRating) return false
           if (!isImageUrl(p.file_url || p.sample_url || '')) return false
           if (hasExcluded(p.tags, excluded)) return false
           return true
@@ -216,11 +279,11 @@ module.exports = (api) => {
     name: 'booru',
     menuOrder: 6,
     menus: {
-      carigambar: `▸ *.danbooru <tag>* — cari gambar Danbooru (hasil dewasa perlu *.nsfw on*)\n▸ *.gelbooru <tag>* — cari gambar Gelbooru (hasil dewasa perlu *.nsfw on*)`,
+      carigambar: `▸ *.danbooru <tag>* — cari gambar Danbooru (beberapa tag pisah spasi/koma, bisa rating:general/sensitive/questionable/explicit; hasil dewasa perlu *.nsfw on*)\n▸ *.gelbooru <tag>* — cari gambar Gelbooru (beberapa tag pisah spasi/koma, bisa rating:general/sensitive/questionable/explicit; hasil dewasa perlu *.nsfw on*)`,
     },
     direct: true,
     cmds: Object.keys(HANDLERS),
     run: (mctx) => HANDLERS[mctx.cmd](mctx),
-    _sim: { parseExclude, parseGelbooru, hasExcluded, isImageUrl, ratingLabel },
+    _sim: { parseExclude, parseGelbooru, parseQuery, hasExcluded, isImageUrl, ratingLabel, ratingOf },
   }
 }
