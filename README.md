@@ -321,6 +321,7 @@ Semua orang boleh memakainya di grup maupun chat pribadi, tanpa `.daftar` dan ta
 - **`.kodenuklir <kode>`** (alias **`.nhentai`**) mengirim gallery nhentai sebagai **PDF** (contoh: `.kodenuklir 177013`, boleh juga link `https://nhentai.net/g/177013/`). Isi env `NHENTAI_API_KEY` di `start.bat`/`start.sh`.
 - **Konten dewasa wajib `.nsfw on` (owner):** `.kodenuklir` menolak jalan bila `.nsfw` nonaktif. `.danbooru`/`.gelbooru` saat `.nsfw` nonaktif hanya menampilkan hasil rating aman (`general`); hasil dewasa baru ditampilkan setelah `.nsfw` aktif.
 - **Tag yang dikecualikan** diatur di `pengaturan.ini` bagian `[gambar]`: `booru_exclude_tag = loli,shota,scat` (pisah koma, kosongkan untuk menonaktifkan). Tag itu dibuang dari hasil `.danbooru`/`.gelbooru`; gallery `.kodenuklir` yang memuat salah satunya ditolak. Restart bot setelah mengubah.
+- **Batas waktu** bisa dinaikkan bila internet lambat, di `pengaturan.ini` `[gambar]`: `booru_timeout_detik` (bawaan 30, berlaku untuk cari data dan unduh gambar `.danbooru`/`.gelbooru`) dan `nhentai_timeout_detik` (bawaan 30, per permintaan data/CDN/halaman `.kodenuklir`). Rentang 5-600 detik; restart bot setelah mengubah. Total satu perintah `.kodenuklir` tetap dibatasi `timeout_tugas_menit` di `[antrean]`.
 
 ### Penerjemah `.translate` (alias `.tr` `.terjemah` `.terjemahkan`)
 
@@ -399,6 +400,8 @@ antispam_warn_kali = 2     # jumlah peringatan sebelum kick
 antispam_kick_pesan = 5    # pesan spam ke berapa yang memicu kick
 antispam_reset_menit = 10  # pelanggaran direset bila tidak spam lagi selama ini
 booru_exclude_tag = loli,shota,scat  # tag yang dikecualikan di .danbooru/.gelbooru/.kodenuklir
+booru_timeout_detik = 30   # batas waktu satu permintaan .danbooru/.gelbooru (5-600)
+nhentai_timeout_detik = 30 # batas waktu satu permintaan .kodenuklir (5-600)
 ```
 
 - Setiap kunci dijelaskan lewat komentar di `pengaturan.contoh.ini`.

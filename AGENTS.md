@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **52 modul fitur**, **87 kunci `pengaturan.ini`** (69 angka + 18 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.495 baris, versi menu `1.5.4 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **52 modul fitur**, **89 kunci `pengaturan.ini`** (71 angka + 18 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.495 baris, versi menu `1.5.4 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -365,6 +365,7 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 | status | `status_aman_jeda_min_detik` · `_maks_detik` | 5 · 20 | dibaca `modul/status`; tidak tampil di `.info` (fitur tersembunyi) |
 | gambar | `hd_skala` · `hd_input_maks_px` · `hd_timeout_menit` · `waifu2x_noise` · `realcugan_noise` · `rembg_timeout_menit` · `api_timeout_detik` · `api_hasil_maks_mb` · `ai_gambar_maks_px` · `ai_video_frame_detik` | 2 · 2560 · 5 · 1 · -1 · 3 · 60 · 40 · 1024 · 0 | dibaca `hd/`, `rembg/`, `ai/` lewat `core.PENGATURAN.v` |
 | gambar | `booru_exclude_tag` (kunci teks) | `loli,shota,scat` | tag yang dikecualikan di `.danbooru`/`.gelbooru`/`.kodenuklir`; pisah koma; kosong = tidak ada; dibaca `booru/` dan `nhentai/` lewat `core.PENGATURAN.v`; §9.13 |
+| gambar | `booru_timeout_detik` · `nhentai_timeout_detik` | 30 · 30 | batas waktu satu permintaan `.danbooru`/`.gelbooru` (JSON & unduh gambar) dan `.kodenuklir` (gallery, CDN, tiap halaman); rentang 5-600; dibaca `booru/` dan `nhentai/` lewat `core.PENGATURAN.v`; §9.13 |
 | limit | `limit_ai_harian` · `limit_hd_harian` · `limit_rembg_harian` | 5 · 5 · 5 | tidak ada konstanta lama (fitur baru); dibaca `ai/`, `hd/`, `rembg/` lewat `core.PENGATURAN.v`, dipakai `_inti/limitharian.js`; 0 = ditutup untuk member; sakelar `limit_harian_aktif` (kunci teks) mematikan semua hitungan; §9.13 |
 | limit | `limit_translate_ai_harian` · `translate_maks_karakter` | 5 · 1500 | dibaca `translate/`; 0 jatah = member langsung translate biasa; `limit_harian_aktif` juga berlaku; §9.13 |
 | fx | `fx_api_cache_detik` · `fx_api_cek_menit` · `fx_api_maks_harian` · `fx_api_basi_menit` | 60 · 5 · 700 · 15 | dibaca `fx/` lewat `core.PENGATURAN.v`; kunci teks `fx_harga` (`gameplay`/`asli`); sumber & kunci API lewat env `FX_API`/`FX_API_KEY`; §9.12 |
@@ -378,13 +379,13 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 
 **Kunci teks** (`DEFS_TEKS`, 18 kunci, di `[umum]`, `[gambar]`, `[ai]`, `[limit]`, `[fx]`, dan `[iseng]`): `nama_bot` (bawaan `VirgoBot`), `iseng_gif_sumber` (`api`/`lokal`), `hd_lokal`, `hd_mesin` (`waifu2x`/`realcugan`), `hd_kirim_sebagai` (`dokumen`/`gambar`), `waifu2x_*`, `realcugan_*`, `rembg_lokal`, `rembg_*`, `ai_lokal`, `fx_harga` (`gameplay`/`asli`), `limit_harian_aktif` (`ya`/`tidak`), `booru_exclude_tag`.
 
-**Kunci env API** (`DEFS_ENV`, 26 kunci, dibaca `baca-pengaturan.js` dari `process.env`): `hd_api_url`/`key`/`key_header`/`key_awalan`/`field`/`param`/`hasil` → `HD_API_*` (7), `rembg_api_*` → `REMBG_API_*` (7), `ai_api_provider`/`url`/`key`/`model`/`gambar` → `AI_API_*` (5), `fx_api`/`fx_api_key` → `FX_API`/`FX_API_KEY` (2), `danbooru_username`/`danbooru_api_key` → `DANBOORU_USERNAME`/`DANBOORU_API_KEY` (2), `gelbooru_user_id`/`gelbooru_api_key` → `GELBOORU_USER_ID`/`GELBOORU_API_KEY` (2), `nhentai_api_key` → `NHENTAI_API_KEY` (1). Validasi sama dengan kunci teks (`ya`/`url`/`pilihan`): nilai env salah → peringatan `⚠️ env <NAMA> ...` + nilai bawaan; kunci rahasia (`*_KEY`) tidak pernah dicetak nilainya. Nilainya tetap disimpan di `PENGATURAN.v` dengan nama kunci lama (`ai_api_key`, `hd_api_url`, dst.) supaya modul tidak perlu pembaca baru. `PENGATURAN.jumlah` menghitung kunci `pengaturan.ini` saja (87 = 69 angka + 18 teks); `PENGATURAN.v` berisi 113 entri; `.info`/`.ping` menampilkan `PENGATURAN.jumlah`.
+**Kunci env API** (`DEFS_ENV`, 26 kunci, dibaca `baca-pengaturan.js` dari `process.env`): `hd_api_url`/`key`/`key_header`/`key_awalan`/`field`/`param`/`hasil` → `HD_API_*` (7), `rembg_api_*` → `REMBG_API_*` (7), `ai_api_provider`/`url`/`key`/`model`/`gambar` → `AI_API_*` (5), `fx_api`/`fx_api_key` → `FX_API`/`FX_API_KEY` (2), `danbooru_username`/`danbooru_api_key` → `DANBOORU_USERNAME`/`DANBOORU_API_KEY` (2), `gelbooru_user_id`/`gelbooru_api_key` → `GELBOORU_USER_ID`/`GELBOORU_API_KEY` (2), `nhentai_api_key` → `NHENTAI_API_KEY` (1). Validasi sama dengan kunci teks (`ya`/`url`/`pilihan`): nilai env salah → peringatan `⚠️ env <NAMA> ...` + nilai bawaan; kunci rahasia (`*_KEY`) tidak pernah dicetak nilainya. Nilainya tetap disimpan di `PENGATURAN.v` dengan nama kunci lama (`ai_api_key`, `hd_api_url`, dst.) supaya modul tidak perlu pembaca baru. `PENGATURAN.jumlah` menghitung kunci `pengaturan.ini` saja (89 = 71 angka + 18 teks); `PENGATURAN.v` berisi 115 entri; `.info`/`.ping` menampilkan `PENGATURAN.jumlah`.
 
 **Cara kerja**
 
 - `virgobot.js` (paling atas) → `baca-pengaturan.js` → objek `BATAS`/`PENGATURAN`. Konstanta lama tetap ada dengan nama sama; nilainya kini berasal dari `BATAS`. Modul membaca `core.PENGATURAN.v` / `core.PENGATURAN_DEFS` (dipakai `.info`).
 - **Validasi:** tiap kunci punya rentang. Salah (bukan angka/bulat, di luar rentang, kunci hilang) → **nilai bawaan + peringatan `⚠️ pengaturan.ini ...`**; bot tidak mati. Kunci tak dikenal dan kunci ganda ikut diperingatkan.
-- **Log start:** `⚙️ pengaturan.ini dimuat: 87 nilai, diubah dari bawaan: ...` (atau `(semua nilai = bawaan)`).
+- **Log start:** `⚙️ pengaturan.ini dimuat: 89 nilai, diubah dari bawaan: ...` (atau `(semua nilai = bawaan)`).
 - **Kunci baru setelah update:** file pengguna tidak diubah otomatis. Bot memberi satu peringatan `⚠️ pengaturan.ini tidak memuat kunci ...` dan memakai bawaan.
 - **Tiga tempat harus sama:** nilai bawaan di `DEFS`/`DEFS_TEKS` (`baca-pengaturan.js`) = yang tertulis di `pengaturan.contoh.ini`. Menambah batas baru = (1) baris di `DEFS`/`DEFS_TEKS`, (2) baris + komentar di `pengaturan.contoh.ini`, (3) pakai `BATAS.<kunci>` di tempat batas dipakai, (4) tampilkan di `.info`/`.ping` bila perlu. Jangan lupa memperbarui jumlah kunci di dokumen ini. **Kunci API/rahasia baru** = (1) baris di `DEFS_ENV`, (2) env dengan nama yang sama di `start.example.bat` **dan** `start.example.sh` (bawaan sama), (3) pakai `v.<kunci>` seperti biasa, (4) perbarui dokumentasi env.
 - **`tmp_maks_gb`:** kalau kunci tidak sah/tidak ada, env `BOT_DISK_LIMIT_GB` (lama) dipakai sebagai cadangan.
@@ -584,7 +585,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 |---|---|
 | menambah/menghapus folder modul | §5 (tabel), jumlah modul di §0, §8.3, §10 |
 | menambah getter/berkas di `_inti` | §6.3, §6.4 (dan §6.1 bila urutan `require` berubah; helper murni yang di-`require` langsung juga didaftar di daftar "file bukan pola `(core) =>`") |
-| menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 87), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
+| menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 89), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
 | menambah kunci env API | §7.1/§7.2 (jumlah 26), `DEFS_ENV` di `baca-pengaturan.js`, `start.example.bat`, `start.example.sh` |
 | menaikkan versi bot (setiap update) | `BOT_VERSION` di `virgobot.js`, `version` di `package.json`, badge versi `README.md`, keadaan di kepala `AGENTS.md` (§1 butir 14) |
 | menambah kunci `config.json` | §7.2 (daftar kunci + catatan bila `loadConf()` tidak mengisi bawaannya), `README.md` §3 bila terlihat pengguna |

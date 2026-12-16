@@ -108,6 +108,7 @@ module.exports = (api) => {
       return reply(`Gunakan: *.kodenuklir <kode>*\nContoh: *.kodenuklir 177013\nAlias: ${aliasTeks('.kodenuklir', { tebal: true, pemisah: ' / ' })}\nKonten dewasa: hanya saat *.nsfw on*.`)
     }
     const excluded = parseExclude(v.booru_exclude_tag)
+    const timeoutMs = (Number(v.nhentai_timeout_detik) || 30) * 1000
     return submit(async () => {
       const prefix = `nh_${uid()}`
       const headers = { 'User-Agent': ua(), Accept: 'application/json', Authorization: `Key ${key}` }
@@ -116,7 +117,7 @@ module.exports = (api) => {
         await reply(`🔞 Mengambil gallery ${code}...`)
         let res
         try {
-          res = await core.withTimeout(fetchAman(`${BASE}/galleries/${code}`, { headers, timeoutMs: 25000 }), 26000, 'nhentai')
+          res = await core.withTimeout(fetchAman(`${BASE}/galleries/${code}`, { headers, timeoutMs }), timeoutMs + 2000, 'nhentai')
         } catch (e) {
           throw new Error(`gagal terhubung ke nhentai: ${scrub(e.message, [key])}`)
         }
@@ -149,7 +150,7 @@ module.exports = (api) => {
         // Alamat CDN diambil dari /api/v2/cdn (jangan tebak subdomain); cadangan i.nhentai.net
         let servers = []
         try {
-          const cdnRes = await core.withTimeout(fetchAman(`${BASE}/cdn`, { headers, timeoutMs: 15000 }), 16000, 'nhentai CDN')
+          const cdnRes = await core.withTimeout(fetchAman(`${BASE}/cdn`, { headers, timeoutMs }), timeoutMs + 2000, 'nhentai CDN')
           if (cdnRes.ok) {
             const j = await cdnRes.json()
             if (Array.isArray(j?.image_servers)) servers = j.image_servers.filter(Boolean).map(String)
@@ -164,7 +165,7 @@ module.exports = (api) => {
           const rel = String(pages[i].path).replace(/^\/+/, '')
           let imgRes
           try {
-            imgRes = await core.withTimeout(fetchAman(`${server}/${rel}`, { headers: { 'User-Agent': ua(), Referer: 'https://nhentai.net/' }, timeoutMs: 30000 }), 32000, `Halaman ${i + 1}`)
+            imgRes = await core.withTimeout(fetchAman(`${server}/${rel}`, { headers: { 'User-Agent': ua(), Referer: 'https://nhentai.net/' }, timeoutMs }), timeoutMs + 2000, `Halaman ${i + 1}`)
           } catch (e) {
             throw new Error(`halaman ${i + 1} gagal diunduh: ${scrub(e.message, [key])}`)
           }

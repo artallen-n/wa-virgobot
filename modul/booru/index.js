@@ -54,10 +54,10 @@ module.exports = (api) => {
     general: 'general (aman)', sensitive: 'sensitive', questionable: 'questionable', explicit: 'explicit',
   }[String(r || '').toLowerCase()] || String(r || '-'))
 
-  async function getJson(url, headers, what, secrets) {
+  async function getJson(url, headers, what, secrets, timeoutMs = 30000) {
     let res
     try {
-      res = await core.withTimeout(fetchAman(url, { headers, timeoutMs: 25000 }), 26000, what)
+      res = await core.withTimeout(fetchAman(url, { headers, timeoutMs }), timeoutMs + 2000, what)
     } catch (e) {
       throw new Error(`${what} gagal terhubung: ${scrub(e.message, secrets)}`)
     }
@@ -86,6 +86,7 @@ module.exports = (api) => {
     if (!q) return reply('Gunakan: *.danbooru <tag>*\nContoh: *.danbooru 1girl blue_eyes*\nHasil dewasa hanya tampil bila *.nsfw on*.')
     const nsfw = !!loadConf().nsfwPixiv
     const excluded = parseExclude(v.booru_exclude_tag)
+    const timeoutMs = (Number(v.booru_timeout_detik) || 30) * 1000
     return submit(async () => {
       try {
         log(`🖼️ .danbooru "${q}" (${nsfw ? 'NSFW aktif' : 'aman saja'}) untuk ${from}`)
@@ -98,7 +99,7 @@ module.exports = (api) => {
         const data = await getJson(
           `https://danbooru.donmai.us/posts.json?${params}`,
           { 'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`, Accept: 'application/json' },
-          'Danbooru', [key]
+          'Danbooru', [key], timeoutMs
         )
         const list = Array.isArray(data) ? data : []
         const ok = list.filter((p) => {
@@ -119,8 +120,8 @@ module.exports = (api) => {
         if (String(imgUrl).startsWith('/')) imgUrl = `https://danbooru.donmai.us${imgUrl}`
         const imgRes = await core.withTimeout(fetchAman(imgUrl, {
           headers: { 'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`, Referer: 'https://danbooru.donmai.us/', Accept: 'image/*,*/*' },
-          timeoutMs: 30000,
-        }), 32000, 'Unduh gambar Danbooru')
+          timeoutMs,
+        }), timeoutMs + 2000, 'Unduh gambar Danbooru')
         if (!imgRes.ok) throw new Error(`unduh gambar gagal (HTTP ${imgRes.status})`)
         const buf = await imgRes.buffer()
         const maxBytes = (Number(v.foto_maks_mb) || 16) * 1024 * 1024
@@ -153,6 +154,7 @@ module.exports = (api) => {
     if (!q) return reply('Gunakan: *.gelbooru <tag>*\nContoh: *.gelbooru 1girl blue_eyes*\nHasil dewasa hanya tampil bila *.nsfw on*.')
     const nsfw = !!loadConf().nsfwPixiv
     const excluded = parseExclude(v.booru_exclude_tag)
+    const timeoutMs = (Number(v.booru_timeout_detik) || 30) * 1000
     return submit(async () => {
       try {
         log(`🖼️ .gelbooru "${q}" (${nsfw ? 'NSFW aktif' : 'aman saja'}) untuk ${from}`)
@@ -161,7 +163,7 @@ module.exports = (api) => {
         const data = await getJson(
           `https://gelbooru.com/index.php?${params}`,
           { 'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`, Accept: 'application/json' },
-          'Gelbooru', [key]
+          'Gelbooru', [key], timeoutMs
         )
         const raw = data && data.post
         const list = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? [raw] : [])
@@ -182,8 +184,8 @@ module.exports = (api) => {
         const imgUrl = p.file_url || p.sample_url
         const imgRes = await core.withTimeout(fetchAman(imgUrl, {
           headers: { 'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`, Referer: 'https://gelbooru.com/', Accept: 'image/*,*/*' },
-          timeoutMs: 30000,
-        }), 32000, 'Unduh gambar Gelbooru')
+          timeoutMs,
+        }), timeoutMs + 2000, 'Unduh gambar Gelbooru')
         if (!imgRes.ok) throw new Error(`unduh gambar gagal (HTTP ${imgRes.status})`)
         const buf = await imgRes.buffer()
         const maxBytes = (Number(v.foto_maks_mb) || 16) * 1024 * 1024
