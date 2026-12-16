@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.3%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.4%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -47,7 +47,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 📥 **Unduh** | `.dl` `.dla` `.ig` `.tt` `.fb` `.yt` `.x` `.nnd` | Video dari Instagram, TikTok, Facebook, YouTube, X/Twitter, Niconico, Pinterest; audio MP3 |
 | 🎵 **Musik** | `.play` `.spotify` | Cari dan kirim lagu dari judul/link |
 | 🛠️ **Alat gambar** | `.hd` `.rembg` `.crop` `.qr` `.qrscan` | Perbesar gambar anime (waifu2x / Real-CUGAN), hapus background, potong rasio bebas, buat & baca QR |
-| 🖼️ **Cari gambar** | `.pin` `.pixiv` `.sauce` | Pinterest, Pixiv, dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe) |
+| 🖼️ **Cari gambar** | `.pin` `.pixiv` `.danbooru` `.gelbooru` `.kodenuklir` `.sauce` | Pinterest, Pixiv, Danbooru & Gelbooru (API key di `start.bat`, hasil dewasa wajib `.nsfw on`), gallery nhentai jadi PDF (`.kodenuklir`/`.nhentai`), dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe) |
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
 | 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, bansos mingguan, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
 | 🎮 **Game** | `.balap` `.gacha` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakhewan` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo, blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
@@ -315,6 +315,13 @@ Semua orang boleh memakainya di grup maupun chat pribadi, tanpa `.daftar` dan ta
 - **`.hash <teks>`** menghasilkan MD5, SHA-1, SHA-256, dan SHA-512 (hex) dari teks (UTF-8, maksimal 20.000 karakter). Bisa juga membalas pesan teks dengan `.hash`.
 - **`.base64`** (alias `.b64`): `.base64 encode <teks>` mengubah teks jadi Base64 (maksimal 5.000 karakter), `.base64 decode <base64>` mengembalikannya (maksimal 8.000 karakter; mendukung Base64URL, padding `=` boleh hilang, hasilnya harus teks UTF-8, bukan data biner). Bisa juga membalas pesan teks. Di grup yang `.antilink`-nya aktif, hasil decode berisi link tidak ditampilkan kecuali oleh owner/admin.
 
+### Pencarian booru `.danbooru` / `.gelbooru` dan `.kodenuklir` (NSFW)
+
+- **`.danbooru <tag>`** dan **`.gelbooru <tag>`** mencari satu gambar acak dari Danbooru/Gelbooru. Contoh: `.danbooru 1girl blue_eyes`. Isi kunci API di `start.bat`/`start.sh`: `DANBOORU_USERNAME` + `DANBOORU_API_KEY`, dan `GELBOORU_USER_ID` + `GELBOORU_API_KEY`.
+- **`.kodenuklir <kode>`** (alias **`.nhentai`**) mengirim gallery nhentai sebagai **PDF** (contoh: `.kodenuklir 177013`, boleh juga link `https://nhentai.net/g/177013/`). Isi env `NHENTAI_API_KEY` di `start.bat`/`start.sh`.
+- **Konten dewasa wajib `.nsfw on` (owner):** `.kodenuklir` menolak jalan bila `.nsfw` nonaktif. `.danbooru`/`.gelbooru` saat `.nsfw` nonaktif hanya menampilkan hasil rating aman (`general`); hasil dewasa baru ditampilkan setelah `.nsfw` aktif.
+- **Tag yang dikecualikan** diatur di `pengaturan.ini` bagian `[gambar]`: `booru_exclude_tag = loli,shota,scat` (pisah koma, kosongkan untuk menonaktifkan). Tag itu dibuang dari hasil `.danbooru`/`.gelbooru`; gallery `.kodenuklir` yang memuat salah satunya ditolak. Restart bot setelah mengubah.
+
 ### Penerjemah `.translate` (alias `.tr` `.terjemah` `.terjemahkan`)
 
 ```text
@@ -348,6 +355,9 @@ Ada tiga tempat pengaturan, masing-masing untuk hal yang berbeda.
 | `LOGIN_MODE` | – | `qr` atau `kode` agar tidak ditanya saat login |
 | `PIXIV_COOKIE` | – | Cookie Pixiv (nilai diawali `PHPSESSID=`) |
 | `SAUCENAO_API_KEY` | – | Kunci SauceNAO untuk `.sauce` |
+| `DANBOORU_USERNAME` `DANBOORU_API_KEY` | – | Username + API key akun Danbooru untuk `.danbooru` |
+| `GELBOORU_USER_ID` `GELBOORU_API_KEY` | – | User ID + API key akun Gelbooru untuk `.gelbooru` |
+| `NHENTAI_API_KEY` | – | API key nhentai untuk `.kodenuklir` (alias `.nhentai`) |
 | `GDL_COOKIES` | – | Jalur `cookies.txt` untuk gallery-dl. **Tanpa ini `cookies.txt` diabaikan** |
 | `DEBUG=1` | – | Log lebih rinci |
 | `RESET_AUTH=1` | – | ⚠️ Saat bot dihentikan, logout lalu **hapus sesi login** (`auth/` dan `auth_backup/`). Kamu harus login ulang. Pakai hanya bila sengaja ingin mereset |
@@ -361,7 +371,7 @@ Ada tiga tempat pengaturan, masing-masing untuk hal yang berbeda.
 
 ### 2. `pengaturan.ini` (batas dan opsi bot)
 
-Semua angka batas dan opsi non-API bot diatur di satu file. Saat pertama kali bot jalan, file ini dibuat otomatis dari `pengaturan.contoh.ini`. Kunci API/rahasia (`HD_API_*`, `REMBG_API_*`, `AI_API_*`, `FX_API`, `FX_API_KEY`) diatur lewat env di `start.bat`/`start.sh`, bukan di sini.
+Semua angka batas dan opsi non-API bot diatur di satu file. Saat pertama kali bot jalan, file ini dibuat otomatis dari `pengaturan.contoh.ini`. Kunci API/rahasia (`HD_API_*`, `REMBG_API_*`, `AI_API_*`, `FX_API`, `FX_API_KEY`, `DANBOORU_*`, `GELBOORU_*`, `NHENTAI_API_KEY`) diatur lewat env di `start.bat`/`start.sh`, bukan di sini.
 
 ```ini
 nama_bot = VirgoBot        # nama bot di menu, .info, .donasi (kosong = VirgoBot)
@@ -388,6 +398,7 @@ antispam_jendela_detik = 10  # jendela waktu .antispam (detik)
 antispam_warn_kali = 2     # jumlah peringatan sebelum kick
 antispam_kick_pesan = 5    # pesan spam ke berapa yang memicu kick
 antispam_reset_menit = 10  # pelanggaran direset bila tidak spam lagi selama ini
+booru_exclude_tag = loli,shota,scat  # tag yang dikecualikan di .danbooru/.gelbooru/.kodenuklir
 ```
 
 - Setiap kunci dijelaskan lewat komentar di `pengaturan.contoh.ini`.
@@ -537,7 +548,7 @@ wa-virgobot/
 ├─ package-lock.json      kunci versi dependensi
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    50 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    52 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 

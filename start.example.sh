@@ -38,5 +38,13 @@ export AI_API_GAMBAR='ya'
 # .fx harga asli (yahoo / twelvedata; KEY wajib bila twelvedata)
 export FX_API='yahoo'
 export FX_API_KEY=''
+# .danbooru (username + API key akun Danbooru)
+export DANBOORU_USERNAME=''
+export DANBOORU_API_KEY=''
+# .gelbooru (user ID + API key akun Gelbooru)
+export GELBOORU_USER_ID=''
+export GELBOORU_API_KEY=''
+# .kodenuklir / .nhentai (API key nhentai)
+export NHENTAI_API_KEY=''
 
 exec node virgobot.js

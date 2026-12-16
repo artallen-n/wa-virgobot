@@ -50,6 +50,7 @@ const PERINTAH = {
   '.sauce': ['.sumber', '.source'],
   '.pin': ['.pinterest'],
   '.pixiv': ['.px'],
+  '.kodenuklir': ['.nhentai'],
 
   // alat gambar
   '.hd': ['.remini', '.upscale', '.waifu2x', '.enhance', '.perjelas'],

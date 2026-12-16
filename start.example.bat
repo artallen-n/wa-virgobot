@@ -38,5 +38,13 @@ set "AI_API_GAMBAR=ya"
 rem  .fx harga asli (FX_API = yahoo / twelvedata; KEY wajib bila twelvedata)
 set "FX_API=yahoo"
 set "FX_API_KEY="
+rem  .danbooru (username + API key akun Danbooru)
+set "DANBOORU_USERNAME="
+set "DANBOORU_API_KEY="
+rem  .gelbooru (user ID + API key akun Gelbooru)
+set "GELBOORU_USER_ID="
+set "GELBOORU_API_KEY="
+rem  .kodenuklir / .nhentai (API key nhentai)
+set "NHENTAI_API_KEY="
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0batas-ram.ps1"
 pause

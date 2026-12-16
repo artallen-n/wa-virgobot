@@ -118,9 +118,12 @@ module.exports = (api) => {
       `🧱 Sistem: ${os.type()} ${os.release()} (${os.arch()})\n` +
       `⌛ Aktif: ${fmtUptime(process.uptime())}\n` +
       `📦 Konten & kredensial\n` +
-      `• NSFW (Pixiv & .sauce): ${c.nsfwPixiv ? 'aktif' : 'nonaktif'}\n` +
+      `• NSFW (Pixiv, .sauce, booru, .kodenuklir): ${c.nsfwPixiv ? 'aktif' : 'nonaktif'}\n` +
       `• Cookie Pixiv: ${PIXIV_COOKIE ? 'terisi' : 'kosong'}${c.nsfwPixiv && !PIXIV_COOKIE ? ' (NSFW aktif tapi hasil R-18 tidak akan muncul)' : ''}\n` +
-      `• API key SauceNAO: ${SAUCENAO_API_KEY ? 'terisi' : 'kosong'}\n\n` +
+      `• API key SauceNAO: ${SAUCENAO_API_KEY ? 'terisi' : 'kosong'}\n` +
+      `• API Danbooru (username + key): ${v.danbooru_username && v.danbooru_api_key ? 'terisi' : 'kosong'}\n` +
+      `• API Gelbooru (user ID + key): ${v.gelbooru_user_id && v.gelbooru_api_key ? 'terisi' : 'kosong'}\n` +
+      `• API key nhentai: ${v.nhentai_api_key ? 'terisi' : 'kosong'}\n\n` +
       `⚙️ *Batas aktif (pengaturan.ini)*\n${THIN}\n` +
       `${iniRingkas(PENGATURAN)}\n` +
       `📥 Unduh: video ${v.video_maks_mb} MB · audio ${v.audio_maks_mb} MB · foto ${v.foto_maks_mb} MB\n` +

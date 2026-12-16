@@ -17,15 +17,15 @@ module.exports = (api) => {
     const v = arg.toLowerCase()
     if (v === 'on' || v === '1' || v === 'aktif' || v === 'true') {
       c.nsfwPixiv = true; saveConf(c)
-      log(`🔞 NSFW Pixiv diaktifkan`)
-      return reply('✅ NSFW Pixiv diaktifkan.\n\n⚠️ Catatan: Sebaiknya jangan terlalu gegabah.')
+      log(`🔞 NSFW diaktifkan`)
+      return reply('✅ NSFW diaktifkan (Pixiv, .sauce, .danbooru, .gelbooru, .kodenuklir).\n\n⚠️ Catatan: Sebaiknya jangan terlalu gegabah.')
     }
     if (v === 'off' || v === '0' || v === 'nonaktif' || v === 'false') {
       c.nsfwPixiv = false; saveConf(c)
-      log(`🛡️ NSFW Pixiv dimatikan`)
-      return reply('✅ NSFW Pixiv dimatikan.')
+      log(`🛡️ NSFW dimatikan`)
+      return reply('✅ NSFW dimatikan.')
     }
-    return reply(`Status NSFW Pixiv: *${c.nsfwPixiv ? 'aktif' : 'nonaktif'}*\nGunakan: *.nsfw aktif* atau *.nsfw nonaktif*`)
+    return reply(`Status NSFW: *${c.nsfwPixiv ? 'aktif' : 'nonaktif'}*\nGunakan: *.nsfw aktif* atau *.nsfw nonaktif*`)
   }
 
   // .pin
@@ -183,7 +183,7 @@ module.exports = (api) => {
     menus: {
       carigambar: `▸ *.pin <kata kunci/link>* — 1 gambar Pinterest (link pin video juga bisa)
 ▸ *.pixiv <kata kunci/link>* — 1 ilustrasi Pixiv`,
-      pengaturan: `▸ *.nsfw on/off* — konten dewasa Pixiv & .sauce (owner)`,
+      pengaturan: `▸ *.nsfw on/off* — konten dewasa Pixiv, .sauce, .danbooru, .gelbooru, .kodenuklir (owner)`,
     },
     direct: true,
     cmds: Object.keys(HANDLERS),

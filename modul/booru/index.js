@@ -1,0 +1,198 @@
+// modul/booru/index.js — Pencarian gambar Danbooru & Gelbooru (.danbooru, .gelbooru)
+// API key & username/user_id dibaca dari PENGATURAN.v (env start.bat/start.sh: DANBOORU_USERNAME/DANBOORU_API_KEY, GELBOORU_USER_ID/GELBOORU_API_KEY).
+// Hasil dewasa hanya ditampilkan bila .nsfw aktif (config.json: nsfwPixiv). Tag yang dikecualikan diatur di pengaturan.ini [gambar] booru_exclude_tag.
+// Koneksi lewat _inti/jaringan.js (DoH) supaya tetap jalan saat domain diblokir DNS ISP.
+
+const { fetchAman } = require('../_inti/jaringan')
+
+module.exports = (api) => {
+  const core = api.core
+  const P = () => core.PENGATURAN.v
+  const POOL = 100 // jumlah post yang diambil sekali panggil (disaring lalu dipilih acak)
+
+  const parseExclude = (raw) => [...new Set(String(raw || '').split(/[,\n]+/).map((t) => t.trim().toLowerCase().replace(/^-+/, '')).filter(Boolean))]
+
+  const scrub = (text, secrets) => {
+    let out = String(text || '')
+    for (const s of secrets) if (s) out = out.split(s).join('***')
+    return out.split('\n')[0].slice(0, 200)
+  }
+
+  // Tag yang dikecualikan dicocokkan utuh (bukan potongan kata); spasi dan garis bawah dianggap sama
+  const hasExcluded = (tagStr, excluded) => {
+    if (!excluded.length) return false
+    const set = new Set(String(tagStr || '').toLowerCase().split(/\s+/).filter(Boolean))
+    return excluded.some((t) => set.has(t) || set.has(t.replace(/\s+/g, '_')) || set.has(t.replace(/\s+/g, '-')))
+  }
+
+  const isImageUrl = (u) => /^https?:\/\//i.test(String(u || '')) && /\.(jpe?g|png|gif|webp)(?:[?#]|$)/i.test(String(u || ''))
+  const ratingLabel = (r) => ({
+    g: 'general (aman)', s: 'sensitive', q: 'questionable', e: 'explicit',
+    general: 'general (aman)', sensitive: 'sensitive', questionable: 'questionable', explicit: 'explicit',
+  }[String(r || '').toLowerCase()] || String(r || '-'))
+
+  async function getJson(url, headers, what, secrets) {
+    let res
+    try {
+      res = await core.withTimeout(fetchAman(url, { headers, timeoutMs: 25000 }), 26000, what)
+    } catch (e) {
+      throw new Error(`${what} gagal terhubung: ${scrub(e.message, secrets)}`)
+    }
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) throw new Error('API key ditolak, periksa isian API di start.bat')
+      if (res.status === 429) throw new Error('terlalu banyak permintaan ke API, coba lagi sebentar')
+      if (res.status === 422 || res.status === 400) throw new Error('tag tidak valid atau terlalu banyak')
+      throw new Error(`HTTP ${res.status}`)
+    }
+    return res.json()
+  }
+
+  // .danbooru <tag>
+  async function cmd_danbooru(mctx) {
+    const { arg, from, jid, msg, react, reply, send, submit } = mctx
+    const { loadConf, log, recordResult } = core
+    const v = P()
+    const username = String(v.danbooru_username || '').trim()
+    const key = String(v.danbooru_api_key || '').trim()
+    if (!username || !key) return reply('❌ .danbooru belum disiapkan (DANBOORU_USERNAME dan DANBOORU_API_KEY belum diisi di start.bat).')
+    const q = String(arg || '').trim().replace(/\s+/g, ' ')
+    if (!q) return reply('Gunakan: *.danbooru <tag>*\nContoh: *.danbooru 1girl blue_eyes*\nHasil dewasa hanya tampil bila *.nsfw on*.')
+    const nsfw = !!loadConf().nsfwPixiv
+    const excluded = parseExclude(v.booru_exclude_tag)
+    return submit(async () => {
+      try {
+        log(`🖼️ .danbooru "${q}" (${nsfw ? 'NSFW aktif' : 'aman saja'}) untuk ${from}`)
+        const toks = q.split(' ').filter(Boolean)
+        // Danbooru membatasi jumlah tag pencarian; rating:general hanya ditempel bila tag pengguna sedikit.
+        // Sisanya (rating & tag yang dikecualikan) disaring setelah data diterima.
+        let tags = q
+        if (!nsfw && toks.length <= 1 && !/^rating:/i.test(q)) tags = `${q} rating:general`
+        const params = new URLSearchParams({ limit: String(POOL), tags, login: username, api_key: key })
+        const data = await getJson(
+          `https://danbooru.donmai.us/posts.json?${params}`,
+          { 'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`, Accept: 'application/json' },
+          'Danbooru', [key]
+        )
+        const list = Array.isArray(data) ? data : []
+        const ok = list.filter((p) => {
+          if (!p || !p.id) return false
+          if (!nsfw && String(p.rating || '').toLowerCase() !== 'g') return false
+          if (!isImageUrl(p.file_url || p.large_file_url || '')) return false
+          if (hasExcluded(p.tag_string, excluded)) return false
+          return true
+        })
+        if (!ok.length) {
+          await reply(list.length && !nsfw
+            ? '❌ Tidak ada hasil aman untuk tag ini. Hasil dewasa hanya ditampilkan bila *.nsfw on* (diatur owner).'
+            : '❌ Tidak ada hasil.')
+          return
+        }
+        const p = ok[Math.floor(Math.random() * ok.length)]
+        let imgUrl = p.file_url || p.large_file_url
+        if (String(imgUrl).startsWith('/')) imgUrl = `https://danbooru.donmai.us${imgUrl}`
+        const imgRes = await core.withTimeout(fetchAman(imgUrl, {
+          headers: { 'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`, Referer: 'https://danbooru.donmai.us/', Accept: 'image/*,*/*' },
+          timeoutMs: 30000,
+        }), 32000, 'Unduh gambar Danbooru')
+        if (!imgRes.ok) throw new Error(`unduh gambar gagal (HTTP ${imgRes.status})`)
+        const buf = await imgRes.buffer()
+        const maxBytes = (Number(v.foto_maks_mb) || 16) * 1024 * 1024
+        if (buf.length > maxBytes) { await reply(`❌ Gambar terlalu besar (${(buf.length / 1048576).toFixed(1)} MB).`); return }
+        const tagText = String(p.tag_string || '').trim()
+        const cap =
+          `🖼️ Danbooru #${p.id}\n` +
+          `🔞 Rating: ${ratingLabel(p.rating)}\n` +
+          (tagText ? `🏷️ ${tagText.slice(0, 250)}${tagText.length > 250 ? '…' : ''}\n` : '') +
+          `🔗 https://danbooru.donmai.us/posts/${p.id}`
+        const hasil = await send({ image: buf, caption: cap }, { quoted: msg })
+        recordResult(hasil, jid, from)
+        log(`✅ .danbooru #${p.id} terkirim`)
+      } catch (e) {
+        const why = scrub(e.message, [key])
+        log(`❌ .danbooru gagal: ${why}`)
+        await reply(`❌ Gagal .danbooru: ${why}`).catch(() => {})
+      } finally { await react('') }
+    })
+  }
+
+  // .gelbooru <tag>
+  async function cmd_gelbooru(mctx) {
+    const { arg, from, jid, msg, react, reply, send, submit } = mctx
+    const { loadConf, log, recordResult } = core
+    const v = P()
+    const userId = String(v.gelbooru_user_id || '').trim()
+    const key = String(v.gelbooru_api_key || '').trim()
+    if (!userId || !key) return reply('❌ .gelbooru belum disiapkan (GELBOORU_USER_ID dan GELBOORU_API_KEY belum diisi di start.bat).')
+    const q = String(arg || '').trim().replace(/\s+/g, ' ')
+    if (!q) return reply('Gunakan: *.gelbooru <tag>*\nContoh: *.gelbooru 1girl blue_eyes*\nHasil dewasa hanya tampil bila *.nsfw on*.')
+    const nsfw = !!loadConf().nsfwPixiv
+    const excluded = parseExclude(v.booru_exclude_tag)
+    return submit(async () => {
+      try {
+        log(`🖼️ .gelbooru "${q}" (${nsfw ? 'NSFW aktif' : 'aman saja'}) untuk ${from}`)
+        const tags = [q, ...(nsfw ? [] : ['rating:general']), ...excluded.map((t) => `-${t}`)].join(' ')
+        const params = new URLSearchParams({ page: 'dapi', s: 'post', q: 'index', json: '1', limit: String(POOL), tags, api_key: key, user_id: userId })
+        const data = await getJson(
+          `https://gelbooru.com/index.php?${params}`,
+          { 'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`, Accept: 'application/json' },
+          'Gelbooru', [key]
+        )
+        const raw = data && data.post
+        const list = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? [raw] : [])
+        const ok = list.filter((p) => {
+          if (!p || !p.id) return false
+          if (!nsfw && String(p.rating || '').toLowerCase() !== 'general') return false
+          if (!isImageUrl(p.file_url || p.sample_url || '')) return false
+          if (hasExcluded(p.tags, excluded)) return false
+          return true
+        })
+        if (!ok.length) {
+          await reply(list.length && !nsfw
+            ? '❌ Tidak ada hasil aman untuk tag ini. Hasil dewasa hanya ditampilkan bila *.nsfw on* (diatur owner).'
+            : '❌ Tidak ada hasil.')
+          return
+        }
+        const p = ok[Math.floor(Math.random() * ok.length)]
+        const imgUrl = p.file_url || p.sample_url
+        const imgRes = await core.withTimeout(fetchAman(imgUrl, {
+          headers: { 'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`, Referer: 'https://gelbooru.com/', Accept: 'image/*,*/*' },
+          timeoutMs: 30000,
+        }), 32000, 'Unduh gambar Gelbooru')
+        if (!imgRes.ok) throw new Error(`unduh gambar gagal (HTTP ${imgRes.status})`)
+        const buf = await imgRes.buffer()
+        const maxBytes = (Number(v.foto_maks_mb) || 16) * 1024 * 1024
+        if (buf.length > maxBytes) { await reply(`❌ Gambar terlalu besar (${(buf.length / 1048576).toFixed(1)} MB).`); return }
+        const tagText = String(p.tags || '').trim()
+        const cap =
+          `🖼️ Gelbooru #${p.id}\n` +
+          `🔞 Rating: ${ratingLabel(p.rating)}\n` +
+          (tagText ? `🏷️ ${tagText.slice(0, 250)}${tagText.length > 250 ? '…' : ''}\n` : '') +
+          `🔗 https://gelbooru.com/index.php?page=post&s=view&id=${p.id}`
+        const hasil = await send({ image: buf, caption: cap }, { quoted: msg })
+        recordResult(hasil, jid, from)
+        log(`✅ .gelbooru #${p.id} terkirim`)
+      } catch (e) {
+        const why = scrub(e.message, [key])
+        log(`❌ .gelbooru gagal: ${why}`)
+        await reply(`❌ Gagal .gelbooru: ${why}`).catch(() => {})
+      } finally { await react('') }
+    })
+  }
+
+  const HANDLERS = {
+    '.danbooru': cmd_danbooru,
+    '.gelbooru': cmd_gelbooru,
+  }
+
+  return {
+    name: 'booru',
+    menuOrder: 6,
+    menus: {
+      carigambar: `▸ *.danbooru <tag>* — cari gambar Danbooru (hasil dewasa perlu *.nsfw on*)\n▸ *.gelbooru <tag>* — cari gambar Gelbooru (hasil dewasa perlu *.nsfw on*)`,
+    },
+    direct: true,
+    cmds: Object.keys(HANDLERS),
+    run: (mctx) => HANDLERS[mctx.cmd](mctx),
+    _sim: { parseExclude, hasExcluded, isImageUrl, ratingLabel },
+  }
+}

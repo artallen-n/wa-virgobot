@@ -133,6 +133,8 @@ const DEFS_TEKS = [
   ['fx_harga', 'gameplay', 'pilihan', ['gameplay', 'asli']],
   // limit harian (bagian [limit]): tidak = semua orang bebas, hitungan tidak dipakai
   ['limit_harian_aktif', true, 'ya'],
+  // .danbooru/.gelbooru/.kodenuklir (bagian [gambar]): tag yang selalu dikecualikan, pisah koma
+  ['booru_exclude_tag', 'loli,shota,scat', 'teks'],
 ]
 
 // Kunci API/rahasia yang dibaca dari environment (diisi di start.bat / start.sh), BUKAN dari pengaturan.ini.
@@ -163,6 +165,14 @@ const DEFS_ENV = [
   // .fx harga asli
   ['fx_api', 'FX_API', 'yahoo', 'pilihan', ['yahoo', 'twelvedata']],
   ['fx_api_key', 'FX_API_KEY', '', 'teks', null, true],
+  // .danbooru (username + API key akun Danbooru)
+  ['danbooru_username', 'DANBOORU_USERNAME', '', 'teks'],
+  ['danbooru_api_key', 'DANBOORU_API_KEY', '', 'teks', null, true],
+  // .gelbooru (user ID + API key akun Gelbooru)
+  ['gelbooru_user_id', 'GELBOORU_USER_ID', '', 'teks'],
+  ['gelbooru_api_key', 'GELBOORU_API_KEY', '', 'teks', null, true],
+  // .kodenuklir / .nhentai (API key nhentai)
+  ['nhentai_api_key', 'NHENTAI_API_KEY', '', 'teks', null, true],
 ]
 // Kunci lama di pengaturan.ini yang sudah dipindah ke env: diabaikan tanpa peringatan "tidak dikenal".
 const DIPINDAH_KE_ENV = new Set(DEFS_ENV.map((d) => d[0]))

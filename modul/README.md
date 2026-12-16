@@ -4,7 +4,7 @@
 
 Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` diabaikan loader. Modul yang rusak hanya dilewati (`❌ Modul X gagal dimuat`), bot tidak crash.
 
-## Modul fitur (50)
+## Modul fitur (52)
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
@@ -16,6 +16,8 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `konversi/` | .toimg .togif .tovid .tomp3 .pudin .burikin | direct |
 | `unduh/` | .dl .dla .play .spotify .nndsearch .sauce .del .fb .ig .yt .tt .x .nnd (+ `kit.js`: balasan angka/pilihan) | direct |
 | `gambar/` | .pin .pixiv .nsfw | direct |
+| `booru/` | .danbooru .gelbooru (pencarian booru; API key env `DANBOORU_*`/`GELBOORU_*`; hasil dewasa wajib `.nsfw on`; tag kecuali `booru_exclude_tag`) | direct |
+| `nhentai/` | .kodenuklir (alias `.nhentai`; gallery nhentai jadi PDF; wajib `.nsfw on` + env `NHENTAI_API_KEY`) | direct |
 | `hd/` | .hd (perbesar gambar anime sesuai `hd_skala`, bawaan 2x; waifu2x/Real-CUGAN lokal → API cadangan; wajib `.daftar`, jatah `limit_hd_harian`, bisa dimatikan `limit_harian_aktif`) | direct |
 | `rembg/` | .rembg (hapus background; rembg lokal → API cadangan; wajib `.daftar`, jatah `limit_rembg_harian`, bisa dimatikan `limit_harian_aktif`) | direct |
 | `crop/` | .crop (potong gambar ke rasio bebas) | direct |
