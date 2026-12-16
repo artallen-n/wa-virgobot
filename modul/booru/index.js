@@ -12,6 +12,29 @@ module.exports = (api) => {
 
   const parseExclude = (raw) => [...new Set(String(raw || '').split(/[,\n]+/).map((t) => t.trim().toLowerCase().replace(/^-+/, '')).filter(Boolean))]
 
+  // Gelbooru: terima nilai env yang bersih atau tempelan ("KEY&user_id=123", "api_key=KEY&user_id=123",
+  // atau seluruh URL query). Kembalikan { key, uid } tanpa pernah mencetak nilainya.
+  const parseGelbooru = (rawKey, rawUid) => {
+    const s = String(rawKey || '').trim()
+    let key = s
+    let uid = String(rawUid || '').trim()
+    const mk = s.match(/(?:^|[?&])api_key=([^&#\s]+)/i)
+    const mu = s.match(/(?:^|[?&])user_id=(\d+)/i)
+    if (mk) key = mk[1]
+    else {
+      const amp = key.search(/[?&#]/)
+      if (amp >= 0) key = key.slice(0, amp)
+    }
+    if (mu && !/^\d+$/.test(uid)) uid = mu[1]
+    const muid = uid.match(/user_id=(\d+)/i)
+    if (muid) uid = muid[1]
+    else if (!/^\d+$/.test(uid)) {
+      const d = uid.match(/^(\d+)/)
+      if (d) uid = d[1]
+    }
+    return { key: key.trim(), uid: uid.trim() }
+  }
+
   const scrub = (text, secrets) => {
     let out = String(text || '')
     for (const s of secrets) if (s) out = out.split(s).join('***')
@@ -39,7 +62,11 @@ module.exports = (api) => {
       throw new Error(`${what} gagal terhubung: ${scrub(e.message, secrets)}`)
     }
     if (!res.ok) {
-      if (res.status === 401 || res.status === 403) throw new Error('API key ditolak, periksa isian API di start.bat')
+      if (res.status === 401 || res.status === 403) {
+        throw new Error(what === 'Gelbooru'
+          ? 'API key ditolak, periksa GELBOORU_USER_ID (user ID angka, bukan username) dan GELBOORU_API_KEY di start.bat'
+          : 'API key ditolak, periksa isian API di start.bat')
+      }
       if (res.status === 429) throw new Error('terlalu banyak permintaan ke API, coba lagi sebentar')
       if (res.status === 422 || res.status === 400) throw new Error('tag tidak valid atau terlalu banyak')
       throw new Error(`HTTP ${res.status}`)
@@ -120,8 +147,7 @@ module.exports = (api) => {
     const { arg, from, jid, msg, react, reply, send, submit } = mctx
     const { loadConf, log, recordResult } = core
     const v = P()
-    const userId = String(v.gelbooru_user_id || '').trim()
-    const key = String(v.gelbooru_api_key || '').trim()
+    const { key, uid: userId } = parseGelbooru(v.gelbooru_api_key, v.gelbooru_user_id)
     if (!userId || !key) return reply('❌ .gelbooru belum disiapkan (GELBOORU_USER_ID dan GELBOORU_API_KEY belum diisi di start.bat).')
     const q = String(arg || '').trim().replace(/\s+/g, ' ')
     if (!q) return reply('Gunakan: *.gelbooru <tag>*\nContoh: *.gelbooru 1girl blue_eyes*\nHasil dewasa hanya tampil bila *.nsfw on*.')
@@ -193,6 +219,6 @@ module.exports = (api) => {
     direct: true,
     cmds: Object.keys(HANDLERS),
     run: (mctx) => HANDLERS[mctx.cmd](mctx),
-    _sim: { parseExclude, hasExcluded, isImageUrl, ratingLabel },
+    _sim: { parseExclude, parseGelbooru, hasExcluded, isImageUrl, ratingLabel },
   }
 }
