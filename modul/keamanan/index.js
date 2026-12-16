@@ -58,30 +58,52 @@ module.exports = (api) => {
     return { meta }
   }
 
-  // .antispam on/off
+  // .antispam on/off — di grup: per grup (admin grup/owner), hukuman kick. Di chat pribadi: satu sakelar
+  // global untuk semua chat pribadi (khusus owner), hukumannya blokir kontak (bukan kick).
   async function cmd_antispam(mctx) {
-    const { arg, from, jid, reply, sock } = mctx
+    const { arg, from, isGroup, isOwner, jid, reply, sock } = mctx
     const { PENGATURAN, botIds, findParticipant, isAdminP, loadConf, log, saveConf } = core
-    const g = await gerbangAdminGrup(mctx)
-    if (!g) return
-    const { meta } = g
     const v = arg.toLowerCase() === 'of' ? 'off' : arg.toLowerCase()
-    const c = loadConf()
-    const list = c.antiSpam || []
     const P = PENGATURAN.v
-    const aturan = `Pesan yang sama lebih dari *${P.antispam_batas_sama}x* dalam *${P.antispam_jendela_detik} detik* dianggap spam. ` +
+    const aturanGrup = `Pesan yang sama lebih dari *${P.antispam_batas_sama}x* dalam *${P.antispam_jendela_detik} detik* dianggap spam. ` +
       (P.antispam_warn_kali > 0 && P.antispam_kick_pesan > 1
         ? `Pelaku diperingatkan sampai ${Math.min(P.antispam_warn_kali, P.antispam_kick_pesan - 1)}x, lalu dikeluarkan pada pesan spam ke-${P.antispam_kick_pesan}.`
         : `Pelaku langsung dikeluarkan pada pesan spam ke-${P.antispam_kick_pesan}.`) +
       ' Admin grup tidak dihitung.'
-    if (v !== 'on' && v !== 'off') return reply(`Status .antispam: *${list.includes(jid) ? 'aktif' : 'nonaktif'}*\nGunakan: *.antispam on* atau *.antispam off*\n\n${aturan}`)
+
+    // Chat pribadi: setelan global, hanya owner. Tidak memakai gerbangAdminGrup (tidak ada admin di chat pribadi).
+    if (!isGroup) {
+      if (!isOwner) return reply('❌ Khusus owner.')
+      const c = loadConf()
+      const aktif = c.antiSpamPribadi === true
+      const aturan = `Pesan yang sama lebih dari *${P.antispam_batas_sama}x* dalam *${P.antispam_jendela_detik} detik* dianggap spam. ` +
+        (P.antispam_warn_kali > 0 && P.antispam_kick_pesan > 1
+          ? `Pelaku diperingatkan sampai ${Math.min(P.antispam_warn_kali, P.antispam_kick_pesan - 1)}x, lalu kontaknya *diblokir* pada pesan spam ke-${P.antispam_kick_pesan}.`
+          : `Pelaku langsung *diblokir* pada pesan spam ke-${P.antispam_kick_pesan}.`) +
+        '\nBerlaku untuk semua chat pribadi dengan bot. Owner tidak dihitung.'
+      if (v !== 'on' && v !== 'off') return reply(`Status .antispam chat pribadi: *${aktif ? 'aktif' : 'nonaktif'}*\nGunakan: *.antispam on* atau *.antispam off*\n\n${aturan}`)
+      if (aktif === (v === 'on')) return reply(`ℹ️ Anti spam chat pribadi memang sudah ${v === 'on' ? 'aktif' : 'nonaktif'}. Tidak ada yang diubah.`)
+      c.antiSpamPribadi = v === 'on'
+      saveConf(c)
+      log(`🚨 .antispam chat pribadi ${v} oleh ${from}`)
+      return reply(v === 'on'
+        ? `✅ Anti spam chat pribadi aktif.\n${aturan}\n\nℹ️ Kontak yang sudah terlanjur diblokir dibuka manual dari WhatsApp.`
+        : '✅ Anti spam chat pribadi dinonaktifkan. Kontak yang sudah terlanjur diblokir tetap diblokir.')
+    }
+
+    const g = await gerbangAdminGrup(mctx)
+    if (!g) return
+    const { meta } = g
+    const c = loadConf()
+    const list = c.antiSpam || []
+    if (v !== 'on' && v !== 'off') return reply(`Status .antispam: *${list.includes(jid) ? 'aktif' : 'nonaktif'}*\nGunakan: *.antispam on* atau *.antispam off*\n\n${aturanGrup}`)
     c.antiSpam = list.filter((x) => x !== jid)
     if (v === 'on') c.antiSpam.push(jid)
     saveConf(c)
     log(`🚨 .antispam ${v} di ${jid} oleh ${from}`)
     if (v === 'off') return reply('✅ Anti spam dinonaktifkan.')
     const botAdmin = meta && isAdminP(findParticipant(meta, botIds(sock)))
-    return reply(`✅ Anti spam aktif.\n${aturan}` + (meta && !botAdmin ? '\nℹ️ Jadikan bot sebagai admin grup agar dapat mengeluarkan pelaku spam.' : ''))
+    return reply(`✅ Anti spam aktif.\n${aturanGrup}` + (meta && !botAdmin ? '\nℹ️ Jadikan bot sebagai admin grup agar dapat mengeluarkan pelaku spam.' : ''))
   }
 
   // .bungkam / .unbungkam / .listbungkam — data di config.json: bungkam = { "<id grup>": [{ nomor, ids }] }
@@ -353,7 +375,7 @@ module.exports = (api) => {
     menuOrder: 20,
     menus: {
       grup: `▸ *.antilink on/off* — hapus otomatis pesan berisi link (admin)
-▸ *.antispam on/off* — peringatan lalu kick untuk pesan sama yang dikirim berulang (admin)
+▸ *.antispam on/off* — spam: peringatan lalu kick di grup (admin) atau blokir kontak di chat pribadi (owner)
 ▸ *.bungkam @user* — hapus otomatis semua pesan orang itu, bisa juga dengan reply (admin)
 ▸ *.unbungkam @user* — cabut bungkam (admin)
 ▸ *.listbungkam* — daftar yang dibungkam di grup ini (admin)`,

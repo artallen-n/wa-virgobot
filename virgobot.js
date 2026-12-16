@@ -78,7 +78,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.7 alpha'
+const BOT_VERSION = '1.5.8 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -1116,11 +1116,16 @@ async function handle(sock, msg, isOwner) {
     // .antilink (modul/_inti/keamanan.js): link dari member biasa dihapus tanpa balasan
     if (await antilinkGuard(sock, msg, { jid, from, text, isOwner, conf, cmd })) return
     // .antispam (modul/_inti/keamanan.js): pesan sama berulang -> peringatan -> kick. Setelah antilink: pesan berisi link sudah dihapus lebih dulu
-    if (await antispamGuard(sock, msg, { jid, from, text, isOwner, conf, m })) return
-  } else if (cmd === '.aktif' || cmd === '.nonaktif') {
-    // Owner asli bisa mengatur grup dari chat pribadi: .aktif <nomor dari .listgrup> (modul/daftargrup)
-    if (realOwner && modApi.daftargrup) return modApi.daftargrup.ubah(ctx)
-    return reply('ℹ️ Perintah ini hanya dapat digunakan di dalam grup.')
+    if (await antispamGuard(sock, msg, { jid, from, text, isOwner, conf, m, isGroup })) return
+  } else {
+    // .antispam chat pribadi (modul/_inti/keamanan.js): mekanisme sama, tetapi hukumannya blokir kontak (bukan kick).
+    // Aktif hanya bila owner menyalakannya lewat .antispam on di chat pribadi (config.json: antiSpamPribadi).
+    if (await antispamGuard(sock, msg, { jid, from, text, isOwner, conf: loadConf(), m, isGroup })) return
+    if (cmd === '.aktif' || cmd === '.nonaktif') {
+      // Owner asli bisa mengatur grup dari chat pribadi: .aktif <nomor dari .listgrup> (modul/daftargrup)
+      if (realOwner && modApi.daftargrup) return modApi.daftargrup.ubah(ctx)
+      return reply('ℹ️ Perintah ini hanya dapat digunakan di dalam grup.')
+    }
   }
 
   // Hook modul (XP level, jawaban .tebakkata, dll.). Sampai sini hanya kalau grup aktif atau chat pribadi.

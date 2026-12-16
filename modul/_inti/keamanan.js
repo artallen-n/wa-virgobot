@@ -244,10 +244,13 @@ async function bungkamGuard(sock, msg, { jid, from, isOwner, conf, m }) {
   return false
 }
 
-// .antispam: pesan yang sama berulang -> peringatan -> kick. Aktif per grup (config.json: "antiSpam" = [id grup]).
+// .antispam: pesan yang sama berulang -> peringatan -> kick (grup) atau blokir kontak (chat pribadi).
+// Grup diaktifkan per grup (config.json: "antiSpam" = [id grup]); chat pribadi memakai satu sakelar global
+// (config.json: "antiSpamPribadi" = true, hanya owner yang bisa menyalakan) karena chat pribadi hanya berisi
+// bot dan satu orang, jadi setelan per chat tidak ada gunanya.
 // Batas dari pengaturan.ini bagian [antispam]. State hanya di memori (hilang saat bot restart).
 // Admin grup dan owner tidak dihitung. Admin baru dicek (getMeta, jaringan) SETELAH ambang terlewati, jadi pesan biasa murah.
-const spamState = new Map() // "<grup>|<pengirim>" -> { items: [{ k, t }], v, last, seen, kickedAt, adminAt, admin }
+const spamState = new Map() // "<chat>|<pengirim>" -> { items: [{ k, t }], v, last, seen, kickedAt, adminAt, admin }
 let spamSweepAt = 0
 
 // Kunci "pesan yang sama": teks (huruf besar/kecil + spasi berlebih diabaikan) atau hash file untuk stiker/gambar/video/audio.
@@ -264,8 +267,32 @@ function kunciPesan(m, text) {
   return t ? `teks:${t}` : ''
 }
 
-async function antispamGuard(sock, msg, { jid, from, isOwner, conf, m, text }) {
-  if (isOwner || msg.key.fromMe || !(conf.antiSpam || []).includes(jid)) return false
+// ID pengirim untuk .antispam. Di grup: participant/participantAlt. Di chat pribadi keduanya kosong,
+// jadi remoteJid/remoteJidAlt yang dipakai (bisa nomor telepon atau LID).
+function pengirimIds(msg, grup) {
+  const ids = core.senderIds(msg).filter(Boolean)
+  if (!grup) ids.push(...[msg.key.remoteJid, msg.key.remoteJidAlt].filter(Boolean))
+  return [...new Set(ids)]
+}
+
+// JID yang diblokir di chat pribadi. Blokir WhatsApp memakai nomor telepon, jadi utamakan @s.whatsapp.net;
+// kalau pesan hanya membawa LID, nomornya dicari lewat pemetaan Baileys (sama seperti .whitelist).
+// Gagal mencari = blokir jid apa adanya.
+async function idBlokir(sock, msg, jid) {
+  const kandidat = [msg.key.remoteJid, msg.key.remoteJidAlt, msg.key.participant, msg.key.participantAlt, jid].filter(Boolean)
+  const pn = kandidat.find((j) => String(j).endsWith('@s.whatsapp.net'))
+  if (pn) return pn
+  try {
+    const r = await wlResolve(sock, num(jid), String(jid).endsWith('@lid'))
+    if (r?.nomor && r.nomor !== num(jid)) return `${r.nomor}@s.whatsapp.net`
+  } catch {}
+  return jid
+}
+
+async function antispamGuard(sock, msg, { jid, from, isOwner, conf, m, text, isGroup }) {
+  if (isOwner || msg.key.fromMe) return false
+  const grup = typeof isGroup === 'boolean' ? isGroup : String(jid).endsWith('@g.us')
+  if (grup ? !(conf.antiSpam || []).includes(jid) : conf.antiSpamPribadi !== true) return false
   const key = kunciPesan(m, text)
   if (!key) return false
   const v = core.PENGATURAN.v
@@ -279,29 +306,32 @@ async function antispamGuard(sock, msg, { jid, from, isOwner, conf, m, text }) {
     for (const [k, s] of spamState) if (now - s.seen > Math.max(lupa, 60000)) spamState.delete(k)
   }
 
-  const pengirim = core.senderIds(msg).find(Boolean)
+  const pengirim = pengirimIds(msg, grup)[0]
   if (!pengirim) return false
   const uk = `${jid}|${num(pengirim)}`
   let s = spamState.get(uk)
   if (!s) { s = { items: [], v: 0, last: 0, seen: now, kickedAt: 0, adminAt: 0, admin: false }; spamState.set(uk, s) }
   s.seen = now
-  // Baru saja dikeluarkan: pesan susulan yang masih dalam perjalanan ditelan tanpa peringatan baru
+  // Baru saja dikeluarkan/diblokir: pesan susulan yang masih dalam perjalanan ditelan tanpa peringatan baru
   if (s.kickedAt && now - s.kickedAt < 60000) return true
   if (s.v > 0 && now - s.last > lupa) s.v = 0
   s.items = s.items.filter((i) => now - i.t <= jendela)
   s.items.push({ k: key, t: now })
   if (s.items.filter((i) => i.k === key).length <= v.antispam_batas_sama) return false
 
-  // Terdeteksi spam. Admin grup dibebaskan (hasil cek disimpan 30 dtk supaya tidak memanggil jaringan tiap pesan).
-  if (now - s.adminAt > 30000) {
-    try {
-      s.admin = core.isAdminP(core.findParticipant(await core.getMeta(sock, jid), core.senderIds(msg)))
-      s.adminAt = Date.now()
-    } catch (e) { core.log(`⚠️ .antispam: ${String(e.message).split('\n')[0]}`); return false }
+  // Terdeteksi spam. Di grup, admin grup dibebaskan (hasil cek disimpan 30 dtk supaya tidak memanggil jaringan tiap pesan).
+  // Chat pribadi tidak punya admin, jadi tidak ada panggilan jaringan di sini.
+  if (grup) {
+    if (now - s.adminAt > 30000) {
+      try {
+        s.admin = core.isAdminP(core.findParticipant(await core.getMeta(sock, jid), core.senderIds(msg)))
+        s.adminAt = Date.now()
+      } catch (e) { core.log(`⚠️ .antispam: ${String(e.message).split('\n')[0]}`); return false }
+    }
+    if (s.admin) { s.items = []; return false }
+    // Selama menunggu cek admin, pesan lain dari orang ini bisa sudah memicu kick: jangan beri peringatan/kick ganda
+    if (s.kickedAt && Date.now() - s.kickedAt < 60000) return true
   }
-  if (s.admin) { s.items = []; return false }
-  // Selama menunggu cek admin, pesan lain dari orang ini bisa sudah memicu kick: jangan beri peringatan/kick ganda
-  if (s.kickedAt && Date.now() - s.kickedAt < 60000) return true
 
   // Hitung pelanggaran dan putuskan tindakan secara sinkron (tanpa await di antaranya)
   s.v++
@@ -311,17 +341,40 @@ async function antispamGuard(sock, msg, { jid, from, isOwner, conf, m, text }) {
   const kick = ke >= v.antispam_kick_pesan
   const warn = !kick && ke <= warnMaks
   const label = `@${num(pengirim)}`
-  const kirim = (text) => sock.sendMessage(jid, { text, mentions: [pengirim] }, { quoted: msg }).catch((e) => core.log(`⚠️ .antispam: kirim gagal: ${String(e.message).split('\n')[0]}`))
+  const kirim = (t) => sock.sendMessage(jid, grup ? { text: t, mentions: [pengirim] } : { text: t }, { quoted: msg }).catch((e) => core.log(`⚠️ .antispam: kirim gagal: ${String(e.message).split('\n')[0]}`))
 
   if (warn) {
-    core.log(`🚨 .antispam: peringatan ${ke}/${warnMaks} untuk ${from}`)
-    await kirim(`⚠️ ${label}, terdeteksi *spam* (pesan yang sama dikirim berulang).\nPeringatan *${ke}/${warnMaks}*. Kalau diteruskan kamu akan dikeluarkan dari grup.`)
+    core.log(`🚨 .antispam: peringatan ${ke}/${warnMaks} untuk ${from}${grup ? '' : ' (pribadi)'}`)
+    await kirim(grup
+      ? `⚠️ ${label}, terdeteksi *spam* (pesan yang sama dikirim berulang).\nPeringatan *${ke}/${warnMaks}*. Kalau diteruskan kamu akan dikeluarkan dari grup.`
+      : `⚠️ Terdeteksi *spam* (pesan yang sama dikirim berulang).\nPeringatan *${ke}/${warnMaks}*. Kalau diteruskan kontakmu akan diblokir bot.`)
     return true
   }
   if (!kick) return true // antara peringatan terakhir dan kick: pesan spam didiamkan
 
-  // Kick. Hitungan direset dulu supaya pesan susulan tidak memicu kick/peringatan ganda.
+  // Tindakan. Hitungan direset dulu supaya pesan susulan tidak memicu tindakan ganda.
   s.v = 0; s.items = []; s.kickedAt = Date.now()
+
+  // Chat pribadi: bukan kick, tetapi kontaknya diblokir supaya pesannya berhenti masuk.
+  if (!grup) {
+    await kirim('🚫 Kamu *diblokir* oleh bot karena spam (pesan yang sama dikirim berulang).')
+    try {
+      const target = await idBlokir(sock, msg, jid)
+      await sock.updateBlockStatus(target, 'block')
+      core.log(`🚫 .antispam: ${from} diblokir karena spam di chat pribadi`)
+    } catch (e) {
+      s.kickedAt = 0
+      core.log(`❌ .antispam: gagal memblokir ${from}: ${String(e.message).split('\n')[0]}`)
+      const owner = (core.OWNER_IDS || [])[0]
+      if (owner && core.canNotify(`antispam-blokir:${jid}`, 300000)) {
+        await sock.sendMessage(`${owner}@s.whatsapp.net`, { text: `⚠️ .antispam gagal memblokir ${from} yang spam di chat pribadi. Blokir manual dari WhatsApp.` })
+          .catch(() => {})
+      }
+    }
+    return true
+  }
+
+  // Kick (grup).
   try {
     const meta = await core.getMeta(sock, jid)
     const p = core.findParticipant(meta, core.senderIds(msg))
