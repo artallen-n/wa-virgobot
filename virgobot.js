@@ -78,7 +78,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.1 alpha'
+const BOT_VERSION = '1.5.2 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -185,16 +185,31 @@ const menuCore = () => ({
   pengaturan: `▸ *.aktif* / *.nonaktif* — bot di grup (owner)`,
   lainnya: `▸ *.menu [kategori/semua]* — menu bot`,
 })
-const menuModText = (k, cf) => [...MOD_MENU[k]]
-  .sort((a, b) => a.order - b.order)
-  .map((x) => (typeof x.text === 'function' ? x.text(cf) : String(x.text)))
+// Baris menu satu bagian. Modul boleh memberi `menuGroup` (teks atau objek per bagian):
+// judul grup dicetak sekali saat grup berganti, dan baris dirapatkan (tanpa baris kosong antarperintah).
+const menuModText = (k, cf) => {
+  const parts = []
+  let group = ''
+  for (const x of [...MOD_MENU[k]].sort((a, b) => a.order - b.order)) {
+    const text = typeof x.text === 'function' ? x.text(cf) : String(x.text)
+    if (!text) continue
+    if (x.group && x.group !== group) {
+      if (parts.length) parts.push('')
+      parts.push(`*${x.group}*`)
+      group = x.group
+    }
+    parts.push(text)
+  }
+  return parts
+}
 // Hanya bagian yang ada isinya (kalau modul gagal dimuat, menunya ikut hilang)
 const buildMenuSections = (cf = loadConf()) => {
   const core = menuCore()
   const sec = {}
   for (const k of MENU_ORDER) {
     const [icon, title, desc] = MENU_SECTIONS[k]
-    const body = [core[k], ...menuModText(k, cf)].filter(Boolean).join('\n\n')
+    const grouped = MOD_MENU[k].some((x) => x.group)
+    const body = [core[k], ...menuModText(k, cf)].filter(Boolean).join(grouped ? '\n' : '\n\n')
     if (body) sec[k] = { icon, title, desc, body }
   }
   return sec
@@ -855,7 +870,8 @@ function loadModules() {
       const addMenu = (k, text) => {
         if (!text) return
         if (!MOD_MENU[k]) return log(`⚠️ Modul ${name}: bagian menu "${k}" tidak dikenal`)
-        MOD_MENU[k].push({ text, order: mod.menuOrder ?? 100 })
+        const group = typeof mod.menuGroup === 'string' ? mod.menuGroup : mod.menuGroup?.[k]
+        MOD_MENU[k].push({ text, order: mod.menuOrder ?? 100, group: group || '' })
       }
       addMenu('hiburan', mod.menu) // bentuk lama, tetap didukung
       addMenu('pengaturan', mod.menuOwner)

@@ -581,9 +581,9 @@ module.exports = (api) => {
   return {
     name: 'tebakkata',
     menuOrder: 40,
+    menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
-      game: `_Kuis, hanya grup_ (tambahkan *nyerah* untuk mengakhiri)
-▸ *.tebakkata* — 60 dtk, Rp2.000 + 15 XP`,
+      game: `▸ *.tebakkata* — tebak kata, 60 dtk, Rp2.000 + 15 XP`,
     },
     cmds: ['.tebakkata'],
     run,

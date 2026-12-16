@@ -154,9 +154,10 @@ module.exports = (api) => {
 
   return {
     name: 'tebakangka',
-    menuOrder: 60,
+    menuOrder: 42,
+    menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
-      game: `▸ *.tebakangka* — angka 1-100, petunjuk dekat/jauh, maks ${MAX_GUESSES} tebakan, 90 dtk, Rp2.500 + 12 XP (maks. 20x/jam)`,
+      game: `▸ *.tebakangka* — angka 1-100, petunjuk dekat/jauh, maks ${MAX_GUESSES} tebakan, 90 dtk, Rp2.500 + 12 XP`,
     },
     cmds: ['.tebakangka'],
     run, onText,

@@ -370,7 +370,8 @@ module.exports = (api) => {
 
   return {
     name: 'tebaktokoh',
-    menuOrder: 72,
+    menuOrder: 47,
+    menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
       game: `▸ *.tebaktokoh* — tebak tokoh Indonesia & dunia, 60 dtk, Rp2.500 + 15 XP`,
     },

@@ -139,7 +139,8 @@ module.exports = (api) => {
 
   return {
     name: 'tebakbendera',
-    menuOrder: 71,
+    menuOrder: 44,
+    menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
       game: `▸ *.tebakbendera* — tebak negara dari bendera, 60 dtk, Rp2.000 + 15 XP`,
     },

@@ -266,11 +266,12 @@ module.exports = (api) => {
 
   return {
     name: 'gacha',
-    menuOrder: 22,
+    menuOrder: 20,
+    menuGroup: '🧸 Gacha & koleksi',
     menus: {
-      game: `▸ *.gacha* — pilih gacha 1x (${api.rp(PRICE_ONE)}) atau 10x (${api.rp(PRICE_TEN)}, min. 1 Rare+ dijamin) + peringatan harga (perlu .daftar)
+      game: `▸ *.gacha* — gacha 1x (${api.rp(PRICE_ONE)}) atau 10x (${api.rp(PRICE_TEN)}, min. 1 Rare+), perlu .daftar
 ▸ *.koleksi [@tag]* — lihat koleksi fumo
-▸ *.pajang <slot 1-3> <nama fumo>* — pajang fumo di profil · *.copot <slot>* — lepas`,
+▸ *.pajang <slot 1-3> <nama fumo>* — pajang di profil · *.copot <slot>* — lepas`,
     },
     cmds: Object.keys(HANDLERS),
     run: (c) => HANDLERS[c.cmd](c),

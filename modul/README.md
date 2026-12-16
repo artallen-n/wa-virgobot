@@ -68,7 +68,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 ```js
 module.exports = (api) => ({
   name, cmds: ['.x'], run(mctx),
-  menus: { kategori: string | (cf) => string }, menuOrder, // kecil = lebih atas
+  menus: { kategori: string | (cf) => string }, menuOrder, menuGroup?, // kecil = lebih atas; menuGroup = judul pengelompok menu
   direct?, onAny?, onText?, flush?, expose?,
 })
 ```
@@ -81,6 +81,7 @@ Semua alias (perintah dan kategori `.menu`) ada di `_inti/alias.js`. Modul hanya
 ## Menu
 Tiap modul membawa teks menunya sendiri:
 `menus: { stiker: (cf) => `...`, pengaturan: '...' }` dan `menuOrder` (kecil = lebih atas).
+`menuGroup` (teks atau objek `{ bagian: teks }`) mengelompokkan menu: judul grup tampil sekali saat grup berganti dan barisnya dirapatkan. Dipakai `.menu game`: ⚔️ Duel & taruhan, 🧸 Gacha & koleksi, 🧠 Kuis berhadiah (grup).
 Bagian: stiker efek audio unduh alatgambar carigambar akun ekonomi game hiburan grup pengaturan lainnya, ditambah tersembunyi `rahasia` dan `status` (hanya owner).
 
 ## Modul pemain

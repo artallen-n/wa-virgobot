@@ -255,7 +255,8 @@ module.exports = (api) => {
 
   return {
     name: 'tebakunsur',
-    menuOrder: 73,
+    menuOrder: 48,
+    menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
       game: `▸ *.tebakunsur* — tebak unsur kimia, 60 dtk, Rp2.500 + 15 XP`,
     },

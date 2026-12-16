@@ -210,11 +210,10 @@ module.exports = (api) => {
 
   return {
     name: 'cpns',
-    menuOrder: 75,
+    menuOrder: 50,
+    menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
-      game: `_Soal latihan CPNS, hanya grup_ (jawab huruf A–E; tambahkan *nyerah* untuk mengakhiri)
-▸ *.cpns* — soal campuran TWK/TIU/TKP, hadiah Rp3.000–4.000 + XP
-▸ *.cpns twk* / *.cpns tiu* / *.cpns tkp* — pilih jenis soal`,
+      game: `▸ *.cpns [twk/tiu/tkp]* — soal pilihan ganda A–E, hadiah Rp3.000–4.000 + XP (ketik *nyerah* untuk berhenti)`,
     },
     cmds: ['.cpns'],
     run,

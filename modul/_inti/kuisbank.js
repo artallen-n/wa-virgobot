@@ -139,8 +139,9 @@ function buatKuisBank(api, { name, label, icon, judul, menuOrder, wallet, xp, en
   return {
     name,
     menuOrder,
+    menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
-      game: `▸ *${cmd}* — ${entries.length} soal ${label}, 60 dtk, ${api.rp(wallet)} + ${xp} XP`,
+      game: `▸ *${cmd}* — ${label}, 60 dtk, ${api.rp(wallet)} + ${xp} XP`,
     },
     cmds: [cmd],
     run,

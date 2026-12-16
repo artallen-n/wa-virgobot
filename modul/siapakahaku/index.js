@@ -164,9 +164,10 @@ module.exports = (api) => {
 
   return {
     name: 'siapakahaku',
-    menuOrder: 76,
+    menuOrder: 51,
+    menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
-      game: `▸ *.siapakahaku* — ${ENTRIES.length} soal "Siapakah aku?", 60 dtk, ${api.rp(REWARD_WALLET)} + ${REWARD_XP} XP`,
+      game: `▸ *.siapakahaku* — tebak "Siapakah aku?", 60 dtk, ${api.rp(REWARD_WALLET)} + ${REWARD_XP} XP`,
     },
     cmds: ['.siapakahaku'],
     run,

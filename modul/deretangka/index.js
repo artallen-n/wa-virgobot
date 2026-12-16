@@ -244,7 +244,8 @@ module.exports = (api) => {
 
   return {
     name: 'deretangka',
-    menuOrder: 74,
+    menuOrder: 49,
+    menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
       game: `▸ *.deretangka* — deret angka TIU CPNS, 60 dtk, Rp3.000 + 20 XP`,
     },

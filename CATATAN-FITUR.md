@@ -351,7 +351,7 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 
 ### `.tebakhewan` (kuis bank soal hewan, `modul/tebakhewan/`)
 
-- **Apa ini:** modul keempat di atas mesin `_inti/kuisbank.js` (`index.js` tipis + `soal.js`, mesin tidak diubah). `menuOrder` 80, alias `.hewan` `.fauna` (alias total 193 → **195**, modul 48 → **49**), versi 1.5.0 → **1.5.1 alpha** (lihat bagian versi di bawah). Dikerjakan di basis 1.5.0 yang berakhiran baris CRLF; modul kuis, `kuisbank.js`, dan `kuistebak.js` identik dengan basis sebelumnya, jadi tidak ada bentrok. Cara main, hadiah (Rp2.500 + 15 XP, maks 20x/jam, perlu `.daftar`), 60 detik, petunjuk detik ke-30, `nyerah`, satu kuis per grup: sama persis dengan `.tebakastronomi`/`.tebakanatomi`/`.tebakpribahasa` (§ di atas).
+- **Apa ini:** modul keempat di atas mesin `_inti/kuisbank.js` (`index.js` tipis + `soal.js`, mesin tidak diubah). `menuOrder` 55 (versi awal 80), alias `.hewan` `.fauna` (alias total 193 → **195**, modul 48 → **49**), versi 1.5.0 → **1.5.1 alpha** (lihat bagian versi di bawah). Dikerjakan di basis 1.5.0 yang berakhiran baris CRLF; modul kuis, `kuisbank.js`, dan `kuistebak.js` identik dengan basis sebelumnya, jadi tidak ada bentrok. Cara main, hadiah (Rp2.500 + 15 XP, maks 20x/jam, perlu `.daftar`), 60 detik, petunjuk detik ke-30, `nyerah`, satu kuis per grup: sama persis dengan `.tebakastronomi`/`.tebakanatomi`/`.tebakpribahasa` (§ di atas).
 - **Bank soal:** **300 soal** dari empat dokumen milik owner (Mudah 100, Jago 100, Sulit 50, Ekstrem 50) yang **dicampur** dalam satu perintah, tanpa pilihan level. Format satu baris `jawaban;alias...|level|soal|keterangan`; kolom keterangan opsional dan hanya tampil **setelah** jawaban terbuka (lewat `ungkap`), jadi boleh memuat nama umum/ilmiah. Level tampil di soal (`🎚️ Level: ...`). Petunjuk detik ke-30 = jenis nama yang diterima (Mudah: nama Indonesia; lainnya: Indonesia/Inggris/ilmiah) + jumlah huruf dan huruf awal dari mesin (dihitung dari nama utama).
 - **Soal yang direvisi dari dokumen asli (jangan dikembalikan tanpa alasan):**
   - Mudah 14: ditambah "berjengger merah" karena bebek juga penghasil telur dan daging. Mudah 35: ditambah "berjalan menyamping" (lobster/udang juga bercapit). Mudah 46: ditambah "berkulit licin" supaya tidak bentrok dengan kodok (no. 47).
@@ -499,6 +499,13 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Target:** `sock.user.id` (Baileys mengenali sebagai akun sendiri). Galat WhatsApp ditampilkan satu baris, detail di log `❌ .setppbot`.
 - **Verifikasi (di luar repo, `downloadMediaMessage` dan sock tiruan):** non-owner ditolak; tanpa gambar/video = petunjuk; gambar 200×100 (kiri merah, tengah hijau, kanan biru) menjadi 100×100 dari tengah; target `sock.user.id`; galat unduh/WhatsApp ramah; format tak terbaca tetap diteruskan. **Belum diuji langsung di WhatsApp** (perubahan foto sungguhan perlu dicoba sekali dengan nomor bot).
 
+### Menu `.menu game` dikelompokkan (`virgobot.js`, `menuGroup`)
+
+- **Apa ini:** bagian `game` dirapikan: modul game sekarang membawa `menuGroup`, dan `buildMenuSections` mengelompokkan baris berdasarkan grup itu (judul grup dicetak sekali saat grup berganti, dengan satu baris kosong sebelum judul). Karena ada grup, baris bagian itu dirapatkan (`\n`, bukan `\n\n`); bagian lain tetap seperti dulu.
+- **Grup:** `⚔️ Duel & taruhan` (`.bj` `.suit` `.ttt` `.balap`), `🧸 Gacha & koleksi` (`.gacha` `.koleksi` `.pajang` `.copot`), `🧠 Kuis berhadiah (grup)` (semua kuis: `.tebakkata` `.math` `.tebakangka` `.family100` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.deretangka` `.cpns` `.siapakahaku` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakhewan`). `menuOrder` kuis diurutkan ulang (40–55) supaya grup berdampingan; nilai `.tebak*` berubah, bukan perilaku.
+- **`menuGroup`** boleh teks (berlaku untuk semua bagian) atau objek `{ bagian: teks }`. Kalau tidak diisi, menu berperilaku persis seperti sebelumnya. Baris kosong dipecah per grup, jadi modul yang gagal dimuat hanya menghilangkan barisnya (judul grup tetap muncul dari modul lain di grup yang sama).
+- **Teks menu diringkas:** satu perintah = satu baris (lanjutan `   …` dihapus, digabung dengan `·`), keterangan "hanya grup" pindah ke judul grup kuis, dan **jumlah soal dihapus** dari `.siapakahaku`, `.tebakastronomi`, `.tebakanatomi`, `.tebakpribahasa`, `.tebakhewan` (dihitung dari `entries.length` di `kuisbank.js`). Jumlah soal tetap ada di README/dokumentasi, bukan di menu. `aliasTeks` yang tidak lagi dipakai dihapus dari `balap/`, `blackjack/`, `tictactoe/`.
+
 ### Versi 1.5.0 alpha
 
 - `BOT_VERSION`, `package.json`, dan badge `README.md` dinaikkan `1.4.3` → `1.5.0` (AGENTS.md §1 butir 14), `package-lock.json` ikut. `pengaturan.ini`: 79 → **84** kunci (67 angka + 17 teks; kunci API di env tidak termasuk). Alias 192 → 193. Modul tetap 48 (boot tiruan memuat 48 `🧩 Modul dimuat`, tanpa `❌`/`⚠️ Modul`).
@@ -506,6 +513,10 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 ### Versi 1.5.1 alpha
 
 - `BOT_VERSION`, `package.json`, dan badge `README.md` dinaikkan `1.5.0` → `1.5.1` (AGENTS.md §1 butir 14), `package-lock.json` ikut. Isinya hanya fitur baru `.tebakhewan` (bagian di atas). Alias 193 → **195** (`.hewan` `.fauna`). Modul 48 → **49** (boot tiruan memuat 49 `🧩 Modul dimuat`, tanpa `❌`/`⚠️ Modul`). `pengaturan.ini` tidak berubah (tetap 84 kunci; hadiah kuis memakai nilai bawaan mesin).
+
+### Versi 1.5.2 alpha
+
+- `BOT_VERSION`, `package.json`, dan badge `README.md` dinaikkan `1.5.1` → `1.5.2`, `package-lock.json` ikut. Isinya hanya tampilan `.menu game` (bagian di atas): `menuGroup` di `virgobot.js` + modul game, `menuOrder` kuis diurutkan ulang, dan jumlah soal dihapus dari menu kuis. Alias, jumlah modul (49), dan `pengaturan.ini` (84 kunci) tidak berubah.
 
 ## 9.14 Whitelist chat pribadi (`.whitelist`)
 

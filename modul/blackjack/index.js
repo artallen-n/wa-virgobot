@@ -1,7 +1,6 @@
 // modul/blackjack/index.js — blackjack lawan bandar, taruhan wallet. Pakai api.wager.
 // Batal/nyerah hanya mengembalikan setengah taruhan; timeout dianggap kalah.
 // Saat bot mati di tengah tangan, flush me-refund; kalau crash, hold dipulihkan dari taruhan.json.
-const { aliasTeks } = require('../_inti/alias')
 const TURN_MS = 60 * 1000
 const MIN_BET = 1000
 const GAME = 'blackjack'
@@ -216,9 +215,9 @@ module.exports = (api) => {
   return {
     name: 'blackjack',
     menuOrder: 10,
+    menuGroup: '⚔️ Duel & taruhan',
     menus: {
-      game: `▸ *.bj <taruhan>* (alias ${aliasTeks('.bj', { tebal: true, pemisah: ' / ' })}) — blackjack lawan bandar, min Rp1.000 (perlu .daftar)
-   *.bj hit/stand/batal* · bayar 3:2, batal = setengah, timeout = kalah`,
+      game: `▸ *.bj <taruhan>* — blackjack lawan bandar, min Rp1.000 (perlu .daftar) · *.bj hit/stand/batal*`,
     },
     cmds: ['.bj'],
     run,

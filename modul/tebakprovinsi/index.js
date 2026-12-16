@@ -54,7 +54,7 @@ module.exports = (api) => buatKuisTebak(api, {
   name: 'tebakprovinsi',
   label: 'tebak provinsi',
   icon: '🏝️',
-  menuOrder: 71,
+  menuOrder: 46,
   wallet: 2500,
   xp: 15,
   entries: PROVINSI,

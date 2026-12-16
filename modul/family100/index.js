@@ -253,9 +253,10 @@ module.exports = (api) => {
 
   return {
     name: 'family100',
-    menuOrder: 70,
+    menuOrder: 43,
+    menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
-      game: `▸ *.family100* — 90 dtk, Rp1.000 + 8 XP per jawaban (maks. 20x/jam)`,
+      game: `▸ *.family100* — 90 dtk, Rp1.000 + 8 XP per jawaban`,
     },
     cmds: ['.family100'],
     run, onText,

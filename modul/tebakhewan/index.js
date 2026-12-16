@@ -10,7 +10,7 @@ module.exports = (api) => buatKuisBank(api, {
   label: 'tebak hewan',
   judul: 'TEBAK HEWAN',
   icon: '🐾',
-  menuOrder: 80,
+  menuOrder: 55,
   wallet: 2500,
   xp: 15,
   entries: ENTRIES,

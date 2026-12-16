@@ -106,9 +106,10 @@ module.exports = (api) => {
 
   return {
     name: 'math',
-    menuOrder: 50,
+    menuOrder: 41,
+    menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
-      game: `▸ *.math* — 60 dtk, Rp2.000 + 10 XP (maks. 20x/jam)`,
+      game: `▸ *.math* — soal hitungan, 60 dtk, Rp2.000 + 10 XP`,
     },
     cmds: ['.math'],
     run, onText,

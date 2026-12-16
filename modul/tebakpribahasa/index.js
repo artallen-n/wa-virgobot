@@ -12,7 +12,7 @@ module.exports = (api) => buatKuisBank(api, {
   label: 'lengkapi pribahasa',
   judul: 'LENGKAPI PRIBAHASA',
   icon: '📜',
-  menuOrder: 79,
+  menuOrder: 54,
   wallet: 2500,
   xp: 15,
   entries: ENTRIES,

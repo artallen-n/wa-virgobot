@@ -137,6 +137,7 @@ function buatKuisTebak(api, { name, label, icon, menuOrder, wallet, xp, entries 
   return {
     name,
     menuOrder,
+    menuGroup: '🧠 Kuis berhadiah (grup)',
     menus: {
       game: `▸ *${cmd}* — ${label} dari petunjuk, 60 dtk, ${api.rp(wallet)} + ${xp} XP`,
     },
