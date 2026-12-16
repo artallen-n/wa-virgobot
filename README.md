@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.6%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.7%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -395,6 +395,7 @@ limit_hd_harian = 5        # jatah .hd per hari untuk member
 limit_rembg_harian = 5     # jatah .rembg per hari untuk member
 limit_translate_ai_harian = 5  # jatah translate AI per hari untuk member (.translate)
 translate_maks_karakter = 1500 # panjang teks maksimal .translate
+ai_maks_karakter = 600     # panjang maksimal pertanyaan .ai (karakter, 1-4000)
 ram_maks_gb = 4            # batas RAM (Windows, lewat batas-ram.ps1)
 cpu_maks_persen = 33       # batas CPU (Windows, lewat batas-ram.ps1)
 bansos_klaim_nominal = 100000  # yang masuk wallet saat .bansos
@@ -517,6 +518,7 @@ Model diunduh otomatis saat pemakaian pertama.
   - Bila model lokal tidak bisa melihat gambar, gambarnya dikirim ke API cadangan (layanan pihak ketiga). Isi env `AI_API_GAMBAR=tidak` kalau tidak mau.
 - **API cadangan:** isi env `AI_API_PROVIDER`, `AI_API_URL`, `AI_API_KEY`, `AI_API_MODEL`, `AI_API_GAMBAR` di `start.bat`/`start.sh`. Penyedia: `openai` (apa pun yang kompatibel dengan `/chat/completions`) atau `gemini` (API resmi Google).
 - **Tanpa saldo:** `.ai` tidak memotong wallet. Yang dibatasi jatah harian `limit_ai_harian` (bagian `[limit]`, bawaan 5 tanya/hari; bisa dimatikan dengan `limit_harian_aktif = tidak`); sisa jatah tampil di footer jawaban dan di `.info`. Jatah tidak berkurang bila AI gagal, dan pemain sudahmati tetap boleh bertanya.
+- **Panjang pertanyaan:** maksimal `ai_maks_karakter` karakter (bagian `[limit]`, bawaan 600, rentang 1-4000; restart bot setelah mengubah). Pertanyaan yang lebih panjang ditolak tanpa mengurangi jatah.
 
 **Contoh memakai Gemini saja (melewati Ollama):**
 

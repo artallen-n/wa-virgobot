@@ -139,6 +139,7 @@ module.exports = (api) => {
       `🎟️ Limit harian member: ${v.limit_harian_aktif
         ? `.ai ${v.limit_ai_harian} · .hd ${v.limit_hd_harian} · .rembg ${v.limit_rembg_harian} · .translate AI ${v.limit_translate_ai_harian} (reset 00.00 jam komputer bot, owner tanpa batas)`
         : 'DIMATIKAN (limit_harian_aktif = tidak) — .ai .hd .rembg .translate AI bebas untuk semua orang'}\n` +
+      `🤖 .ai: maks ${v.ai_maks_karakter} karakter per pertanyaan\n` +
       `💱 .fx: ${v.fx_harga === 'asli' ? `harga asli (${v.fx_api === 'twelvedata' && v.fx_api_key ? 'twelvedata' : 'yahoo'}, maks ${v.fx_api_maks_harian} request/hari)` : 'gameplay (pasar buatan)'}\n` +
       `🛡️ Peluncur: RAM ${v.ram_maks_gb} GB · CPU ${v.cpu_maks_persen}% (aktif bila dijalankan lewat start.bat/batas-ram.ps1)\n` +
       (PENGATURAN && PENGATURAN.berubah.length

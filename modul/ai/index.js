@@ -27,7 +27,7 @@ module.exports = (api) => {
     timeoutSec: 120, // batas waktu satu proses
     temperature: 0.7,
   }
-  const Q_MAX = 600 // batas karakter pertanyaan
+  const Q_MAX_BAWAAN = 600 // batas karakter pertanyaan bila pengaturan.ini tidak menyebutkan (ai_maks_karakter)
   const PROMPT_MAX = 1500 // batas karakter system prompt
   const ANSWER_MAX = 3500 // batas karakter jawaban yang dikirim ke WhatsApp
   const TEMP_MIN = 0
@@ -73,6 +73,13 @@ module.exports = (api) => {
     if (info.tutup) return '🎟️ .ai sedang ditutup untuk member (owner tetap bisa).'
     if (!info.ok) return `🎟️ Jatahmu hari ini sudah habis (${info.pakai}/${info.batas}), reset sekitar ${limit.teksReset(info.resetMs)} lagi (owner tanpa batas).`
     return `🎟️ Jatah: ${info.batas} kali per hari untuk member (reset pukul 00.00), owner tanpa batas. Sisa jatahmu hari ini: ${info.sisa}/${info.batas} (dikembalikan kalau AI gagal)`
+  }
+
+  // Batas panjang pertanyaan dibaca dari pengaturan.ini [limit] ai_maks_karakter saat dipakai.
+  // Nilai tidak sah/tidak ada (mis. core tiruan lama) jatuh ke bawaan 600.
+  const qMaks = () => {
+    const n = Number(api.core.PENGATURAN?.v?.ai_maks_karakter)
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : Q_MAX_BAWAAN
   }
 
   let running = null // { key, since, ctrl } — satu-satunya proses AI yang boleh berjalan
@@ -200,8 +207,9 @@ module.exports = (api) => {
     if (sumber?.lottie) return reply('❌ Stiker jenis Lottie belum bisa dibaca AI.')
     if (!q && sumber) q = `Jelaskan isi ${sumber.jenis} ini.`
     const opsi = opsiJatah(c, me)
-    if (!q) return reply(`🤖 *TANYA AI*\n${THIN}\nGunakan: *.ai <pertanyaan>*\nBisa juga reply pesan lalu ketik *.ai*\n🖼️ Foto/stiker/video: kirim foto/video dengan caption *.ai*, atau reply medianya; video & animasi hanya satu frame (model AI harus mendukung gambar)\nReply jawaban AI + *.ai <pertanyaan>* untuk melanjutkan obrolan\n${teksJatah(limit.cek(opsi))}\n🧠 Tanpa ingatan: AI hanya membaca pertanyaanmu, gambarnya, dan pesan yang kamu reply.\n⏳ AI hanya melayani 1 orang pada satu waktu.`)
-    if (q.length > Q_MAX) return reply(`❌ Pertanyaan terlalu panjang (${q.length} karakter). Maksimal ${Q_MAX}.`)
+    if (!q) return reply(`🤖 *TANYA AI*\n${THIN}\nGunakan: *.ai <pertanyaan>* (maks ${qMaks()} karakter)\nBisa juga reply pesan lalu ketik *.ai*\n🖼️ Foto/stiker/video: kirim foto/video dengan caption *.ai*, atau reply medianya; video & animasi hanya satu frame (model AI harus mendukung gambar)\nReply jawaban AI + *.ai <pertanyaan>* untuk melanjutkan obrolan\n${teksJatah(limit.cek(opsi))}\n🧠 Tanpa ingatan: AI hanya membaca pertanyaanmu, gambarnya, dan pesan yang kamu reply.\n⏳ AI hanya melayani 1 orang pada satu waktu.`)
+    const qMax = qMaks()
+    if (q.length > qMax) return reply(`❌ Pertanyaan terlalu panjang (${q.length} karakter). Maksimal ${qMax}.`)
     // Jatah habis = tolak lebih awal, sebelum "AI sibuk". Hitungan belum naik (cek).
     const cekJatah = limit.cek(opsi)
     if (!cekJatah.ok) { catatHabis(c, me, cekJatah); return reply(limit.teksHabis('.ai', cekJatah)) }
