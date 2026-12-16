@@ -1,0 +1,22 @@
+# Aturan akhir baris (line ending) repo ini.
+# Tujuan: isi file di dalam repo selalu LF (aman untuk Linux/Mac),
+# tetapi checkout di Windows memakai CRLF supaya tidak muncul "modified" palsu.
+* text=auto eol=crlf
+
+# Skrip shell WAJIB LF, kalau tidak `bash: ...\r: command not found` di Linux/Mac.
+*.sh text eol=lf
+
+# Berkas Windows: pertahankan CRLF secara eksplisit.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Aset biner: jangan pernah diubah akhir barisnya.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.mp4 binary
+*.ttf binary
+*.ico binary
