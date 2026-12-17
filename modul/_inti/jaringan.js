@@ -4,7 +4,9 @@
 // lalu disambung langsung ke IP hasil DoH dengan SNI/header Host asli. Kalau DoH gagal, fetch bawaan dipakai sebagai cadangan.
 // Semua percobaan dalam satu panggilan fetchAman berbagi satu batas waktu (`timeoutMs`): sisa waktu dibagi rata ke IP
 // yang belum dicoba dan sebagian kecil disisihkan untuk jalur cadangan, jadi satu IP yang menggantung tidak menghabiskan
-// seluruh anggaran. Opsi `keepAlive: true` memakai ulang koneksi TLS per host+IP (dipakai .kodenuklir yang mengunduh banyak halaman).
+// seluruh anggaran. Opsi `keepAlive: true` memakai ulang koneksi TLS per host+IP (dipakai .kodenuklir yang mengunduh
+// banyak halaman dan modul booru). Opsi `idleMs` memutus permintaan yang tidak ada kemajuan (koneksi/transfer macet)
+// setelah sekian milidetik, jadi koneksi menggantung cepat ditinggalkan tanpa menghukum unduhan lambat yang tetap jalan.
 // Tidak membaca pengaturan sendiri; kunci API tidak pernah dicetak ke pesan galat.
 
 const net = require('net')
@@ -80,19 +82,36 @@ function mintaSekali(urlStr, o, ip) {
     const lib = u.protocol === 'http:' ? http : https
     const timeoutMs = Number(o.timeoutMs) > 0 ? Number(o.timeoutMs) : 25000
     const maxBytes = Number(o.maxBytes) > 0 ? Number(o.maxBytes) : 0
+    const idleMs = Number(o.idleMs) > 0 ? Number(o.idleMs) : 0
     let selesai = false
     let habis = false
+    let alasanHabis = 'melewati batas waktu'
+    let idleTimer = null
     const akhiri = (err, val) => {
       if (selesai) return
       selesai = true
       clearTimeout(timer)
+      clearTimeout(idleTimer)
       err ? reject(err) : resolve(val)
     }
     let req
+    // Timer idle direset tiap ada kemajuan (header respons / potongan data), jadi unduhan lambat
+    // yang tetap mengalir tidak diputus selama belum melewati batas total `timeoutMs`.
+    const pasangIdle = () => {
+      if (!idleMs) return
+      clearTimeout(idleTimer)
+      idleTimer = setTimeout(() => {
+        habis = true
+        alasanHabis = 'koneksi macet'
+        try { req.destroy(new Error(alasanHabis)) } catch {}
+      }, idleMs)
+    }
     const timer = setTimeout(() => {
       habis = true
-      try { req.destroy(new Error('melewati batas waktu')) } catch {}
+      alasanHabis = 'melewati batas waktu'
+      try { req.destroy(new Error(alasanHabis)) } catch {}
     }, timeoutMs)
+    pasangIdle()
     req = lib.request(u, {
       method: (o.method || 'GET').toUpperCase(),
       headers: { ...(o.headers || {}) },
@@ -103,13 +122,17 @@ function mintaSekali(urlStr, o, ip) {
         cb(null, ip, family)
       },
     }, (res) => {
+      pasangIdle()
       const chunks = []
       let size = 0
       if (maxBytes && Number(res.headers['content-length'] || 0) > maxBytes) {
         res.resume()
-        return akhiri(new Error('hasil terlalu besar'))
+        akhiri(new Error('hasil terlalu besar'))
+        try { req.destroy() } catch {}
+        return
       }
       res.on('data', (chunk) => {
+        pasangIdle()
         size += chunk.length
         if (maxBytes && size > maxBytes) {
           res.destroy()
@@ -118,10 +141,10 @@ function mintaSekali(urlStr, o, ip) {
         chunks.push(chunk)
       })
       res.on('end', () => akhiri(null, { status: res.statusCode || 0, headers: res.headers, buf: Buffer.concat(chunks, size) }))
-      res.on('error', (e) => akhiri(habis ? new Error('melewati batas waktu') : e))
-      res.on('aborted', () => akhiri(new Error('koneksi terputus')))
+      res.on('error', (e) => akhiri(habis ? new Error(alasanHabis) : e))
+      res.on('aborted', () => akhiri(habis ? new Error(alasanHabis) : new Error('koneksi terputus')))
     })
-    req.on('error', (e) => akhiri(habis ? new Error('melewati batas waktu') : e))
+    req.on('error', (e) => akhiri(habis ? new Error(alasanHabis) : e))
     req.end()
   })
 }
@@ -182,7 +205,7 @@ async function fetchAman(urlStr, o = {}) {
         const jatah = Math.max(1, Math.floor(kiri / (ips.length - idx)))
         const ip = ips[idx]
         try {
-          hasil = await mintaSekali(now, { method: o.method || 'GET', headers, timeoutMs: jatah, maxBytes: maxByte, keepAlive }, ip)
+          hasil = await mintaSekali(now, { method: o.method || 'GET', headers, timeoutMs: jatah, maxBytes: maxByte, keepAlive, idleMs: o.idleMs }, ip)
           break
         } catch (e) {
           ipGalat.push(`${ip}: ${teksGalat(e)}`)
@@ -205,22 +228,65 @@ async function fetchAman(urlStr, o = {}) {
     if (!dohGalat) dohGalat = e
   }
 
-  // Cadangan: fetch bawaan (mis. DoH ikut diblokir, atau domain cuma bisa lewat DNS lokal)
+  // Cadangan: fetch bawaan (mis. DoH ikut diblokir, atau domain cuma bisa lewat DNS lokal).
+  // `idleMs` ikut dipakai saat membaca badan respons supaya koneksi yang macet cepat ditinggalkan.
+  const idleMs = Number(o.idleMs) > 0 ? Number(o.idleMs) : 0
   const sisaLangsung = Math.max(1000, sisa(batasAkhir))
+  const ctrl = new AbortController()
+  let idleTimer = null
+  let totalTimer = null
+  let alasanFallback = ''
+  const resetIdle = () => {
+    if (!idleMs) return
+    clearTimeout(idleTimer)
+    idleTimer = setTimeout(() => { alasanFallback = 'koneksi macet'; try { ctrl.abort() } catch {} }, idleMs)
+  }
   try {
+    resetIdle()
+    totalTimer = setTimeout(() => { alasanFallback = 'melewati batas waktu'; try { ctrl.abort() } catch {} }, sisaLangsung)
     const res = await fetch(String(urlStr), {
       method: (o.method || 'GET').toUpperCase(),
       headers: o.headers,
       redirect: 'follow',
-      signal: AbortSignal.timeout(sisaLangsung),
+      signal: ctrl.signal,
     })
+    resetIdle()
     if (maxByte && Number(res.headers.get('content-length') || 0) > maxByte) throw new Error('hasil terlalu besar')
-    const buf = Buffer.from(await res.arrayBuffer())
-    if (maxByte && buf.length > maxByte) throw new Error('hasil terlalu besar')
-    return bungkus(res.status, { 'content-type': res.headers.get('content-type') }, buf)
+    const chunks = []
+    let size = 0
+    if (res.body && typeof res.body.getReader === 'function') {
+      const reader = res.body.getReader()
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        resetIdle()
+        const buf = Buffer.from(value)
+        size += buf.length
+        if (maxByte && size > maxByte) {
+          try { await reader.cancel() } catch {}
+          throw new Error('hasil terlalu besar')
+        }
+        chunks.push(buf)
+      }
+    } else {
+      const buf = Buffer.from(await res.arrayBuffer())
+      size = buf.length
+      if (maxByte && size > maxByte) throw new Error('hasil terlalu besar')
+      chunks.push(buf)
+    }
+    return bungkus(res.status, {
+      'content-type': res.headers.get('content-type'),
+      'content-length': res.headers.get('content-length'),
+      'content-range': res.headers.get('content-range'),
+      'accept-ranges': res.headers.get('accept-ranges'),
+    }, Buffer.concat(chunks, size))
   } catch (e) {
-    const alasan = [dohGalat ? `DoH: ${teksGalat(dohGalat)}` : '', `langsung: ${teksGalat(e)}`].filter(Boolean).join('; ')
+    const galat = alasanFallback ? new Error(alasanFallback) : e
+    const alasan = [dohGalat ? `DoH: ${teksGalat(dohGalat)}` : '', `langsung: ${teksGalat(galat)}`].filter(Boolean).join('; ')
     throw new Error(`gagal terhubung (${alasan})`)
+  } finally {
+    clearTimeout(idleTimer)
+    clearTimeout(totalTimer)
   }
 }
 

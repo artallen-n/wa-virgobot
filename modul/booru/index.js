@@ -9,6 +9,22 @@ module.exports = (api) => {
   const core = api.core
   const P = () => core.PENGATURAN.v
   const POOL = 100 // jumlah post yang diambil sekali panggil (disaring lalu dipilih acak)
+  const COBA_MAKS = 4 // percobaan ulang permintaan API/gambar booru
+  const JEDA_COBA_MS = 300
+  const IDLE_API_MS = 12000 // koneksi/permintaan API tanpa kemajuan dianggap macet
+  const IDLE_GAMBAR_MS = 10000 // koneksi/transfer gambar tanpa kemajuan dianggap macet
+  const PARALEL_GAMBAR = 4 // potongan paralel (HTTP Range) untuk gambar booru
+  const UKURAN_POTONGAN = 256 * 1024
+  const BATAS_ASLI_BYTES = 2 * 1024 * 1024 // gambar asli di atas ini langsung pakai versi sampel/preview bila ada
+  const JATAH_ASLI_MS = 18000 // batas waktu mencoba gambar asli sebelum beralih ke versi sampel/preview
+
+  const tunggu = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  const bisaDiulang = (status) => status === 408 || status === 425 || status === 429 || status >= 500
+  const errTerlaluBesar = (maxBytes) => {
+    const e = new Error(`Gambar terlalu besar (lebih dari ${Math.round(maxBytes / 1048576)} MB).`)
+    e.terlaluBesar = true
+    return e
+  }
 
   const parseExclude = (raw) => [...new Set(String(raw || '').split(/[,\n]+/).map((t) => t.trim().toLowerCase().replace(/^-+/, '')).filter(Boolean))]
 
@@ -75,34 +91,261 @@ module.exports = (api) => {
   }
 
   const isImageUrl = (u) => /^https?:\/\//i.test(String(u || '')) && /\.(jpe?g|png|gif|webp)(?:[?#]|$)/i.test(String(u || ''))
+  const absolutkanDanbooru = (u) => {
+    const s = String(u || '').trim()
+    if (!s) return ''
+    return s.startsWith('/') ? `https://danbooru.donmai.us${s}` : s
+  }
+  const daftarKandidat = (urls) => {
+    const out = []
+    for (const raw of urls) {
+      const u = String(raw || '').trim()
+      if (!u || !isImageUrl(u) || out.includes(u)) continue
+      out.push(u)
+    }
+    return out
+  }
   const ratingLabel = (r) => ({
     g: 'general (aman)', s: 'sensitive', q: 'questionable', e: 'explicit',
     general: 'general (aman)', sensitive: 'sensitive', questionable: 'questionable', explicit: 'explicit',
   }[String(r || '').toLowerCase()] || String(r || '-'))
 
+  // Ambil JSON dengan retry (jaringan putus, koneksi macet, HTTP 429/5xx) dalam satu anggaran waktu `timeoutMs`.
   async function getJson(url, headers, what, secrets, timeoutMs = 30000) {
-    let res
-    try {
-      res = await core.withTimeout(fetchAman(url, { headers, timeoutMs }), timeoutMs + 2000, what)
-    } catch (e) {
-      throw new Error(`${what} gagal terhubung: ${scrub(e.message, secrets)}`)
+    const batas = Date.now() + timeoutMs
+    let terakhir = null
+    for (let coba = 1; coba <= COBA_MAKS; coba++) {
+      const sisa = batas - Date.now()
+      if (sisa < 1500) break
+      let res
+      try {
+        res = await core.withTimeout(fetchAman(url, { headers, timeoutMs: sisa, keepAlive: true, idleMs: IDLE_API_MS }), sisa + 2000, what)
+      } catch (e) {
+        terakhir = new Error(`${what} gagal terhubung: ${scrub(e.message, secrets)}`)
+        if (coba < COBA_MAKS && batas - Date.now() > 1500) {
+          await tunggu(Math.min(JEDA_COBA_MS * coba, Math.max(0, batas - Date.now() - 500)))
+          continue
+        }
+        throw terakhir
+      }
+      if (!res.ok) {
+        const fail = (msg) => {
+          const e = new Error(msg)
+          e.status = res.status
+          return e
+        }
+        if (res.status === 401 || res.status === 403) {
+          throw fail(what === 'Gelbooru'
+            ? 'API key ditolak, periksa GELBOORU_USER_ID (user ID angka, bukan username) dan GELBOORU_API_KEY di start.bat'
+            : 'API key ditolak, periksa isian API di start.bat')
+        }
+        if (res.status === 422 || res.status === 400) throw fail('tag tidak valid atau terlalu banyak')
+        const e = res.status === 429
+          ? fail('terlalu banyak permintaan ke API, coba lagi sebentar')
+          : fail(`HTTP ${res.status}`)
+        if (!bisaDiulang(res.status)) throw e
+        terakhir = e
+        if (coba < COBA_MAKS && batas - Date.now() > 1500) {
+          let jeda = JEDA_COBA_MS * coba
+          if (res.status === 429) {
+            const ra = Number(res.headers && res.headers.get && res.headers.get('retry-after'))
+            if (Number.isFinite(ra) && ra > 0) jeda = Math.min(ra * 1000, 5000)
+          }
+          await tunggu(Math.min(jeda, Math.max(0, batas - Date.now() - 500)))
+          continue
+        }
+        throw e
+      }
+      try {
+        return await res.json()
+      } catch (e) {
+        terakhir = new Error(`${what} mengembalikan data tidak valid: ${scrub(e.message, secrets)}`)
+        if (coba < COBA_MAKS && batas - Date.now() > 1500) {
+          await tunggu(Math.min(JEDA_COBA_MS * coba, Math.max(0, batas - Date.now() - 500)))
+          continue
+        }
+        throw terakhir
+      }
     }
-    if (!res.ok) {
-      const fail = (msg) => {
-        const e = new Error(msg)
+    throw terakhir || new Error(`${what} gagal terhubung: melewati batas waktu`)
+  }
+
+  // Unduh satu gambar utuh (tanpa Range) dengan retry + keep-alive + deteksi koneksi macet.
+  async function ambilGambar(url, headers, what, timeoutMs, maxBytes, secrets) {
+    const batas = Date.now() + timeoutMs
+    let terakhir = null
+    for (let coba = 1; coba <= COBA_MAKS; coba++) {
+      const sisa = batas - Date.now()
+      if (sisa < 1500) break
+      let res
+      try {
+        res = await core.withTimeout(fetchAman(url, { headers, timeoutMs: sisa, keepAlive: true, idleMs: IDLE_GAMBAR_MS, maxBytes }), sisa + 2000, what)
+      } catch (e) {
+        const pesan = scrub(e.message, secrets)
+        if (/terlalu besar/i.test(pesan)) throw errTerlaluBesar(maxBytes)
+        terakhir = new Error(pesan)
+        if (coba < COBA_MAKS && batas - Date.now() > 1500) await tunggu(Math.min(JEDA_COBA_MS * coba, Math.max(0, batas - Date.now() - 500)))
+        continue
+      }
+      if (!res.ok) {
+        const e = new Error(`unduh gambar gagal (HTTP ${res.status})`)
         e.status = res.status
-        return e
+        if (!bisaDiulang(res.status)) throw e
+        terakhir = e
+        if (coba < COBA_MAKS && batas - Date.now() > 1500) await tunggu(Math.min(JEDA_COBA_MS * coba, Math.max(0, batas - Date.now() - 500)))
+        continue
       }
-      if (res.status === 401 || res.status === 403) {
-        throw fail(what === 'Gelbooru'
-          ? 'API key ditolak, periksa GELBOORU_USER_ID (user ID angka, bukan username) dan GELBOORU_API_KEY di start.bat'
-          : 'API key ditolak, periksa isian API di start.bat')
-      }
-      if (res.status === 429) throw fail('terlalu banyak permintaan ke API, coba lagi sebentar')
-      if (res.status === 422 || res.status === 400) throw fail('tag tidak valid atau terlalu banyak')
-      throw fail(`HTTP ${res.status}`)
+      const buf = await res.buffer()
+      if (buf.length > maxBytes) throw errTerlaluBesar(maxBytes)
+      return buf
     }
-    return res.json()
+    throw terakhir || new Error(`${what} gagal: melewati batas waktu`)
+  }
+
+  // Unduh gambar agak besar sebagai beberapa potongan HTTP Range paralel (tiap potongan dicoba ulang bila macet).
+  async function ambilRange(url, headers, total, what, timeoutMs, maxBytes, secrets) {
+    const batas = Date.now() + timeoutMs
+    const n = Math.min(PARALEL_GAMBAR, Math.max(1, Math.ceil(total / UKURAN_POTONGAN)))
+    const ukuran = Math.ceil(total / n)
+    const bagian = []
+    for (let i = 0; i < n; i++) {
+      const a = i * ukuran
+      if (a >= total) break
+      bagian.push({ a, b: Math.min(total - 1, a + ukuran - 1) })
+    }
+    const unduhBagian = async (bag) => {
+      const panjang = bag.b - bag.a + 1
+      let terakhir = null
+      for (let coba = 1; coba <= COBA_MAKS; coba++) {
+        const sisa = batas - Date.now()
+        if (sisa < 1500) break
+        const h = { ...headers, Range: `bytes=${bag.a}-${bag.b}` }
+        try {
+          const res = await core.withTimeout(fetchAman(url, { headers: h, timeoutMs: sisa, keepAlive: true, idleMs: IDLE_GAMBAR_MS, maxBytes: total }), sisa + 2000, what)
+          if (res.status === 206) {
+            const buf = await res.buffer()
+            if (buf.length !== panjang) throw new Error(`potongan gambar tidak utuh (${buf.length}/${panjang} byte)`)
+            return buf
+          }
+          if (res.status === 200) {
+            const e = new Error('server mengabaikan Range')
+            e.rangeDiabaikan = true
+            throw e
+          }
+          const e = new Error(`unduh gambar gagal (HTTP ${res.status})`)
+          e.status = res.status
+          if (!bisaDiulang(res.status)) throw e
+          terakhir = e
+        } catch (e) {
+          if (e.rangeDiabaikan) throw e
+          const pesan = scrub(e.message, secrets)
+          if (/terlalu besar/i.test(pesan)) throw errTerlaluBesar(maxBytes)
+          if (e.status && !bisaDiulang(e.status)) throw e
+          terakhir = new Error(pesan)
+        }
+        if (coba < COBA_MAKS && batas - Date.now() > 1500) await tunggu(Math.min(JEDA_COBA_MS * coba, Math.max(0, batas - Date.now() - 500)))
+      }
+      throw terakhir || new Error(`${what} gagal: melewati batas waktu`)
+    }
+    const hasil = await Promise.all(bagian.map((b) => unduhBagian(b)))
+    return Buffer.concat(hasil, total)
+  }
+
+  // Unduh satu URL gambar: cek dukungan Range (1 byte) lalu unduh paralel bila didukung, atau GET biasa bila tidak.
+  async function unduhSatuGambar(url, headers, what, timeoutMs, maxBytes, secrets, maksAsli = 0) {
+    const batas = Date.now() + timeoutMs
+    let terakhir = null
+    let bolehFallback = false
+    for (let coba = 1; coba <= COBA_MAKS; coba++) {
+      const sisa = batas - Date.now()
+      if (sisa < 1500) break
+      let res
+      try {
+        res = await core.withTimeout(fetchAman(url, { headers: { ...headers, Range: 'bytes=0-0' }, timeoutMs: sisa, keepAlive: true, idleMs: IDLE_GAMBAR_MS, maxBytes }), sisa + 2000, what)
+      } catch (e) {
+        const pesan = scrub(e.message, secrets)
+        if (/terlalu besar/i.test(pesan)) throw errTerlaluBesar(maxBytes)
+        terakhir = new Error(pesan)
+        if (coba < COBA_MAKS && batas - Date.now() > 1500) await tunggu(Math.min(JEDA_COBA_MS * coba, Math.max(0, batas - Date.now() - 500)))
+        continue
+      }
+      if (res.status === 206) {
+        const cr = String(res.headers.get('content-range') || '')
+        const m = cr.match(/\/(\d+)\s*$/)
+        const total = m ? Number(m[1]) : 0
+        if (total > maxBytes) throw errTerlaluBesar(maxBytes)
+        if (maksAsli && total > maksAsli) throw new Error('gambar asli terlalu besar, memakai versi lebih kecil')
+        if (total > 0) {
+          const sisaSetelah = batas - Date.now()
+          if (sisaSetelah < 1500) break
+          try {
+            return await ambilRange(url, headers, total, what, sisaSetelah, maxBytes, secrets)
+          } catch (e) {
+            if (e.terlaluBesar) throw e
+            if (!e.rangeDiabaikan) throw e
+            terakhir = e
+            bolehFallback = true
+            break // server mengabaikan Range: pakai GET biasa di bawah
+          }
+        }
+        // total tidak terbaca: pakai GET biasa
+        const sisaAkhir = batas - Date.now()
+        if (sisaAkhir >= 1500) {
+          try {
+            return await ambilGambar(url, headers, what, sisaAkhir, maxBytes, secrets)
+          } catch (e) {
+            if (e.terlaluBesar) throw e
+            terakhir = e
+          }
+        }
+        throw terakhir || new Error(`${what} gagal: melewati batas waktu`)
+      }
+      if (res.status === 200) {
+        const buf = await res.buffer()
+        if (buf.length > maxBytes) throw errTerlaluBesar(maxBytes)
+        return buf
+      }
+      if (!res.ok) {
+        const e = new Error(`unduh gambar gagal (HTTP ${res.status})`)
+        e.status = res.status
+        if (!bisaDiulang(res.status)) throw e
+        terakhir = e
+      } else {
+        terakhir = new Error('server tidak mendukung unduhan Range')
+        bolehFallback = true
+        break
+      }
+      if (coba < COBA_MAKS && batas - Date.now() > 1500) await tunggu(Math.min(JEDA_COBA_MS * coba, Math.max(0, batas - Date.now() - 500)))
+    }
+    const sisaAkhir = batas - Date.now()
+    if (bolehFallback && sisaAkhir >= 1500) {
+      try {
+        return await ambilGambar(url, headers, what, sisaAkhir, maxBytes, secrets)
+      } catch (e) {
+        if (e.terlaluBesar) throw e
+        terakhir = e
+      }
+    }
+    throw terakhir || new Error(`${what} gagal: melewati batas waktu`)
+  }
+
+  // Coba kandidat URL berurutan (mis. gambar asli lalu sample_url) dalam satu anggaran waktu total.
+  async function unduhGambar(kandidat, headers, what, timeoutMs, maxBytes, secrets) {
+    const batas = Date.now() + timeoutMs
+    let terakhir = null
+    for (let i = 0; i < kandidat.length; i++) {
+      const sisa = batas - Date.now()
+      if (sisa < 1500) break
+      const adaBerikut = i < kandidat.length - 1
+      // Sisihkan sebagian waktu untuk kandidat berikutnya (sample_url) bila gambar asli gagal/lambat.
+      const jatah = adaBerikut ? Math.max(1500, Math.min(Math.floor(sisa * 0.65), JATAH_ASLI_MS)) : sisa
+      try {
+        return await unduhSatuGambar(kandidat[i], headers, what, jatah, maxBytes, secrets, adaBerikut ? BATAS_ASLI_BYTES : 0)
+      } catch (e) {
+        terakhir = e
+      }
+    }
+    throw terakhir || new Error(`${what} gagal: melewati batas waktu`)
   }
 
   // .danbooru <tag> [tag...] [rating:...]
@@ -167,16 +410,13 @@ module.exports = (api) => {
           return
         }
         const p = ok[Math.floor(Math.random() * ok.length)]
-        let imgUrl = p.file_url || p.large_file_url
-        if (String(imgUrl).startsWith('/')) imgUrl = `https://danbooru.donmai.us${imgUrl}`
-        const imgRes = await core.withTimeout(fetchAman(imgUrl, {
-          headers: { 'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`, Referer: 'https://danbooru.donmai.us/', Accept: 'image/*,*/*' },
-          timeoutMs,
-        }), timeoutMs + 2000, 'Unduh gambar Danbooru')
-        if (!imgRes.ok) throw new Error(`unduh gambar gagal (HTTP ${imgRes.status})`)
-        const buf = await imgRes.buffer()
+        const kandidat = daftarKandidat([absolutkanDanbooru(p.file_url), absolutkanDanbooru(p.large_file_url)])
         const maxBytes = (Number(v.foto_maks_mb) || 16) * 1024 * 1024
-        if (buf.length > maxBytes) { await reply(`❌ Gambar terlalu besar (${(buf.length / 1048576).toFixed(1)} MB).`); return }
+        const buf = await unduhGambar(kandidat, {
+          'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`,
+          Referer: 'https://danbooru.donmai.us/',
+          Accept: 'image/*,*/*',
+        }, 'Unduh gambar Danbooru', timeoutMs, maxBytes, [key])
         const tagText = String(p.tag_string || '').trim()
         const cap =
           `🖼️ Danbooru #${p.id}\n` +
@@ -189,7 +429,7 @@ module.exports = (api) => {
       } catch (e) {
         const why = scrub(e.message, [key])
         log(`❌ .danbooru gagal: ${why}`)
-        await reply(`❌ Gagal .danbooru: ${why}`).catch(() => {})
+        await reply(e.terlaluBesar ? `❌ ${why}` : `❌ Gagal .danbooru: ${why}`).catch(() => {})
       } finally { await react('') }
     })
   }
@@ -244,15 +484,13 @@ module.exports = (api) => {
           return
         }
         const p = ok[Math.floor(Math.random() * ok.length)]
-        const imgUrl = p.file_url || p.sample_url
-        const imgRes = await core.withTimeout(fetchAman(imgUrl, {
-          headers: { 'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`, Referer: 'https://gelbooru.com/', Accept: 'image/*,*/*' },
-          timeoutMs,
-        }), timeoutMs + 2000, 'Unduh gambar Gelbooru')
-        if (!imgRes.ok) throw new Error(`unduh gambar gagal (HTTP ${imgRes.status})`)
-        const buf = await imgRes.buffer()
+        const kandidat = daftarKandidat([p.file_url, p.sample_url])
         const maxBytes = (Number(v.foto_maks_mb) || 16) * 1024 * 1024
-        if (buf.length > maxBytes) { await reply(`❌ Gambar terlalu besar (${(buf.length / 1048576).toFixed(1)} MB).`); return }
+        const buf = await unduhGambar(kandidat, {
+          'User-Agent': `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`,
+          Referer: 'https://gelbooru.com/',
+          Accept: 'image/*,*/*',
+        }, 'Unduh gambar Gelbooru', timeoutMs, maxBytes, [key])
         const tagText = String(p.tags || '').trim()
         const cap =
           `🖼️ Gelbooru #${p.id}\n` +
@@ -265,7 +503,7 @@ module.exports = (api) => {
       } catch (e) {
         const why = scrub(e.message, [key])
         log(`❌ .gelbooru gagal: ${why}`)
-        await reply(`❌ Gagal .gelbooru: ${why}`).catch(() => {})
+        await reply(e.terlaluBesar ? `❌ ${why}` : `❌ Gagal .gelbooru: ${why}`).catch(() => {})
       } finally { await react('') }
     })
   }
