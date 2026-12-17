@@ -34,11 +34,12 @@ const ITEMS = [
   { id: 'serpihan_yokai', nama: 'Serpihan Yokai', jenis: 'material', slot: null, harga: 0, deskripsi: 'Serpihan energi yokai dari petualangan. Material untuk naik level & bintang fumo.' },
   { id: 'kristal_youkai', nama: 'Kristal Youkai', jenis: 'material', slot: null, harga: 0, deskripsi: 'Kristal energi yokai langka dari petualangan (drop langka). Material untuk upgrade level satu salinan item alat.' },
 
-  // Item pakai (non battle, habis dipakai): memulihkan HP satu fumo tim (persen dari HP maks).
-  { id: 'nazrin_pisang', nama: "Nazrin's Cheese Banana", jenis: 'pakai', slot: null, harga: 12, pulihHp: 10, deskripsi: 'Pisang keju kecil titipan Nazrin. Memulihkan 10% HP satu fumo.' },
-  { id: 'nazrin_pie', nama: "Nazrin's Golden Cheddar Pie", jenis: 'pakai', slot: null, harga: 30, pulihHp: 30, deskripsi: 'Pai cheddar keemasan. Memulihkan 30% HP satu fumo.' },
-  { id: 'nazrin_feast', nama: "Nazrin's Triple-Cheese Feast", jenis: 'pakai', slot: null, harga: 45, pulihHp: 40, deskripsi: 'Pesta tiga keju. Memulihkan 40% HP satu fumo.' },
-  { id: 'nazrin_ambrosia', nama: "Nazrin's Royal Ambrosia Cheesecake", jenis: 'pakai', slot: null, harga: 65, pulihHp: 50, deskripsi: 'Cheesecake ambrosia kerajaan. Memulihkan 50% HP satu fumo.' },
+  // Item pakai (non battle, habis dipakai): memulihkan HP dan/atau stamina fumo yang ditargetkan.
+  { id: 'nazrin_pisang', nama: "Nazrin's Cheese Banana", jenis: 'pakai', slot: null, harga: 12, pulihHp: 10, deskripsi: 'Pisang keju kecil titipan Nazrin. Memulihkan 10% HP per fumo.' },
+  { id: 'nazrin_pie', nama: "Nazrin's Golden Cheddar Pie", jenis: 'pakai', slot: null, harga: 30, pulihHp: 30, deskripsi: 'Pai cheddar keemasan. Memulihkan 30% HP per fumo.' },
+  { id: 'nazrin_feast', nama: "Nazrin's Triple-Cheese Feast", jenis: 'pakai', slot: null, harga: 45, pulihHp: 40, deskripsi: 'Pesta tiga keju. Memulihkan 40% HP per fumo.' },
+  { id: 'nazrin_ambrosia', nama: "Nazrin's Royal Ambrosia Cheesecake", jenis: 'pakai', slot: null, harga: 65, pulihHp: 50, deskripsi: 'Cheesecake ambrosia kerajaan. Memulihkan 50% HP per fumo.' },
+  { id: 'nazrin_energi', nama: "Nazrin's Energy Cheese", jenis: 'pakai', slot: null, harga: 35, pulihStamina: 25, deskripsi: 'Keju berenergi buatan Nazrin. Memulihkan 25 stamina per fumo.' },
 
   // Item tim (battle tim, dipasang di tim; maks 2 dan jenisTim tidak boleh sama). Sekali pakai: habis setelah 1 battle.
   { id: 'hourai_elixir', nama: 'Hourai Elixir', jenis: 'tim', jenisTim: 'kebangkitan', slot: null, harga: 140, revivePersen: 20, deskripsi: 'Elixir keabadian dari Eientei. Sekali pakai (habis setelah 1 battle): saat seluruh tim tumbang, semua fumo bangkit dengan 20% HP.' },
@@ -70,6 +71,14 @@ function teksEfek(efek) {
   return parts.join(' · ') || '-'
 }
 
+// Ringkasan efek item pakai (non battle) untuk toko/tas/bantuan.
+function teksPakai(item) {
+  const parts = []
+  if (item && item.pulihHp > 0) parts.push(`${item.pulihHp}% HP`)
+  if (item && item.pulihStamina > 0) parts.push(`${item.pulihStamina} stamina`)
+  return parts.length ? `Pulihkan ${parts.join(' & ')} per fumo` : '-'
+}
+
 // Biaya RPG Coin untuk upgrade satu salinan item dari level n ke n+1.
 // Jauh lebih mahal dari aturan lama (harga item x 5 x level^1,4; total Lv1->10 Ofuda Kayu 13.857 🪙).
 const biayaUpgradeItem = (item, level) => {
@@ -80,4 +89,4 @@ const biayaUpgradeItem = (item, level) => {
 // Lv1->2..Lv9->10 = 1,1,1,2,2,2,3,3,3 (total 18 kristal per salinan Lv10).
 const biayaMaterialUpgradeItem = (level) => Math.max(1, Math.ceil(Math.max(1, Math.floor(Number(level) || 1)) / 3))
 
-module.exports = { SLOTS, ITEMS, ITEM_BY_ID, SLOT_BY_ID, JENIS_LABEL, MATERIAL_ID, KRISTAL_ID, jenisItem, efekTotal, teksEfek, biayaUpgradeItem, biayaMaterialUpgradeItem }
+module.exports = { SLOTS, ITEMS, ITEM_BY_ID, SLOT_BY_ID, JENIS_LABEL, MATERIAL_ID, KRISTAL_ID, jenisItem, efekTotal, teksEfek, teksPakai, biayaUpgradeItem, biayaMaterialUpgradeItem }

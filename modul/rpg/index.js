@@ -8,7 +8,7 @@
 // Koleksi fumo tetap di fumo.json (modul gacha); modul ini memakai api.gacha.koleksi/pakaiDupe.
 // Batas yang bisa disetel (harga coin, maks level, maks tim, stamina, PvP) ada di pengaturan.ini [rpg].
 const { FUMO, seranganFumo, SKILL_KOMBO, skillAktif, biayaUpgrade, biayaMaterialLevel, BINTANG_MAKS, biayaBintang, statDasar, xpButuh, xpRpgButuh, xpPetualangan, hadiahLevelRpg, totalHadiahLevelRpg, XP_PVP } = require('./data-fumo')
-const { SLOTS, ITEMS, ITEM_BY_ID, SLOT_BY_ID, MATERIAL_ID, KRISTAL_ID, jenisItem, efekTotal, teksEfek, biayaUpgradeItem, biayaMaterialUpgradeItem } = require('./data-item')
+const { SLOTS, ITEMS, ITEM_BY_ID, SLOT_BY_ID, MATERIAL_ID, KRISTAL_ID, jenisItem, efekTotal, teksEfek, teksPakai, biayaUpgradeItem, biayaMaterialUpgradeItem } = require('./data-item')
 const { MAPS, cariMap } = require('./data-map')
 const { yokaiMap } = require('./data-yokai')
 
@@ -671,7 +671,7 @@ module.exports = (api) => {
       `▸ *.rpg item auto* — pasang item otomatis`,
       `▸ *.rpg pasang <slot> <item> <fumo>* — pasang item`,
       `▸ *.rpg lepas <slot> <fumo>* — lepas item`,
-      `▸ *.rpg pakai <item> <fumo>* — pulihkan HP satu fumo`,
+      `▸ *.rpg pakai <item> <fumo...>* — pulihkan HP/stamina (bisa banyak fumo, atau *all*)`,
       `▸ *.rpg upgradeitem <item> [salinan]* — naikkan level 1 salinan item`,
       '',
       '📈 *Upgrade fumo*',
@@ -697,6 +697,8 @@ module.exports = (api) => {
       `  Tiap salinan punya level sendiri, maks ${v.itemLevelMaks}`,
       `  Upgrade 1 salinan: ${ITEM_BY_ID[KRISTAL_ID].nama} + 🪙 (pilih nomor salinan)`,
       `• Item tim: sekali pakai, maks ${v.timItemMaks}, beda jenis`,
+      `• Item pakai: 1 item per fumo, bisa ke beberapa fumo sekaligus`,
+      `  (pisah dengan spasi/koma, atau *all* untuk semua fumo milikmu)`,
       `• Naik level/bintang fumo memulihkan HP & stamina fumo itu`,
       `• Health fumo (0-100%) tersimpan setelah battle`,
       `• Kombinasi fumo tertentu memberi skill otomatis`,
@@ -910,7 +912,7 @@ module.exports = (api) => {
     lines.push('• *.rpg tim auto* — susun tim otomatis')
     lines.push('• *.rpg tim pasang <item>* — pasang item tim')
     lines.push('• *.rpg tim lepas <item>* — lepas item tim')
-    lines.push('• *.rpg pakai <item> <fumo>* — pakai item')
+    lines.push('• *.rpg pakai <item> <fumo...>* — pakai item (bisa banyak fumo / all)')
     lines.push('• *.rpg stat <fumo>* — lihat stat satu fumo')
     return lines.join('\n')
   }
@@ -941,7 +943,7 @@ module.exports = (api) => {
     lines.push('', '🍌 *Item Pakai (habis dipakai)*')
     for (const it of ITEMS.filter((x) => jenisItem(x) === 'pakai')) {
       lines.push(`${no.get(it.id)}. *${it.nama}* — ${it.harga} 🪙`)
-      lines.push(`   Pulihkan ${it.pulihHp}% HP satu fumo`)
+      lines.push(`   ${teksPakai(it)}`)
       lines.push(`   _${it.deskripsi}_`)
     }
     lines.push('', `🎒 *Item Tim (sekali pakai, maks ${v.timItemMaks}, beda jenis)*`)
@@ -961,7 +963,7 @@ module.exports = (api) => {
     lines.push('')
     lines.push('Beli: *.rpg store beli <nomor|nama> [jumlah]* (alias *.rpg store buy*)')
     lines.push('atau *.rpg beli <nomor|nama> [jumlah]* — contoh: .rpg beli 1 2')
-    lines.push('Pakai item: *.rpg pakai <item> <fumo>*')
+    lines.push('Pakai item: *.rpg pakai <item> <fumo...>* (bisa banyak fumo / all)')
     lines.push('Pasang item tim: *.rpg tim pasang <item>*')
     return lines.join('\n')
   }
@@ -1000,7 +1002,7 @@ module.exports = (api) => {
         lines.push('', '🍌 *Item Pakai*')
         for (const id of listPakai) {
           lines.push(`• *${ITEM_BY_ID[id].nama}* ×${rec.item[id].jumlah}`)
-          lines.push(`   Pulihkan ${ITEM_BY_ID[id].pulihHp}% HP satu fumo`)
+          lines.push(`   ${teksPakai(ITEM_BY_ID[id])}`)
         }
       }
       const listTim = ids.filter((id) => jenisItem(ITEM_BY_ID[id]) === 'tim')
@@ -1045,7 +1047,7 @@ module.exports = (api) => {
     lines.push('• *.rpg pasang <slot> <item> <fumo>* — pasang item')
     lines.push('• *.rpg lepas <slot> <fumo>* — lepas item')
     lines.push('• *.rpg item auto* — pasang item otomatis ke fumo tim')
-    lines.push('• *.rpg pakai <item> <fumo>* — pakai item')
+    lines.push('• *.rpg pakai <item> <fumo...>* — pakai item (bisa banyak fumo / all)')
     lines.push('• *.rpg upgradeitem <item> [salinan]* — naikkan level satu salinan')
     lines.push('• *.rpg tim pasang <item>* — pasang item tim')
     lines.push('• *.rpg tim lepas <item>* — lepas item tim')
@@ -1360,31 +1362,112 @@ module.exports = (api) => {
     const p = await pemain(c)
     if (p.err) return c.reply(p.err)
     const me = p.me
-    const toks = String(rest || '').split(/\s+/).filter(Boolean)
-    if (toks.length < 2) return c.reply(`🍌 Gunakan: *.rpg pakai <item> <fumo>*\nContoh: .rpg pakai Nazrin's Cheese Banana Reimu\nItem pakai memulihkan HP satu fumo (maks 100%).`)
     const owned = koleksiOf(me.key)
     if (!owned) return c.reply('❌ Koleksi fumo tidak tersedia. Coba lagi nanti.')
-    const f = cariFumo(owned, toks[toks.length - 1])
-    if (f.error) return c.reply(fumoErr(f))
-    const itemQ = toks.slice(0, -1).join(' ')
-    const hit = cocokItem(itemQ, ITEMS.filter((it) => jenisItem(it) === 'pakai'))
-    if (hit.error === 'ambigu') return c.reply(`❓ Nama item kurang jelas: ${hit.list.join(', ')}?`)
-    if (hit.error) return c.reply('❌ Item pakai tidak dikenal. Cek *.rpg store*.')
-    const it = hit.item
     const { rec } = recOf(me.key)
+    const itemPakai = ITEMS.filter((it) => jenisItem(it) === 'pakai')
+    const usagePakai = `🍌 Gunakan: *.rpg pakai <item> <fumo...>*\nContoh: .rpg pakai Nazrin's Cheese Banana Reimu Marisa\nBisa beberapa fumo sekaligus (pisah spasi/koma) atau *all* untuk semua fumo milikmu.\nSatu item dipakai per fumo (maks HP 100%, stamina maks).`
+    const raw = String(rest || '').replace(/,/g, ' ').trim()
+    if (!raw) return c.reply(usagePakai)
+    if (cocokItem(raw, itemPakai).item) return c.reply(usagePakai)
+    // Cari batas nama item: coba awalan terpanjang lalu makin pendek sampai cocok sebagian/satu item.
+    const kata = raw.split(/\s+/).filter(Boolean)
+    let it = null
+    let sisaKata = null
+    for (let i = kata.length - 1; i >= 1; i--) {
+      const hit = cocokItem(kata.slice(0, i).join(' '), itemPakai)
+      if (hit.item) { it = hit.item; sisaKata = kata.slice(i); break }
+      if (hit.error === 'ambigu') return c.reply(`❓ Nama item kurang jelas: ${hit.list.join(', ')}?`)
+    }
+    if (!it) {
+      if (kata.length < 2) return c.reply(usagePakai)
+      const hit = cocokItem(kata.slice(0, -1).join(' '), itemPakai)
+      if (hit.error === 'ambigu') return c.reply(`❓ Nama item kurang jelas: ${hit.list.join(', ')}?`)
+      return c.reply('❌ Item pakai tidak dikenal. Cek *.rpg store*.')
+    }
+    const q = sisaKata.join(' ').replace(/,/g, ' ').trim()
+    if (!q) return c.reply(usagePakai)
     const inv = rec.item[it.id]
     if (!inv || inv.jumlah < 1) return c.reply(`❌ Kamu belum punya *${it.nama}*. Beli di *.rpg store*.`)
-    const st = ensureFumo(rec, f.name)
+    const semua = Object.keys(owned).filter((n) => FUMO[n] && (owned[n] || 0) > 0)
+    let target = []
+    if (q.toLowerCase() === 'all') {
+      if (!semua.length) return c.reply('❌ Belum punya fumo. Tarik *.gacha* dulu.')
+      target = semua
+    } else {
+      for (const tok of q.split(/\s+/).filter(Boolean)) {
+        const f = cariFumo(owned, tok)
+        if (f.error) return c.reply(fumoErr(f))
+        if (target.includes(f.name)) return c.reply(`❌ *${f.name}* ditulis dua kali.`)
+        target.push(f.name)
+      }
+    }
     const now = Date.now()
-    const cur = hpSekarang(st, now)
-    if (cur >= 100) return c.reply(`❤️ HP *${f.name}* sudah penuh (100%).`)
-    const setelah = Math.min(100, cur + it.pulihHp)
-    setHp(st, setelah, now)
-    inv.jumlah -= 1
+    const rencana = []
+    const penuh = []
+    for (const nama of target) {
+      const ada = rec.fumo[nama]
+      const st = ada || { level: 1, bintang: 1, pakai: pakaiKosong() }
+      const sebelumHp = ada ? hpSekarang(st, now) : 100
+      const sebelumStam = ada ? staminaSekarang(st, now) : V().rpg_stamina_maks
+      const hpKurang = it.pulihHp > 0 && sebelumHp < 100
+      const stamKurang = it.pulihStamina > 0 && sebelumStam < V().rpg_stamina_maks
+      if (!hpKurang && !stamKurang) { penuh.push(nama); continue }
+      rencana.push({ nama, st, ada, sebelumHp, sebelumStam, hpKurang, stamKurang })
+    }
+    if (!rencana.length) {
+      if (target.length === 1) {
+        const nama = target[0]
+        const st = rec.fumo[nama]
+        const hp = st ? hpSekarang(st, now) : 100
+        const stm = st ? staminaSekarang(st, now) : V().rpg_stamina_maks
+        if (it.pulihHp > 0 && it.pulihStamina > 0) return c.reply(`❤️ HP & ⚡ stamina *${nama}* sudah penuh (❤️${hp}% · ⚡${stm}/${V().rpg_stamina_maks}).`)
+        if (it.pulihStamina > 0) return c.reply(`⚡ Stamina *${nama}* sudah penuh (${stm}/${V().rpg_stamina_maks}).`)
+        return c.reply(`❤️ HP *${nama}* sudah penuh (100%).`)
+      }
+      const label = it.pulihStamina > 0 && !(it.pulihHp > 0) ? '⚡ Stamina' : (it.pulihHp > 0 && it.pulihStamina > 0 ? '❤️ HP & ⚡ stamina' : '❤️ HP')
+      return c.reply(`ℹ️ ${label} semua fumo target sudah penuh${penuh.length ? ` (*${penuh.join('*, *')}*)` : ''}.`)
+    }
+    if (inv.jumlah < rencana.length) {
+      return c.reply(`❌ *${it.nama}* kurang: butuh ${rencana.length} untuk ${rencana.map((r) => `*${r.nama}*`).join(', ')}, kamu punya ${inv.jumlah}.\nTarget yang perlu dipulihkan: ${rencana.map((r) => r.nama).join(', ')}`)
+    }
+    const hasil = []
+    for (const r of rencana) {
+      const st = r.ada ? r.st : ensureFumo(rec, r.nama)
+      const baris = { nama: r.nama, hp0: r.sebelumHp, hp1: r.sebelumHp, stam0: r.sebelumStam, stam1: r.sebelumStam }
+      if (r.ada) {
+        // Waktu pulih bertahap tidak boleh melompati waktu sekarang saat nilai diubah.
+        hpSekarang(st, now)
+        staminaSekarang(st, now)
+      }
+      if (r.hpKurang) {
+        baris.hp1 = Math.min(100, r.sebelumHp + it.pulihHp)
+        setHp(st, baris.hp1, now)
+      }
+      if (r.stamKurang) {
+        baris.stam1 = Math.min(V().rpg_stamina_maks, r.sebelumStam + it.pulihStamina)
+        setStamina(st, baris.stam1, now)
+      }
+      hasil.push(baris)
+    }
+    inv.jumlah -= hasil.length
     if (inv.jumlah <= 0) delete rec.item[it.id]
     persist()
-    api.log(`⚔️ .rpg pakai ${me.key} ${it.id} x1 -> ${f.name} hp ${cur}% -> ${setelah}%`)
-    return c.reply(`🍌 *${f.name}* memakai *${it.nama}*.\n❤️ HP: ${cur}% → ${setelah}% (+${setelah - cur}%)\n🎒 Sisa *${it.nama}*: ${Math.max(0, inv.jumlah)}`)
+    const sisa = Math.max(0, inv.jumlah)
+    api.log(`⚔️ .rpg pakai ${me.key} ${it.id} x${hasil.length} -> ${hasil.map((h) => `${h.nama} hp ${h.hp0}%->${h.hp1}% stam ${h.stam0}->${h.stam1}`).join(', ')}`)
+    const lines = hasil.length === 1
+      ? [`🍌 *${hasil[0].nama}* memakai *${it.nama}*.`]
+      : [`🍌 *${it.nama}* dipakai ke ${hasil.length} fumo.`]
+    for (const h of hasil) {
+      const ef = []
+      if (it.pulihHp > 0) ef.push(`❤️ HP: ${h.hp0}% → ${h.hp1}%${h.hp1 > h.hp0 ? ` (+${h.hp1 - h.hp0}%)` : ''}`)
+      if (it.pulihStamina > 0) ef.push(`⚡ Stamina: ${h.stam0} → ${h.stam1}${h.stam1 > h.stam0 ? ` (+${h.stam1 - h.stam0})` : ''}`)
+      if (hasil.length === 1) lines.push(...ef)
+      else lines.push(`• *${h.nama}* — ${ef.join(' · ')}`)
+    }
+    if (penuh.length) lines.push(`ℹ️ Dilewati (sudah penuh): ${penuh.map((n) => `*${n}*`).join(', ')}`)
+    lines.push(`🎒 Sisa *${it.nama}*: ${sisa}`)
+    return c.reply(lines.join('\n'))
   }
 
   // Upgrade satu salinan item alat: butuh Kristal Youkai + RPG Coin, naik tajam tiap level.
@@ -2204,7 +2287,7 @@ module.exports = (api) => {
 ▸ *.rpg adu @user* · *.rpg terima* / *.rpg tolak* — adu PvP antar pemain (grup)
 ▸ *.rpg store* — katalog item bernomor · *.rpg beli <nomor|nama> [jumlah]* — beli item
 ▸ *.rpg item* — tas item · *.rpg item auto* — pasang item otomatis
-▸ *.rpg pakai <item> <fumo>* — pakai item (pulihkan HP satu fumo)
+▸ *.rpg pakai <item> <fumo...>* — pakai item (HP/stamina, bisa banyak fumo / all)
 ▸ *.rpg pasang <slot> <item> <fumo>* · *.rpg lepas <slot> <fumo>*
 ▸ *.rpg tim pasang <item>* · *.rpg tim lepas <item>* — item tim sekali pakai (maks ${V().rpg_tim_item_maks})
 ▸ *.rpg upgrade <fumo>* — naikkan level fumo (material + RPG Coin)
