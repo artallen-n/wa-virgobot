@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.28%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.29%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -333,10 +333,10 @@ Semua orang boleh memakainya di grup maupun chat pribadi, tanpa `.daftar` dan ta
 ### Pencarian booru `.danbooru` / `.gelbooru` dan `.kodenuklir` (NSFW)
 
 - **`.danbooru <tag>`** dan **`.gelbooru <tag>`** mencari satu gambar acak dari Danbooru/Gelbooru. Bisa beberapa tag sekaligus, dipisah spasi atau koma, dan boleh menyebut rating (`rating:general`, `rating:sensitive`, `rating:questionable`, `rating:explicit`; singkatan `rating:g`/`s`/`q`/`e` juga diterima). Contoh: `.gelbooru 1girl,blue_archive,rating:general`. Isi kunci API di `start.bat`/`start.sh`: `DANBOORU_USERNAME` + `DANBOORU_API_KEY`, dan `GELBOORU_USER_ID` + `GELBOORU_API_KEY`.
-- **`.kodenuklir <kode>`** (alias **`.nhentai`**) mengirim gallery nhentai sebagai **PDF** (contoh: `.kodenuklir 177013`, boleh juga link `https://nhentai.net/g/177013/`). Isi env `NHENTAI_API_KEY` di `start.bat`/`start.sh`.
+- **`.kodenuklir <kode>`** (alias **`.nhentai`**) mengirim gallery nhentai sebagai **PDF** (contoh: `.kodenuklir 177013`, boleh juga link `https://nhentai.net/g/177013/`). Isi env `NHENTAI_API_KEY` di `start.bat`/`start.sh`. Halaman diunduh paralel (bawaan 2 sekaligus, `nhentai_paralel`), tiap halaman otomatis dicoba ulang bergiliran ke semua server CDN dari nhentai; halaman JPEG yang sudah cukup kecil tidak diubah ulang dengan ffmpeg (lebih cepat).
 - **Konten dewasa memakai `.nsfw`** (lihat bagian `.pixiv` dan `.nsfw` di atas; bisa diatur per grup oleh admin grup/owner atau bawaan bot oleh owner): `.kodenuklir` menolak jalan bila `.nsfw` nonaktif di grup/chat itu. `.danbooru`/`.gelbooru` saat `.nsfw` nonaktif hanya bisa mencari rating aman (`rating:general`); meminta rating dewasa (`sensitive`/`questionable`/`explicit`) ditolak dan tanpa `.nsfw` hasil dewasa tidak ditampilkan. Hasil dewasa baru ditampilkan setelah `.nsfw` aktif.
 - **Tag yang dikecualikan** diatur di `pengaturan.ini` bagian `[gambar]`: `booru_exclude_tag = loli,shota,scat` (pisah koma, kosongkan untuk menonaktifkan). Tag itu dibuang dari hasil `.danbooru`/`.gelbooru`; gallery `.kodenuklir` yang memuat salah satunya ditolak. Restart bot setelah mengubah.
-- **Batas waktu** bisa dinaikkan bila internet lambat, di `pengaturan.ini` `[gambar]`: `booru_timeout_detik` (bawaan 30, berlaku untuk cari data dan unduh gambar `.danbooru`/`.gelbooru`) dan `nhentai_timeout_detik` (bawaan 30, per permintaan data/CDN/halaman `.kodenuklir`). Rentang 5-600 detik; restart bot setelah mengubah. Total satu perintah `.kodenuklir` tetap dibatasi `timeout_tugas_menit` di `[antrean]`.
+- **Batas waktu & kecepatan** bisa diatur bila internet lambat, di `pengaturan.ini` `[gambar]`: `booru_timeout_detik` (bawaan 30, berlaku untuk cari data dan unduh gambar `.danbooru`/`.gelbooru`), `nhentai_timeout_detik` (bawaan 30, total waktu satu halaman `.kodenuklir`; percobaan yang menggantung diputus 6-12 detik lalu pindah server) dan `nhentai_paralel` (bawaan 2, rentang 1-8, jumlah halaman yang diunduh bersamaan; di internet lambat 2 paling stabil). Rentang 5-600 detik; restart bot setelah mengubah. Total satu perintah `.kodenuklir` tetap dibatasi `timeout_tugas_menit` di `[antrean]` (naikkan, mis. 20, untuk gallery besar yang lambat).
 
 ### Penerjemah `.translate` (alias `.tr` `.terjemah` `.terjemahkan`)
 
@@ -418,7 +418,8 @@ antispam_reset_menit = 10  # pelanggaran direset bila tidak spam lagi selama ini
 booru_exclude_tag = loli,shota,scat  # tag yang dikecualikan di .danbooru/.gelbooru/.kodenuklir
 pixiv_tampilkan_ai = tidak  # ya/tidak: tampilkan hasil AI di .pixiv (bawaan tidak)
 booru_timeout_detik = 30   # batas waktu satu permintaan .danbooru/.gelbooru (5-600)
-nhentai_timeout_detik = 30 # batas waktu satu permintaan .kodenuklir (5-600)
+nhentai_timeout_detik = 30 # total waktu satu halaman .kodenuklir (5-600)
+nhentai_paralel = 2        # halaman .kodenuklir diunduh bersamaan (1-8)
 jualorgan_aktif = ya       # ya/tidak: buka-tutup pasar gelap .jualorgan (tidak = dibarikade polisi)
 ```
 

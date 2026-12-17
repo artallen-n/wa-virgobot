@@ -1,7 +1,10 @@
 // modul/_inti/jaringan.js — pengambilan HTTP yang tetap jalan saat DNS diblokir ISP (DoH).
 // Helper murni (bukan pola (core) =>): di-require langsung oleh modul booru dan nhentai.
-// Cara kerja: host di-resolve lewat DNS-over-HTTPS (dns.google lalu cloudflare-dns.com), lalu disambung langsung
-// ke IP hasil DoH dengan SNI/header Host asli. Kalau DoH gagal, fetch bawaan dipakai sebagai cadangan.
+// Cara kerja: host di-resolve lewat DNS-over-HTTPS (dns.google dan cloudflare-dns.com paralel, yang tercepat dipakai),
+// lalu disambung langsung ke IP hasil DoH dengan SNI/header Host asli. Kalau DoH gagal, fetch bawaan dipakai sebagai cadangan.
+// Semua percobaan dalam satu panggilan fetchAman berbagi satu batas waktu (`timeoutMs`): sisa waktu dibagi rata ke IP
+// yang belum dicoba dan sebagian kecil disisihkan untuk jalur cadangan, jadi satu IP yang menggantung tidak menghabiskan
+// seluruh anggaran. Opsi `keepAlive: true` memakai ulang koneksi TLS per host+IP (dipakai .kodenuklir yang mengunduh banyak halaman).
 // Tidak membaca pengaturan sendiri; kunci API tidak pernah dicetak ke pesan galat.
 
 const net = require('net')
@@ -14,6 +17,8 @@ const DOH = [
   { url: 'https://cloudflare-dns.com/dns-query', headers: { accept: 'application/dns-json' } },
 ]
 const dnsCache = new Map() // host -> { ips, exp }
+const dnsInflight = new Map() // host -> Promise<ips> (gabungan permintaan bersamaan)
+const agents = new Map() // 'https://host:port|ip' -> Agent keepAlive
 
 function teksGalat(e) {
   const c = e && e.cause
@@ -21,29 +26,51 @@ function teksGalat(e) {
   return [e && e.message, kode && kode !== e.message ? `(${kode})` : ''].filter(Boolean).join(' ')
 }
 
-async function resolveDoH(host) {
+// Query DoH: dua penyedia dijalankan bersamaan, jawaban valid pertama yang dipakai.
+async function resolveDoH(host, maxMs) {
   if (net.isIP(host)) return [host]
   const cached = dnsCache.get(host)
   if (cached && cached.exp > Date.now()) return cached.ips
-  for (const d of DOH) {
+  const ada = dnsInflight.get(host)
+  if (ada) return ada
+  const ms = Number(maxMs) > 0 ? Math.max(500, Math.min(8000, Number(maxMs))) : 8000
+  const p = (async () => {
     try {
-      const res = await fetch(`${d.url}?name=${encodeURIComponent(host)}&type=A`, {
-        headers: d.headers,
-        signal: AbortSignal.timeout(8000),
-      })
-      if (!res.ok) continue
-      const j = await res.json()
-      const jawab = Array.isArray(j && j.Answer) ? j.Answer : []
-      const ips = [...new Set(jawab
-        .filter((a) => a && Number(a.type) === 1 && net.isIP(String(a.data)) === 4)
-        .map((a) => String(a.data)))]
-      if (ips.length) {
-        dnsCache.set(host, { ips, exp: Date.now() + CACHE_TTL_MS })
-        return ips
-      }
-    } catch {}
+      const ips = await Promise.any(DOH.map(async (d) => {
+        const res = await fetch(`${d.url}?name=${encodeURIComponent(host)}&type=A`, {
+          headers: d.headers,
+          signal: AbortSignal.timeout(ms),
+        })
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const j = await res.json()
+        const jawab = Array.isArray(j && j.Answer) ? j.Answer : []
+        const list = [...new Set(jawab
+          .filter((a) => a && Number(a.type) === 1 && net.isIP(String(a.data)) === 4)
+          .map((a) => String(a.data)))]
+        if (!list.length) throw new Error('tidak ada A')
+        return list
+      }))
+      dnsCache.set(host, { ips, exp: Date.now() + CACHE_TTL_MS })
+      return ips
+    } catch {
+      throw new Error(`DNS DoH gagal untuk ${host}`)
+    }
+  })()
+  dnsInflight.set(host, p)
+  try { return await p } finally { dnsInflight.delete(host) }
+}
+
+// Agent keep-alive per host+IP (kunci terpisah supaya soket yang dipakai ulang jelas milik IP yang sama).
+function agentUntuk(isHttps, u, ip) {
+  const port = u.port || (isHttps ? 443 : 80)
+  const key = `${isHttps ? 'https' : 'http'}://${u.hostname}:${port}|${ip}`
+  let a = agents.get(key)
+  if (!a) {
+    const Agent = isHttps ? https.Agent : http.Agent
+    a = new Agent({ keepAlive: true, maxSockets: 6, maxFreeSockets: 4, timeout: 60000, scheduling: 'lifo' })
+    agents.set(key, a)
   }
-  throw new Error(`DNS DoH gagal untuk ${host}`)
+  return a
 }
 
 // Satu permintaan HTTP ke IP tertentu (Host & SNI tetap nama domain aslinya).
@@ -69,7 +96,7 @@ function mintaSekali(urlStr, o, ip) {
     req = lib.request(u, {
       method: (o.method || 'GET').toUpperCase(),
       headers: { ...(o.headers || {}) },
-      agent: false,
+      agent: o.keepAlive ? agentUntuk(lib === https, u, ip) : false,
       lookup: (hostname, opts, cb) => {
         const family = net.isIP(ip) || 4
         if (opts && opts.all) return cb(null, [{ address: ip, family }])
@@ -118,31 +145,50 @@ function bungkus(status, headers, buf) {
 }
 
 // Ambil URL (GET, ikuti redirect) dan kembalikan objek mirip Response: { ok, status, headers.get, json, text, buffer, arrayBuffer }.
-// o: { headers, timeoutMs, maxBytes, maxRedirects }
+// o: { headers, timeoutMs, maxBytes, maxRedirects, keepAlive }
 async function fetchAman(urlStr, o = {}) {
   const timeoutMs = Number(o.timeoutMs) > 0 ? Number(o.timeoutMs) : 25000
   const maxByte = Number(o.maxBytes) > 0 ? Number(o.maxBytes) : 0
   const maxRedirect = Number.isFinite(Number(o.maxRedirects)) ? Number(o.maxRedirects) : 5
   const headers = { ...(o.headers || {}) }
+  const keepAlive = !!o.keepAlive
+  const batasAkhir = Date.now() + timeoutMs
+  // Sisihkan sebagian waktu untuk jalur cadangan fetch biasa (kalau DoH gagal/timeout).
+  const cadanganMs = timeoutMs > 6000 ? Math.min(5000, Math.floor(timeoutMs / 4)) : 0
+  const batasDoh = batasAkhir - cadanganMs
+  const sisa = (batas) => batas - Date.now()
   let dohGalat = null
+  let ipGalat = [] // "ip: alasan" percobaan terakhir, untuk pesan galat yang jelas
 
   // Jalur utama: DoH -> sambung langsung ke IP
   try {
     let now = String(urlStr)
     for (let hop = 0; hop <= maxRedirect; hop++) {
+      if (sisa(batasDoh) <= 0) throw new Error('waktu habis sebelum permintaan dikirim')
       const u = new URL(now)
-      const ips = await resolveDoH(u.hostname)
+      let ips
+      try {
+        ips = await resolveDoH(u.hostname, sisa(batasDoh))
+      } catch (e) {
+        dohGalat = e
+        throw e
+      }
       let hasil = null
-      let galatIp = null
-      for (const ip of ips) {
+      ipGalat = []
+      for (let idx = 0; idx < ips.length; idx++) {
+        const kiri = sisa(batasDoh)
+        if (kiri <= 0) break
+        // Bagi rata sisa waktu ke IP yang belum dicoba supaya satu IP menggantung tidak menghabiskan anggaran.
+        const jatah = Math.max(1, Math.floor(kiri / (ips.length - idx)))
+        const ip = ips[idx]
         try {
-          hasil = await mintaSekali(now, { method: o.method || 'GET', headers, timeoutMs, maxBytes: maxByte }, ip)
+          hasil = await mintaSekali(now, { method: o.method || 'GET', headers, timeoutMs: jatah, maxBytes: maxByte, keepAlive }, ip)
           break
         } catch (e) {
-          galatIp = e
+          ipGalat.push(`${ip}: ${teksGalat(e)}`)
         }
       }
-      if (!hasil) throw galatIp || new Error('tidak ada IP yang bisa dihubungi')
+      if (!hasil) throw new Error(ipGalat.length ? `semua IP gagal (${ipGalat.join('; ')})` : 'waktu habis')
       const lokasi = hasil.headers && hasil.headers.location
       if ([301, 302, 303, 307, 308].includes(hasil.status) && lokasi) {
         if (hop === maxRedirect) throw new Error('terlalu banyak redirect')
@@ -156,16 +202,17 @@ async function fetchAman(urlStr, o = {}) {
       return bungkus(hasil.status, hasil.headers, hasil.buf)
     }
   } catch (e) {
-    dohGalat = e
+    if (!dohGalat) dohGalat = e
   }
 
   // Cadangan: fetch bawaan (mis. DoH ikut diblokir, atau domain cuma bisa lewat DNS lokal)
+  const sisaLangsung = Math.max(1000, sisa(batasAkhir))
   try {
     const res = await fetch(String(urlStr), {
       method: (o.method || 'GET').toUpperCase(),
       headers: o.headers,
       redirect: 'follow',
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: AbortSignal.timeout(sisaLangsung),
     })
     if (maxByte && Number(res.headers.get('content-length') || 0) > maxByte) throw new Error('hasil terlalu besar')
     const buf = Buffer.from(await res.arrayBuffer())

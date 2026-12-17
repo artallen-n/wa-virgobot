@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **53 modul fitur**, **103 kunci `pengaturan.ini`** (83 angka + 20 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.500 baris, versi menu `1.5.28 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **53 modul fitur**, **104 kunci `pengaturan.ini`** (84 angka + 20 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.500 baris, versi menu `1.5.29 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -187,7 +187,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `unduh/` (+`kit.js`) | .dl .dla .play .spotify .nndsearch .sauce .del .fb .ig .yt .tt .x .nnd | unduh, audio, carigambar, lainnya | direct; mesin `_inti/unduh.js`; `kit.js` = balasan angka; §9.4–9.5 |
 | `gambar/` | .pin .pixiv .nsfw | carigambar, pengaturan | direct; mesin `_inti/gambar.js`; `.nsfw` = sakelar konten dewasa untuk Pixiv, `.sauce`, booru, `.kodenuklir`: di chat pribadi owner mengatur bawaan bot (`config.json: nsfwPixiv`), di grup admin grup/owner mengatur grup itu (`nsfwGroups`), dibaca lewat `core.nsfwAktif(jid)`; `.pixiv` saat NSFW aktif = campuran acak SFW + R-18, hasil AI (`aiType 2`) disembunyikan kecuali `pixiv_tampilkan_ai = ya` (`[gambar]`); §9.13 |
 | `booru/` | .danbooru .gelbooru | carigambar | direct; pencarian gambar Danbooru/Gelbooru; beberapa tag dipisah spasi/koma + `rating:general/sensitive/questionable/explicit` (singkatan `g/s/q/e`); env `DANBOORU_USERNAME`/`DANBOORU_API_KEY`, `GELBOORU_USER_ID`/`GELBOORU_API_KEY`; hasil dewasa wajib `.nsfw` aktif untuk grup/chat itu (`core.nsfwAktif(jid)`; saat nonaktif rating dewasa ditolak, hanya `general`); tag kecuali `booru_exclude_tag` (`[gambar]`); §9.13 |
-| `nhentai/` | .kodenuklir (alias `.nhentai`) | carigambar | direct; kirim gallery nhentai sebagai PDF (API v2 + `/api/v2/cdn`, halaman diubah JPEG lewat ffmpeg lalu dirangkai PDF); wajib `.nsfw` aktif (`core.nsfwAktif(jid)`) + env `NHENTAI_API_KEY`; tag kecuali `booru_exclude_tag`; §9.13 |
+| `nhentai/` | .kodenuklir (alias `.nhentai`) | carigambar | direct; kirim gallery nhentai sebagai PDF (API v2 + `/api/v2/cdn`, halaman diunduh paralel `nhentai_paralel` dengan rotasi server CDN + retry, diubah JPEG lewat ffmpeg hanya bila perlu lalu dirangkai PDF); wajib `.nsfw` aktif (`core.nsfwAktif(jid)`) + env `NHENTAI_API_KEY`; tag kecuali `booru_exclude_tag`; §9.13 |
 | `hd/` | .hd | alatgambar | direct; waifu2x/realcugan lokal → API cadangan; wajib `.daftar`; limit `limit_hd_harian`; §9.9 |
 | `rembg/` | .rembg | alatgambar | direct; rembg lokal → API cadangan; wajib `.daftar`; limit `limit_rembg_harian`; §9.9 |
 | `crop/` | .crop | alatgambar | direct; potong tengah via ffmpeg; §9.6 |
@@ -301,7 +301,7 @@ Kenapa penting:
 | `datanegara.js` | data negara (helper murni) | array `{ flag, name, names, region, capital, clue }` |
 | `kuisbank.js` | mesin kuis bank soal generik (helper murni) | `buatKuisBank`, `bacaBank`, `norm`; §9.13 |
 | `kuistebak.js` | mesin kuis tebak nama (helper murni) | `buatKuisTebak`, `norm`, `samarkan`; §9.13 |
-| `jaringan.js` | HTTP tahan blokir DNS via DoH (helper murni) | `fetchAman`, `resolveDoH`; hasil mirip `Response` (`ok`, `status`, `headers.get`, `json`, `text`, `buffer`, `arrayBuffer`), cache IP 10 menit; §9.13 |
+| `jaringan.js` | HTTP tahan blokir DNS via DoH (helper murni) | `fetchAman`, `resolveDoH`; hasil mirip `Response` (`ok`, `status`, `headers.get`, `json`, `text`, `buffer`, `arrayBuffer`), cache IP 10 menit, DoH paralel, satu deadline bersama dibagi ke tiap IP, `keepAlive` opsional; §9.13 |
 
 \* = `let` yang diakses lewat getter (§6.2 butir 3).
 
@@ -372,7 +372,8 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 | gambar | `hd_skala` · `hd_input_maks_px` · `hd_timeout_menit` · `waifu2x_noise` · `realcugan_noise` · `rembg_timeout_menit` · `api_timeout_detik` · `api_hasil_maks_mb` · `ai_gambar_maks_px` · `ai_video_frame_detik` | 2 · 2560 · 5 · 1 · -1 · 3 · 60 · 40 · 1024 · 0 | dibaca `hd/`, `rembg/`, `ai/` lewat `core.PENGATURAN.v` |
 | gambar | `booru_exclude_tag` (kunci teks) | `loli,shota,scat` | tag yang dikecualikan di `.danbooru`/`.gelbooru`/`.kodenuklir`; pisah koma; kosong = tidak ada; dibaca `booru/` dan `nhentai/` lewat `core.PENGATURAN.v`; §9.13 |
 | gambar | `pixiv_tampilkan_ai` (kunci teks) | `tidak` | `ya`/`tidak`: tampilkan ilustrasi hasil AI (`aiType === 2` / `illustAiType === 2`) di `.pixiv` (pencarian dan link); bawaan tidak (disembunyikan); dibaca `_inti/gambar.js` dan `gambar/index.js` lewat `core.PENGATURAN.v.pixiv_tampilkan_ai === true`; §9.13 |
-| gambar | `booru_timeout_detik` · `nhentai_timeout_detik` | 30 · 30 | batas waktu satu permintaan `.danbooru`/`.gelbooru` (JSON & unduh gambar) dan `.kodenuklir` (gallery, CDN, tiap halaman); rentang 5-600; dibaca `booru/` dan `nhentai/` lewat `core.PENGATURAN.v`; §9.13 |
+| gambar | `booru_timeout_detik` · `nhentai_timeout_detik` | 30 · 30 | batas waktu satu permintaan `.danbooru`/`.gelbooru` (JSON & unduh gambar) dan `.kodenuklir` (gallery, CDN, total tiap halaman); rentang 5-600; dibaca `booru/` dan `nhentai/` lewat `core.PENGATURAN.v`; §9.13 |
+| gambar | `nhentai_paralel` | 2 | jumlah halaman `.kodenuklir` yang diunduh bersamaan (rentang 1-8); `nhentai/`; §9.13 |
 | limit | `limit_ai_harian` · `limit_hd_harian` · `limit_rembg_harian` | 5 · 5 · 5 | tidak ada konstanta lama (fitur baru); dibaca `ai/`, `hd/`, `rembg/` lewat `core.PENGATURAN.v`, dipakai `_inti/limitharian.js`; 0 = ditutup untuk member; sakelar `limit_harian_aktif` (kunci teks) mematikan semua hitungan; §9.13 |
 | limit | `limit_translate_ai_harian` · `translate_maks_karakter` | 5 · 1500 | dibaca `translate/`; panjang teks maksimal `.translate` (karakter), rentang 100-4000; 0 jatah = member langsung translate biasa; `limit_harian_aktif` juga berlaku; §9.13 |
 | limit | `ai_maks_karakter` | 600 | panjang maksimal pertanyaan `.ai` (karakter), rentang 1-4000; dibaca `ai/` lewat `core.PENGATURAN.v` saat perintah dipakai; dikunci di `qMaks()` (`ai/index.js`) dengan cadangan 600 bila tidak ada; §9.9 |
@@ -389,13 +390,13 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 
 **Kunci teks** (`DEFS_TEKS`, 20 kunci, di `[umum]`, `[gambar]`, `[ai]`, `[limit]`, `[fx]`, `[takdir]`, dan `[iseng]`): `nama_bot` (bawaan `VirgoBot`), `iseng_gif_sumber` (`api`/`lokal`), `hd_lokal`, `hd_mesin` (`waifu2x`/`realcugan`), `hd_kirim_sebagai` (`dokumen`/`gambar`), `waifu2x_*`, `realcugan_*`, `rembg_lokal`, `rembg_*`, `ai_lokal`, `fx_harga` (`gameplay`/`asli`), `limit_harian_aktif` (`ya`/`tidak`), `booru_exclude_tag`, `pixiv_tampilkan_ai` (`ya`/`tidak`, bawaan `tidak`), `jualorgan_aktif` (`ya`/`tidak`, bawaan `ya`).
 
-**Kunci env API** (`DEFS_ENV`, 26 kunci, dibaca `baca-pengaturan.js` dari `process.env`): `hd_api_url`/`key`/`key_header`/`key_awalan`/`field`/`param`/`hasil` → `HD_API_*` (7), `rembg_api_*` → `REMBG_API_*` (7), `ai_api_provider`/`url`/`key`/`model`/`gambar` → `AI_API_*` (5), `fx_api`/`fx_api_key` → `FX_API`/`FX_API_KEY` (2), `danbooru_username`/`danbooru_api_key` → `DANBOORU_USERNAME`/`DANBOORU_API_KEY` (2), `gelbooru_user_id`/`gelbooru_api_key` → `GELBOORU_USER_ID`/`GELBOORU_API_KEY` (2), `nhentai_api_key` → `NHENTAI_API_KEY` (1). Validasi sama dengan kunci teks (`ya`/`url`/`pilihan`): nilai env salah → peringatan `⚠️ env <NAMA> ...` + nilai bawaan; kunci rahasia (`*_KEY`) tidak pernah dicetak nilainya. Nilainya tetap disimpan di `PENGATURAN.v` dengan nama kunci lama (`ai_api_key`, `hd_api_url`, dst.) supaya modul tidak perlu pembaca baru. `PENGATURAN.jumlah` menghitung kunci `pengaturan.ini` saja (103 = 83 angka + 20 teks); `PENGATURAN.v` berisi 129 entri; `.info`/`.ping` menampilkan `PENGATURAN.jumlah`.
+**Kunci env API** (`DEFS_ENV`, 26 kunci, dibaca `baca-pengaturan.js` dari `process.env`): `hd_api_url`/`key`/`key_header`/`key_awalan`/`field`/`param`/`hasil` → `HD_API_*` (7), `rembg_api_*` → `REMBG_API_*` (7), `ai_api_provider`/`url`/`key`/`model`/`gambar` → `AI_API_*` (5), `fx_api`/`fx_api_key` → `FX_API`/`FX_API_KEY` (2), `danbooru_username`/`danbooru_api_key` → `DANBOORU_USERNAME`/`DANBOORU_API_KEY` (2), `gelbooru_user_id`/`gelbooru_api_key` → `GELBOORU_USER_ID`/`GELBOORU_API_KEY` (2), `nhentai_api_key` → `NHENTAI_API_KEY` (1). Validasi sama dengan kunci teks (`ya`/`url`/`pilihan`): nilai env salah → peringatan `⚠️ env <NAMA> ...` + nilai bawaan; kunci rahasia (`*_KEY`) tidak pernah dicetak nilainya. Nilainya tetap disimpan di `PENGATURAN.v` dengan nama kunci lama (`ai_api_key`, `hd_api_url`, dst.) supaya modul tidak perlu pembaca baru. `PENGATURAN.jumlah` menghitung kunci `pengaturan.ini` saja (104 = 84 angka + 20 teks); `PENGATURAN.v` berisi 130 entri; `.info`/`.ping` menampilkan `PENGATURAN.jumlah`.
 
 **Cara kerja**
 
 - `virgobot.js` (paling atas) → `baca-pengaturan.js` → objek `BATAS`/`PENGATURAN`. Konstanta lama tetap ada dengan nama sama; nilainya kini berasal dari `BATAS`. Modul membaca `core.PENGATURAN.v` / `core.PENGATURAN_DEFS` (dipakai `.info`).
 - **Validasi:** tiap kunci punya rentang. Salah (bukan angka/bulat, di luar rentang, kunci hilang) → **nilai bawaan + peringatan `⚠️ pengaturan.ini ...`**; bot tidak mati. Kunci tak dikenal dan kunci ganda ikut diperingatkan.
-  - **Log start:** `⚙️ pengaturan.ini dimuat: 103 nilai, diubah dari bawaan: ...` (atau `(semua nilai = bawaan)`).
+  - **Log start:** `⚙️ pengaturan.ini dimuat: 104 nilai, diubah dari bawaan: ...` (atau `(semua nilai = bawaan)`).
 - **Kunci baru setelah update:** file pengguna tidak diubah otomatis. Bot memberi satu peringatan `⚠️ pengaturan.ini tidak memuat kunci ...` dan memakai bawaan.
 - **Tiga tempat harus sama:** nilai bawaan di `DEFS`/`DEFS_TEKS` (`baca-pengaturan.js`) = yang tertulis di `pengaturan.contoh.ini`. Menambah batas baru = (1) baris di `DEFS`/`DEFS_TEKS`, (2) baris + komentar di `pengaturan.contoh.ini`, (3) pakai `BATAS.<kunci>` di tempat batas dipakai, (4) tampilkan di `.info`/`.ping` bila perlu. Jangan lupa memperbarui jumlah kunci di dokumen ini. **Kunci API/rahasia baru** = (1) baris di `DEFS_ENV`, (2) env dengan nama yang sama di `start.example.bat` **dan** `start.example.sh` (bawaan sama), (3) pakai `v.<kunci>` seperti biasa, (4) perbarui dokumentasi env.
 - **`tmp_maks_gb`:** kalau kunci tidak sah/tidak ada, env `BOT_DISK_LIMIT_GB` (lama) dipakai sebagai cadangan.
@@ -577,7 +578,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
 Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 
-- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.28-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
+- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.29-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
 - **Versi menu**: diambil dari `BOT_VERSION` di `virgobot.js` (dipakai `buildMenu`, `buildMenuFull`, dan `.info`), bukan dari `package.json`; angkanya harus disamakan manual di tiga tempat (§1 butir 14).
 - **Menu `.ragnamok`** bertuliskan "Spam nomor orang dengan stiker jomok" padahal perintahnya hanya membalas penolakan bercanda. Sengaja dibiarkan (§1 butir 2).
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.
@@ -597,7 +598,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 |---|---|
 | menambah/menghapus folder modul | §5 (tabel), jumlah modul di §0, §8.3, §10 |
 | menambah getter/berkas di `_inti` | §6.3, §6.4 (dan §6.1 bila urutan `require` berubah; helper murni yang di-`require` langsung juga didaftar di daftar "file bukan pola `(core) =>`") |
-| menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 103), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
+| menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 104), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
 | menambah kunci env API | §7.1/§7.2 (jumlah 26), `DEFS_ENV` di `baca-pengaturan.js`, `start.example.bat`, `start.example.sh` |
 | menaikkan versi bot (setiap update) | `BOT_VERSION` di `virgobot.js`, `version` di `package.json`, badge versi `README.md`, keadaan di kepala `AGENTS.md` (§1 butir 14) |
 | menambah kunci `config.json` | §7.2 (daftar kunci + catatan bila `loadConf()` tidak mengisi bawaannya), `README.md` §3 bila terlihat pengguna |

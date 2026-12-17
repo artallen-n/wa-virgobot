@@ -67,6 +67,8 @@ const DEFS = [
   ['booru_timeout_detik', 30, 5, 600, false],
   // .kodenuklir/.nhentai (bagian [gambar]): batas waktu satu permintaan API, CDN, atau tiap halaman (detik)
   ['nhentai_timeout_detik', 30, 5, 600, false],
+  // .kodenuklir/.nhentai (bagian [gambar]): jumlah halaman yang diunduh bersamaan (1-8)
+  ['nhentai_paralel', 2, 1, 8, true],
   // .ai melihat gambar
   ['ai_gambar_maks_px', 1024, 256, 4096, true],
   ['ai_video_frame_detik', 0, 0, 600, false],

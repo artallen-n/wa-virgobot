@@ -1,7 +1,9 @@
 // modul/nhentai/index.js — .kodenuklir (alias .nhentai): kirim gallery nhentai sebagai PDF
 // API key dari env start.bat/start.sh (NHENTAI_API_KEY -> PENGATURAN.v.nhentai_api_key). Wajib .nsfw aktif untuk chat terkait (config.json: nsfwPixiv bawaan / nsfwGroups per grup).
-// Memakai nhentai API v2 (GET /api/v2/galleries/{id}, GET /api/v2/cdn) lalu tiap halaman diubah ke JPEG lewat ffmpeg dan dirangkai jadi PDF.
-// Koneksi lewat _inti/jaringan.js (DoH) supaya tetap jalan saat domain diblokir DNS ISP.
+// Memakai nhentai API v2 (GET /api/v2/galleries/{id}, GET /api/v2/cdn) lalu tiap halaman diubah ke JPEG lewat ffmpeg (bila perlu) dan dirangkai jadi PDF.
+// Koneksi lewat _inti/jaringan.js (DoH): halaman diunduh paralel (kunci `nhentai_paralel`), tiap halaman dicoba ulang
+// bergiliran ke semua server CDN dari /api/v2/cdn (+ i.nhentai.net) memakai koneksi keep-alive, dengan batas waktu
+// per halaman `nhentai_timeout_detik`. Halaman JPEG yang lebarnya sudah <= MAX_PDF_PX langsung dipakai tanpa ffmpeg.
 
 const fs = require('fs')
 const { aliasTeks } = require('../_inti/alias')
@@ -11,7 +13,11 @@ module.exports = (api) => {
   const core = api.core
   const P = () => core.PENGATURAN.v
   const BASE = 'https://nhentai.net/api/v2'
-  const MAX_PDF_PX = 1400 // sisi terpanjang gambar di PDF (dibatasi supaya ukuran PDF wajar)
+  const MAX_PDF_PX = 1400 // lebar gambar di PDF (dibatasi supaya ukuran PDF wajar)
+  const PERCOBAAN_MAKS = 8 // percobaan unduh satu halaman (bergiliran server CDN)
+  const COBA_MIN_MS = 6000 // batas waktu minimum satu percobaan halaman
+  const COBA_MAKS_MS = 12000 // batas waktu maksimum satu percobaan halaman (koneksi menggantung cepat ditinggalkan)
+  const FFMPEG_PARALEL = 2 // proses ffmpeg bersamaan maksimal (semua .kodenuklir di modul ini)
 
   const ua = () => `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`
 
@@ -22,6 +28,28 @@ module.exports = (api) => {
   }
 
   const parseExclude = (raw) => [...new Set(String(raw || '').split(/[,\n]+/).map((t) => t.trim().toLowerCase().replace(/^-+/, '')).filter(Boolean))]
+
+  const rapikanServer = (raw) => {
+    const s = String(raw || '').trim()
+    if (!s) return ''
+    return (s.startsWith('//') ? `https:${s}` : s).replace(/\/+$/, '')
+  }
+
+  // Pool kerja paralel: tiap item diproses maksimal `limit` sekaligus, urutan hasil tetap.
+  async function jalankanPool(daftar, limit, kerja) {
+    const hasil = new Array(daftar.length)
+    let next = 0
+    const jumlahPekerja = Math.max(1, Math.min(limit, daftar.length))
+    const pekerja = Array.from({ length: jumlahPekerja }, async () => {
+      while (true) {
+        const i = next++
+        if (i >= daftar.length) return
+        hasil[i] = await kerja(daftar[i], i)
+      }
+    })
+    await Promise.all(pekerja)
+    return hasil
+  }
 
   const parseCode = (arg) => {
     const s = String(arg || '').trim()
@@ -95,6 +123,23 @@ module.exports = (api) => {
     return Buffer.concat(chunks, size)
   }
 
+  // Batasi ffmpeg bersamaan lintas perintah .kodenuklir (slot diserahkan langsung ke penunggu berikutnya).
+  let ffAktif = 0
+  const ffAntre = []
+  async function denganFfmpeg(fn) {
+    if (ffAktif >= FFMPEG_PARALEL) await new Promise((r) => ffAntre.push(r))
+    else ffAktif++
+    try {
+      return await fn()
+    } finally {
+      const lanjut = ffAntre.shift()
+      if (lanjut) lanjut()
+      else ffAktif--
+    }
+  }
+
+  const ekstensiDari = (rel) => String(rel).match(/\.([a-z0-9]{2,5})(?:\?|$)/i)?.[1]?.toLowerCase() || 'img'
+
   // .kodenuklir <kode> (alias .nhentai)
   async function cmd_kodenuklir(mctx) {
     const { arg, from, jid, msg, react, reply, send, submit } = mctx
@@ -112,6 +157,10 @@ module.exports = (api) => {
     return submit(async () => {
       const prefix = `nh_${uid()}`
       const headers = { 'User-Agent': ua(), Accept: 'application/json', Authorization: `Key ${key}` }
+      // Satu tugas antrean dibatasi TASK_TIMEOUT_MS (timeout_tugas_menit). Sisakan jeda untuk kirim PDF.
+      const batasTugasMs = Number(core.TASK_TIMEOUT_MS) || 8 * 60 * 1000
+      const batasTugas = Date.now() + batasTugasMs - 10000
+      const pesanWaktuHabis = (done, total) => `waktu tugas habis (${done}/${total} halaman). Naikkan timeout_tugas_menit di pengaturan.ini [antrean] atau turunkan nhentai_timeout_detik.`
       try {
         log(`🔞 .kodenuklir ${code} untuk ${from}`)
         await reply(`🔞 Mengambil gallery ${code}...`)
@@ -147,7 +196,7 @@ module.exports = (api) => {
         const pages = (Array.isArray(gallery.pages) ? gallery.pages : []).filter((p) => p && typeof p.path === 'string' && p.path.trim())
         if (!pages.length) throw new Error('gallery tidak punya halaman')
 
-        // Alamat CDN diambil dari /api/v2/cdn (jangan tebak subdomain); cadangan i.nhentai.net
+        // Alamat CDN diambil dari /api/v2/cdn (jangan tebak subdomain); i.nhentai.net jadi cadangan terakhir
         let servers = []
         try {
           const cdnRes = await core.withTimeout(fetchAman(`${BASE}/cdn`, { headers, timeoutMs }), timeoutMs + 2000, 'nhentai CDN')
@@ -156,33 +205,77 @@ module.exports = (api) => {
             if (Array.isArray(j?.image_servers)) servers = j.image_servers.filter(Boolean).map(String)
           }
         } catch {}
-        if (!servers.length) servers = ['https://i.nhentai.net']
-        const serverRaw = servers[Math.floor(Math.random() * servers.length)]
-        const server = (serverRaw.startsWith('//') ? `https:${serverRaw}` : serverRaw).replace(/\/+$/, '')
+        const daftarServer = [...new Set(servers.map(rapikanServer).filter(Boolean))]
+        const urutanServer = daftarServer.length ? daftarServer : ['https://i.nhentai.net']
+        const paralel = Math.max(1, Math.min(8, Math.floor(Number(v.nhentai_paralel) || 2)))
+        // Total waktu satu halaman = nhentai_timeout_detik. Tiap percobaan dibatasi pendek (6-12 dtk) supaya
+        // koneksi yang menggantung cepat ditinggalkan dan pindah ke server CDN lain.
+        const jatahCobaMs = Math.max(COBA_MIN_MS, Math.min(COBA_MAKS_MS, Math.floor(timeoutMs / PERCOBAAN_MAKS)))
+        const headerGambar = { 'User-Agent': ua(), Referer: 'https://nhentai.net/' }
+        let selesai = 0
 
-        const images = []
-        for (let i = 0; i < pages.length; i++) {
+        // Unduh satu halaman: bergiliran server CDN + retry, total waktu satu halaman dibatasi timeoutMs
+        // dan tidak boleh melewati batas tugas antrean.
+        const unduhHalaman = async (i, berhenti) => {
           const rel = String(pages[i].path).replace(/^\/+/, '')
-          let imgRes
-          try {
-            imgRes = await core.withTimeout(fetchAman(`${server}/${rel}`, { headers: { 'User-Agent': ua(), Referer: 'https://nhentai.net/' }, timeoutMs }), timeoutMs + 2000, `Halaman ${i + 1}`)
-          } catch (e) {
-            throw new Error(`halaman ${i + 1} gagal diunduh: ${scrub(e.message, [key])}`)
+          const tenggat = Math.min(Date.now() + timeoutMs, batasTugas)
+          let alasan = ''
+          for (let coba = 0; coba < PERCOBAAN_MAKS; coba++) {
+            if (berhenti()) break
+            const kiri = tenggat - Date.now()
+            if (kiri < 3000) break
+            // Mulai dari server yang berbeda tiap halaman supaya beban tersebar, lalu pindah server saat retry.
+            const server = urutanServer[(i + coba) % urutanServer.length]
+            const jatah = Math.min(kiri, jatahCobaMs)
+            try {
+              const imgRes = await fetchAman(`${server}/${rel}`, { headers: headerGambar, timeoutMs: jatah, keepAlive: true })
+              if (!imgRes.ok) { alasan = `HTTP ${imgRes.status}`; continue }
+              const raw = await imgRes.buffer()
+              if (raw.length) return raw
+              alasan = 'kosong'
+            } catch (e) {
+              alasan = scrub(e.message, [key])
+            }
           }
-          if (!imgRes.ok) throw new Error(`halaman ${i + 1} gagal diunduh (HTTP ${imgRes.status})`)
-          const raw = await imgRes.buffer()
-          if (!raw.length) throw new Error(`halaman ${i + 1} kosong`)
-          const ext = String(rel).match(/\.([a-z0-9]{2,5})(?:\?|$)/i)?.[1]?.toLowerCase() || 'img'
-          const src = `tmp/${prefix}_src_${i}.${ext}`
-          const out = `tmp/${prefix}_out_${i}.jpg`
-          fs.writeFileSync(src, raw)
-          await core.execFileP('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-frames:v', '1', '-vf', `scale='trunc(min(${MAX_PDF_PX},iw)/2)*2':-2`, '-q:v', '3', out])
-          const buf = fs.readFileSync(out)
-          const dim = jpegSize(buf)
-          if (!dim) throw new Error(`halaman ${i + 1} tidak bisa diubah ke JPEG`)
-          images.push({ buf, w: dim.w, h: dim.h })
-          try { fs.rmSync(src, { force: true }); fs.rmSync(out, { force: true }) } catch {}
+          if (Date.now() >= batasTugas - 3000) throw new Error(pesanWaktuHabis(selesai, pages.length))
+          throw new Error(`halaman ${i + 1} gagal diunduh: ${alasan || 'melewati batas waktu'}`)
         }
+
+        // Ubah halaman jadi JPEG yang aman untuk PDF; JPEG dengan lebar <= MAX_PDF_PX dipakai apa adanya (tanpa ffmpeg).
+        const siapkanHalaman = async (i, raw) => {
+          const rel = String(pages[i].path).replace(/^\/+/, '')
+          const src = `tmp/${prefix}_src_${i}.${ekstensiDari(rel)}`
+          const out = `tmp/${prefix}_out_${i}.jpg`
+          let buf = raw
+          let dim = jpegSize(raw)
+          if (!dim || dim.w > MAX_PDF_PX) {
+            try {
+              fs.writeFileSync(src, raw)
+              await denganFfmpeg(() => core.execFileP('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-frames:v', '1', '-vf', `scale='trunc(min(${MAX_PDF_PX},iw)/2)*2':-2`, '-q:v', '3', out]))
+              buf = fs.readFileSync(out)
+              dim = jpegSize(buf)
+            } finally {
+              try { fs.rmSync(src, { force: true }); fs.rmSync(out, { force: true }) } catch {}
+            }
+          }
+          if (!dim) throw new Error(`halaman ${i + 1} tidak bisa diubah ke JPEG`)
+          return { buf, w: dim.w, h: dim.h }
+        }
+
+        let batal = false
+        const images = await jalankanPool(pages, paralel, async (p, i) => {
+          if (batal) return null
+          try {
+            const raw = await unduhHalaman(i, () => batal)
+            if (batal) return null
+            const img = await siapkanHalaman(i, raw)
+            selesai++
+            return img
+          } catch (e) {
+            batal = true
+            throw e
+          }
+        })
 
         const pdf = buildPdf(images)
         const rawTitle = String(gallery.title?.english || gallery.title?.pretty || gallery.title?.japanese || 'gallery').trim()
@@ -216,6 +309,6 @@ module.exports = (api) => {
     direct: true,
     cmds: Object.keys(HANDLERS),
     run: (mctx) => HANDLERS[mctx.cmd](mctx),
-    _sim: { parseCode, parseExclude, jpegSize, buildPdf },
+    _sim: { parseCode, parseExclude, jpegSize, buildPdf, rapikanServer, jalankanPool, ekstensiDari, PERCOBAAN_MAKS, COBA_MIN_MS, COBA_MAKS_MS, FFMPEG_PARALEL },
   }
 }
