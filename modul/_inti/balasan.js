@@ -127,6 +127,7 @@ async function playerReply(c, gKey) {
       finish('✅ Dipilih: jual')
       const res = core.organResolve(entry.data.userKey)
       if (res.error === 'dead') return await reply(core.DEAD_TEXT.jualorgan)
+      if (res.error === 'tutup') return await reply(core.ORGAN_TUTUP_TEXT)
       if (res.error) return await reply('🏥 Tidak ada lagi organ yang tersisa untuk dijual.')
       core.log(`🏥 .jualorgan ${entry.data.userKey} -> ${res.dead ? 'meninggal' : 'selamat'}`)
       if (res.dead) return await reply('🔪 Kamu menjual organmu ke tempat ilegal dan sayang kamu tidak selamat.\n☠️ Slot tidak lagi bisa kamu mainkan.')

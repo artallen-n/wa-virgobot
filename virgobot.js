@@ -78,7 +78,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.25 alpha'
+const BOT_VERSION = '1.5.26 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -365,6 +365,7 @@ const intiCore = {
   get ORGAN_MAX() { return ORGAN_MAX },
   get ORGAN_PRIZE() { return ORGAN_PRIZE },
   get ORGAN_TEXT_2() { return ORGAN_TEXT_2 },
+  get ORGAN_TUTUP_TEXT() { return ORGAN_TUTUP_TEXT },
   get OWNER_IDS() { return OWNER_IDS },
   get PINJOL_LIMITS() { return PINJOL_LIMITS },
   get PINJOL_TOTAL_MAX() { return PINJOL_TOTAL_MAX },
@@ -508,7 +509,7 @@ const { USER_FILE, JUDOL_FILE, WAGER_FILE, START_WALLET, WALLET_MAX, BIO_MAX, BI
 const { VASEKTOMI_BONUS, ORGAN_MAX, ORGAN_DEATH, ORGAN_PRIZE, REVIVE_MAX, vasektomiExecute, organResolve, reviveExecute, registerPlayer, registerDone, playerIsOwner } = require('./modul/_inti/takdir')(intiCore)
 const { SLOT_MIN_BET, SLOT_COOLDOWN_MS, slotExecute, slotText, slotReplyError, slotSecretHint } = require('./modul/_inti/slot')(intiCore)
 const { PINJOL_LIMITS, PINJOL_MIN, PINJOL_TOTAL_MAX, pinjolOf, pinjolState, pinjolSettle, pinjolQuote, pinjolAmbil, pinjolBayar, pinjolDur, pinjolLevelText, pinjolTail, pinjolStatusText, pinjolWalletBlock, pinjolInfoText, pinjolErrorText, pinjolTermsText, pinjolCairText } = require('./modul/_inti/pinjol')(intiCore)
-const { makeJsonStore, userIndex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT } = require('./modul/_inti/pemain')(intiCore)
+const { makeJsonStore, userIndex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, ORGAN_TUTUP_TEXT, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT } = require('./modul/_inti/pemain')(intiCore)
 const { TOBAT_COOLDOWN_MS, tobatApply, wager, quiz, warnJudi } = require('./modul/_inti/taruhan')(intiCore)
 const { playerReply } = require('./modul/_inti/balasan')(intiCore)
 
@@ -595,6 +596,7 @@ modApi.core = {
   get ORGAN_MAX() { return ORGAN_MAX },
   get ORGAN_PRIZE() { return ORGAN_PRIZE },
   get ORGAN_TEXT_1() { return ORGAN_TEXT_1 },
+  get ORGAN_TUTUP_TEXT() { return ORGAN_TUTUP_TEXT },
   get PINJOL_LIMITS() { return PINJOL_LIMITS },
   get PINJOL_MIN() { return PINJOL_MIN },
   get PINJOL_TOTAL_MAX() { return PINJOL_TOTAL_MAX },

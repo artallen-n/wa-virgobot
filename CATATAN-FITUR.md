@@ -184,6 +184,13 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **<kata kunci>:** gejala … → penyebab … → letaknya di `<fungsi>` (`<berkas>`) → cara verifikasi …
 ```
 
+### `.jualorgan` — sakelar pasar gelap & peluang bertahan hidup (`pengaturan.ini` `[takdir]`)
+
+- **Kunci teks baru `jualorgan_aktif`** (`DEFS_TEKS` di `baca-pengaturan.js`, `pengaturan.contoh.ini` bagian `[takdir]`; bawaan `ya`, jenis `ya`/`tidak`). Jumlah kunci `pengaturan.ini` 102 → **103** (83 angka + 20 teks), `PENGATURAN.v` 128 → **129**, `DEFS_ENV` tetap 26. Restart untuk berlaku (dibaca lewat `core.PENGATURAN.v.jualorgan_aktif`; anggap aktif bila kunci tidak ada, mis. core tiruan lama).
+- **Saat `tidak`:** `cmdJualOrgan` (`modul/takdir/index.js`) membalas `ORGAN_TUTUP_TEXT`: "🚧 Kamu mencoba datang ke pasar gelap. Akses ke tempat itu ditutup oleh barikade polisi karena aktivitas mencurigakan." Pengecekan juga diulang di `organResolve` (`_inti/takdir.js`, `{ error: 'tutup' }`) dan ditangani `balasan.js` pada tahap `organ2`, supaya konfirmasi yang masih tertunda tidak bisa menembus saat pasar ditutup. Perintah rahasia tetap tidak dibalas untuk yang belum `.daftar`.
+- **Peluang bertahan hidup:** `ORGAN_DEATH` di `_inti/takdir.js` dinaikkan `0,9` → **`0,95`** (bertahan hidup 5%). Menu rahasia `.jualorgan` membaca `1 - ORGAN_DEATH` dan menampilkan status pasar buka/tutup.
+- **Verifikasi:** `node --check` semua file JS lulus; contoh bersih memuat 103 kunci (83+20) tanpa peringatan, `PENGATURAN.v` 129 entri; `jualorgan_aktif = tidak` → `cmdJualOrgan` & `organResolve` mengembalikan pesan/`tutup` tanpa mengubah wallet/data; `jualorgan_aktif = ya`/tidak ada kunci → alur tetap jalan dengan peluang meninggal 0,95.
+
 ### `.listgrup` dan `.aktif` dari chat pribadi (`modul/daftargrup/index.js`)
 
 - **Alur:** `.listgrup` (chat pribadi, owner asli) → `groupFetchAllParticipating`, induk komunitas dibuang, urut nama → `.aktif 1,3` / `.nonaktif 2`. `.aktif`/`.nonaktif` tanpa nomor di chat pribadi = tampilkan daftar.

@@ -14,9 +14,10 @@ async function cmdVasektomi(c) {
 }
 
 async function cmdJualOrgan(c) {
-  const { DEAD_TEXT, ORGAN_MAX, ORGAN_TEXT_1, gameAsk, judolEnsure, playerSelf } = core
+  const { DEAD_TEXT, ORGAN_MAX, ORGAN_TEXT_1, ORGAN_TUTUP_TEXT, PENGATURAN, gameAsk, judolEnsure, playerSelf } = core
   const me = await playerSelf(c)
   if (!me.key) return // perintah rahasia: pengguna yang belum daftar tidak ditanggapi
+  if (PENGATURAN?.v?.jualorgan_aktif === false) return c.reply(ORGAN_TUTUP_TEXT)
   const j = judolEnsure(me.key)
   if (j.sudahmati) return c.reply(DEAD_TEXT.jualorgan)
   if (j.jualorgan >= ORGAN_MAX) return c.reply('🏥 Tidak ada lagi organ yang tersisa untuk dijual. Pasar gelap sudah menutup bukumu.')
@@ -45,7 +46,7 @@ return {
   menuOrder: 4,
   menus: {
     rahasia: (cf) => `🩺 *.vasektomi* — program KB gubernur: bonus ${core.rp(core.VASEKTOMI_BONUS)} sekali seumur hidup, konfirmasi dengan balasan angka. Pemain yang belum daftar tidak dibalas.
-🏥 *.jualorgan* (alias ${aliasTeks('.jualorgan', { tebal: true, pemisah: ' / ' })}) — jual organ maksimal ${core.ORGAN_MAX} kali, peluang meninggal ${Math.round(core.ORGAN_DEATH * 100)}% tiap jual, hadiah ${core.rp(core.ORGAN_PRIZE)} kalau selamat. Pemain yang meninggal tidak bisa .slot, .vasektomi, .jualorgan, .pinjol, dan .bayarpinjol. Pemain yang belum daftar tidak dibalas.
+🏥 *.jualorgan* (alias ${aliasTeks('.jualorgan', { tebal: true, pemisah: ' / ' })}) — jual organ maksimal ${core.ORGAN_MAX} kali, peluang bertahan hidup ${Math.round((1 - core.ORGAN_DEATH) * 100)}% tiap jual, hadiah ${core.rp(core.ORGAN_PRIZE)} kalau selamat. Saat ini pasar gelap ${core.PENGATURAN?.v?.jualorgan_aktif === false ? 'ditutup (jualorgan_aktif = tidak)' : 'buka'}. Pemain yang meninggal tidak bisa .slot, .vasektomi, .jualorgan, .pinjol, dan .bayarpinjol. Pemain yang belum daftar tidak dibalas.
 ✨ *.revive* — hidupkan kembali pemain yang sudah meninggal. Pemain yang masih hidup atau belum daftar tidak dibalas, batas 3 kali.`,
   },
   cmds: Object.keys(HANDLERS),

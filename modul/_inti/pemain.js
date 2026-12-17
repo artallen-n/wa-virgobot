@@ -251,6 +251,7 @@ const GENDER_CUSTOM_TEXT = `✍️ Balas pesan ini dengan gender custom kamu (ma
 const BANSOS_TEXT = '🚨 *PERINGATAN SISTEM NEGARA*\nKalau lanjut main judi, kamu *akan masuk database* dan *tidak akan bisa menerima bansos*.\n\nYakin tetap lanjut?\n\nBalas pesan ini dengan angka:\n1 — Lanjut, bansos urusan nanti\n2 — Batal, aku masih sayang bansos\n(berlaku 1 menit)'
 const ORGAN_TEXT_1 = '🏥 *PASAR GELAP*\nSeorang pria bermasker menawarimu transaksi organ dengan bayaran fantastis.\n\n⚠️ Kemungkinan *sangat besar* kamu tidak akan bisa bermain judol lagi untuk selamanya.\n\nBalas pesan ini dengan angka:\n1 — Lanjut\n2 — Batal\n(berlaku 1 menit)'
 const ORGAN_TEXT_2 = '🔒 *VERIFIKASI AKHIR*\nIni langkah terakhir. Setelah operasi dimulai, tidak ada jalan kembali.\n\nBenar-benar yakin?\n\nBalas pesan ini dengan angka:\n1 — Ya, jual organku\n2 — Batal\n(berlaku 1 menit)'
+const ORGAN_TUTUP_TEXT = '🚧 Kamu mencoba datang ke pasar gelap. Akses ke tempat itu ditutup oleh barikade polisi karena aktivitas mencurigakan.'
 const VASEKTOMI_TEXT = `🏛️ *PROGRAM KB GUBERNUR*\nApa kamu yakin menyerahkan masa depanmu demi uang ${core.rp(core.VASEKTOMI_BONUS)}?\n\nBalas pesan ini dengan angka:\n1 — Yakin\n2 — Batal\n(berlaku 1 menit)`
 const VASEKTOMI_SUDAH_TEXT = '🏛️ Pak Gubernur mengenalimu dari baliho. Bantuan KB hanya berlaku sekali seumur hidup. Silakan pulang.'
 const DEAD_TEXT = {
@@ -268,5 +269,5 @@ const REVIVE_WARNING = '⚠️ Jangan mengulangi apa yang telah kamu lakukan seb
 const REVIVE_OK_TEXT = '✨ *KEAJAIBAN*\nKamu terbangun dari alam baka dan hidup kembali.\n\n' + REVIVE_WARNING
 const REVIVE_GAGAL_TEXT = '🕯️ Tidak ada yang terjadi. Arwahmu tetap berada di alam baka. Kamu telah diberi kesempatan dan menyia-nyiakan itu.\n\n' + REVIVE_WARNING
 
-return { makeJsonStore, userStore, judolStore, userIndex, userReindex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameAsking, gameHasPending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_WARNING, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT }
+return { makeJsonStore, userStore, judolStore, userIndex, userReindex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameAsking, gameHasPending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, ORGAN_TUTUP_TEXT, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_WARNING, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT }
 }

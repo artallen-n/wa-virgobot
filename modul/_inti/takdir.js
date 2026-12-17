@@ -4,7 +4,7 @@
 module.exports = (core) => {
 const VASEKTOMI_BONUS = 500000
 const ORGAN_MAX = 5
-const ORGAN_DEATH = 0.9
+const ORGAN_DEATH = 0.95 // peluang meninggal; bertahan hidup 5%
 const ORGAN_PRIZE = 50000000
 const REVIVE_MAX = 3 // batas .revive per pemain; angkanya sengaja tidak pernah ditampilkan ke pemain
 // ----- Vasektomi -----
@@ -23,6 +23,7 @@ function vasektomiExecute(key) {
 function organResolve(key) {
   const rec = core.userData[key]
   if (!rec) return { error: 'none' }
+  if (core.PENGATURAN?.v?.jualorgan_aktif === false) return { error: 'tutup' }
   const j = core.judolEnsure(key)
   if (j.sudahmati) return { error: 'dead' }
   if (j.jualorgan >= ORGAN_MAX) return { error: 'habis' }

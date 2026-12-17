@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **53 modul fitur**, **102 kunci `pengaturan.ini`** (83 angka + 19 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.500 baris, versi menu `1.5.25 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **53 modul fitur**, **103 kunci `pengaturan.ini`** (83 angka + 20 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.500 baris, versi menu `1.5.26 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -206,7 +206,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `wallet/` | .wallet .daily .bansos .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | ekonomi, pengaturan | non-direct; `.daily` = streak + XP lewat `api.level.addXp` (§9.13); `.bansos` = klaim mingguan, nominal masuk vs diumumkan (`[bansos]`) (§9.13); alias `.addwallet` / `.removewallet` / `.delwallet` di §9.16 |
 | `judi/` | .slot .tobat .settingslot .kirimbansos | ekonomi, rahasia | non-direct; mesin `_inti/slot.js`, `taruhan.js`; §9.10 |
 | `pinjol/` | .pinjol .bayarpinjol | ekonomi | non-direct; mesin `_inti/pinjol.js` |
-| `takdir/` | .vasektomi .jualorgan .revive | rahasia | non-direct; mesin `_inti/takdir.js` |
+| `takdir/` | .vasektomi .jualorgan .revive | rahasia | non-direct; mesin `_inti/takdir.js`; `.jualorgan` bisa ditutup lewat `pengaturan.ini` `[takdir] jualorgan_aktif = tidak` (dibalas pesan barikade polisi); saat aktif peluang bertahan hidup 5% (meninggal 95%); §9.13 |
 | `level/` | .level .toplevel | akun | non-direct; `onAny` (XP); `expose` level |
 | `inves/` | .inves .cekinves .cekkoin .tarikinves | ekonomi | non-direct; `inves.json`; §9.12 |
 | `fx/` | .fx .cekfx .tarikfx | ekonomi | non-direct; `fx.json`; harga asli opsional di `fx/harga.js`; §9.12 |
@@ -351,7 +351,7 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 - Nilai bawaan di file contoh = nilai lama, jadi perilaku tidak berubah sampai pengguna mengubahnya.
 - `pengaturan.ini` **tidak ikut repo**. Bila belum ada, `baca-pengaturan.js` dan `batas-ram.ps1` menyalinnya dari `pengaturan.contoh.ini`. Kalau contoh juga hilang → semua nilai bawaan dari `DEFS`.
 
-**Bagian di file:** `[umum]`, `[unduh]`, `[antrean]`, `[penyimpanan]`, `[media]`, `[status]`, `[gambar]` (`.hd`, `.rembg`, `booru_exclude_tag`, `pixiv_tampilkan_ai`), `[ai]`, `[limit]`, `[fx]`, `[easteregg]`, `[bansos]`, `[iseng]`, `[antispam]`, `[rpg]`, `[peluncur]`. Kunci API tidak ditulis di file ini.
+**Bagian di file:** `[umum]`, `[unduh]`, `[antrean]`, `[penyimpanan]`, `[media]`, `[status]`, `[gambar]` (`.hd`, `.rembg`, `booru_exclude_tag`, `pixiv_tampilkan_ai`), `[ai]`, `[limit]`, `[fx]`, `[easteregg]`, `[bansos]`, `[takdir]`, `[iseng]`, `[antispam]`, `[rpg]`, `[peluncur]`. Kunci API tidak ditulis di file ini.
 
 | Bagian | Kunci angka | Bawaan | Konstanta lama |
 |---|---|---|---|
@@ -381,20 +381,21 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 | easteregg | `transfer_limaribu_persen` | 1 | dibaca `wallet/` lewat `core.PENGATURAN.v`; 0 = mati, 100 = selalu; tidak muncul di daftar "diubah dari bawaan" (`SENYAP` di `baca-pengaturan.js`, dipakai log start & `.info`), tetapi tetap dihitung dalam jumlah nilai; §9.13 |
 | umum | `nama_bot` (kunci teks) | `VirgoBot` | `BOT_NAME` di `virgobot.js` (kosong/spasi saja = `VirgoBot`, maks 30 karakter); dipakai di menu, `.info`, `.menu status`, `.donasi`, `User-Agent`; §9.13 |
 | bansos | `bansos_klaim_nominal` · `bansos_diumumkan` · `bansos_cooldown_hari` | 100000 · 800000 · 7 | dibaca `wallet/` lewat `core.PENGATURAN.v`; nominal masuk vs diumumkan vs jeda klaim (hari); §9.13 |
+| takdir | `jualorgan_aktif` (kunci teks) | `ya` | `ya`/`tidak`: buka/tutup pasar gelap `.jualorgan` (alias `.jualginjal`). Saat `tidak`, perintah dibalas `ORGAN_TUTUP_TEXT` (barikade polisi); saat `ya`, peluang bertahan hidup 5% (`ORGAN_DEATH = 0,95`); restart untuk berlaku; §9.13 |
 | iseng | `iseng_cooldown_detik` · `iseng_back_menit` | 5 · 10 | dibaca `iseng/` lewat `core.PENGATURAN.v`; kunci teks `iseng_gif_sumber` (`api`/`lokal`, bawaan `api`); §9.13 |
 | antispam | `antispam_batas_sama` · `antispam_jendela_detik` · `antispam_warn_kali` · `antispam_kick_pesan` · `antispam_reset_menit` | 3 · 10 · 2 · 5 · 10 | dibaca `antispamGuard` (`_inti/keamanan.js`) lewat `core.PENGATURAN.v`; pesan sama ke-(batas+1) dalam jendela = pelanggaran; peringatan pada pelanggaran 1..min(warn, kick−1), kick pada pelanggaran ke-`kick`; `warn_kali` 0 = tanpa peringatan; dibaca ulang tiap pesan, tetapi nilai di `pengaturan.ini` baru berlaku setelah restart; §9.13 |
 | rpg | `rpg_harga_coin` · `rpg_tim_maks` · `rpg_fumo_level_maks` · `rpg_item_level_maks` · `rpg_stamina_maks` · `rpg_stamina_battle` · `rpg_stamina_pulih_menit` · `rpg_pvp_jeda_menit` · `rpg_pvp_hadiah_harian` · `rpg_tim_item_maks` · `rpg_material_harian` | 20000 · 6 · 999 · 10 · 100 · 25 · 30 · 2 · 10 · 2 · 20 | dibaca `rpg/` lewat `core.PENGATURAN.v`; harga RPG Coin, batas tim/level, stamina & jeda/hadiah harian PvP, maks item tim, batas material petualangan/hari (`rpg.json: materialHarian`, 0 = tanpa batas); `[rpg]`; §9.17 |
 | peluncur | `ram_maks_gb` · `cpu_maks_persen` | 4 · 33 | dibaca **hanya** `batas-ram.ps1` (job object Windows) |
 
-**Kunci teks** (`DEFS_TEKS`, 19 kunci, di `[umum]`, `[gambar]`, `[ai]`, `[limit]`, `[fx]`, dan `[iseng]`): `nama_bot` (bawaan `VirgoBot`), `iseng_gif_sumber` (`api`/`lokal`), `hd_lokal`, `hd_mesin` (`waifu2x`/`realcugan`), `hd_kirim_sebagai` (`dokumen`/`gambar`), `waifu2x_*`, `realcugan_*`, `rembg_lokal`, `rembg_*`, `ai_lokal`, `fx_harga` (`gameplay`/`asli`), `limit_harian_aktif` (`ya`/`tidak`), `booru_exclude_tag`, `pixiv_tampilkan_ai` (`ya`/`tidak`, bawaan `tidak`).
+**Kunci teks** (`DEFS_TEKS`, 20 kunci, di `[umum]`, `[gambar]`, `[ai]`, `[limit]`, `[fx]`, `[takdir]`, dan `[iseng]`): `nama_bot` (bawaan `VirgoBot`), `iseng_gif_sumber` (`api`/`lokal`), `hd_lokal`, `hd_mesin` (`waifu2x`/`realcugan`), `hd_kirim_sebagai` (`dokumen`/`gambar`), `waifu2x_*`, `realcugan_*`, `rembg_lokal`, `rembg_*`, `ai_lokal`, `fx_harga` (`gameplay`/`asli`), `limit_harian_aktif` (`ya`/`tidak`), `booru_exclude_tag`, `pixiv_tampilkan_ai` (`ya`/`tidak`, bawaan `tidak`), `jualorgan_aktif` (`ya`/`tidak`, bawaan `ya`).
 
-**Kunci env API** (`DEFS_ENV`, 26 kunci, dibaca `baca-pengaturan.js` dari `process.env`): `hd_api_url`/`key`/`key_header`/`key_awalan`/`field`/`param`/`hasil` → `HD_API_*` (7), `rembg_api_*` → `REMBG_API_*` (7), `ai_api_provider`/`url`/`key`/`model`/`gambar` → `AI_API_*` (5), `fx_api`/`fx_api_key` → `FX_API`/`FX_API_KEY` (2), `danbooru_username`/`danbooru_api_key` → `DANBOORU_USERNAME`/`DANBOORU_API_KEY` (2), `gelbooru_user_id`/`gelbooru_api_key` → `GELBOORU_USER_ID`/`GELBOORU_API_KEY` (2), `nhentai_api_key` → `NHENTAI_API_KEY` (1). Validasi sama dengan kunci teks (`ya`/`url`/`pilihan`): nilai env salah → peringatan `⚠️ env <NAMA> ...` + nilai bawaan; kunci rahasia (`*_KEY`) tidak pernah dicetak nilainya. Nilainya tetap disimpan di `PENGATURAN.v` dengan nama kunci lama (`ai_api_key`, `hd_api_url`, dst.) supaya modul tidak perlu pembaca baru. `PENGATURAN.jumlah` menghitung kunci `pengaturan.ini` saja (102 = 83 angka + 19 teks); `PENGATURAN.v` berisi 128 entri; `.info`/`.ping` menampilkan `PENGATURAN.jumlah`.
+**Kunci env API** (`DEFS_ENV`, 26 kunci, dibaca `baca-pengaturan.js` dari `process.env`): `hd_api_url`/`key`/`key_header`/`key_awalan`/`field`/`param`/`hasil` → `HD_API_*` (7), `rembg_api_*` → `REMBG_API_*` (7), `ai_api_provider`/`url`/`key`/`model`/`gambar` → `AI_API_*` (5), `fx_api`/`fx_api_key` → `FX_API`/`FX_API_KEY` (2), `danbooru_username`/`danbooru_api_key` → `DANBOORU_USERNAME`/`DANBOORU_API_KEY` (2), `gelbooru_user_id`/`gelbooru_api_key` → `GELBOORU_USER_ID`/`GELBOORU_API_KEY` (2), `nhentai_api_key` → `NHENTAI_API_KEY` (1). Validasi sama dengan kunci teks (`ya`/`url`/`pilihan`): nilai env salah → peringatan `⚠️ env <NAMA> ...` + nilai bawaan; kunci rahasia (`*_KEY`) tidak pernah dicetak nilainya. Nilainya tetap disimpan di `PENGATURAN.v` dengan nama kunci lama (`ai_api_key`, `hd_api_url`, dst.) supaya modul tidak perlu pembaca baru. `PENGATURAN.jumlah` menghitung kunci `pengaturan.ini` saja (103 = 83 angka + 20 teks); `PENGATURAN.v` berisi 129 entri; `.info`/`.ping` menampilkan `PENGATURAN.jumlah`.
 
 **Cara kerja**
 
 - `virgobot.js` (paling atas) → `baca-pengaturan.js` → objek `BATAS`/`PENGATURAN`. Konstanta lama tetap ada dengan nama sama; nilainya kini berasal dari `BATAS`. Modul membaca `core.PENGATURAN.v` / `core.PENGATURAN_DEFS` (dipakai `.info`).
 - **Validasi:** tiap kunci punya rentang. Salah (bukan angka/bulat, di luar rentang, kunci hilang) → **nilai bawaan + peringatan `⚠️ pengaturan.ini ...`**; bot tidak mati. Kunci tak dikenal dan kunci ganda ikut diperingatkan.
-  - **Log start:** `⚙️ pengaturan.ini dimuat: 102 nilai, diubah dari bawaan: ...` (atau `(semua nilai = bawaan)`).
+  - **Log start:** `⚙️ pengaturan.ini dimuat: 103 nilai, diubah dari bawaan: ...` (atau `(semua nilai = bawaan)`).
 - **Kunci baru setelah update:** file pengguna tidak diubah otomatis. Bot memberi satu peringatan `⚠️ pengaturan.ini tidak memuat kunci ...` dan memakai bawaan.
 - **Tiga tempat harus sama:** nilai bawaan di `DEFS`/`DEFS_TEKS` (`baca-pengaturan.js`) = yang tertulis di `pengaturan.contoh.ini`. Menambah batas baru = (1) baris di `DEFS`/`DEFS_TEKS`, (2) baris + komentar di `pengaturan.contoh.ini`, (3) pakai `BATAS.<kunci>` di tempat batas dipakai, (4) tampilkan di `.info`/`.ping` bila perlu. Jangan lupa memperbarui jumlah kunci di dokumen ini. **Kunci API/rahasia baru** = (1) baris di `DEFS_ENV`, (2) env dengan nama yang sama di `start.example.bat` **dan** `start.example.sh` (bawaan sama), (3) pakai `v.<kunci>` seperti biasa, (4) perbarui dokumentasi env.
 - **`tmp_maks_gb`:** kalau kunci tidak sah/tidak ada, env `BOT_DISK_LIMIT_GB` (lama) dipakai sebagai cadangan.
@@ -483,7 +484,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | `.wallet .daily .transferwallet .redeem .top*` | `wallet/index.js` + `_inti/pemain.js` |
 | Streak `.daily` selalu kembali ke 1 / XP tidak masuk | `dailyClaim` (`wallet/index.js`); `daily` + `dailyStreak` di `dataplayerjudol.json` (harus ada di `judolLoad`); XP butuh modul `level`; §9.13 |
 | `.pinjol`, `.bayarpinjol` | `pinjol/index.js` + `_inti/pinjol.js` |
-| `.vasektomi .jualorgan .revive` | `takdir/index.js` + `_inti/takdir.js` |
+| `.vasektomi .jualorgan .revive` | `takdir/index.js` + `_inti/takdir.js`; `.jualorgan` saat `jualorgan_aktif = tidak` dibalas `ORGAN_TUTUP_TEXT`; saat aktif peluang bertahan hidup 5% (`ORGAN_DEATH = 0,95`); §9.13 |
 | Taruhan hilang/ganda setelah bot mati | `_inti/taruhan.js` (`wager.recover()` jalan saat dimuat) + `taruhan.json` |
 | `.fc @user` / bertaruh ditolak, atau hanya lempar koin biasa | `hiburan/taruhanfc.js` (`parse`, `challenge`, `accept`); hanya grup; gratis = tag tanpa nominal (tanpa `.daftar`); bertaruh = kedua pemain `.daftar`, lawan lewat tag/reply/nomor; §9.13 |
 | `.fc` tantangan "masih punya tantangan" / taruhan penantang terkunci lama | `taruhanfc.js`: satu tantangan per orang (`byUser`, `sedangMain`, dicek ulang setelah jeda peringatan bansos); sesi hanya bisa hangus lewat `arm` (60 dtk, diperpanjang sekali bila lawan menjawab peringatan bansos, `s.diperpanjang`); penantang bisa `.fc batal` kapan saja; §9.13 |
@@ -576,7 +577,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
 Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 
-- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.25-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
+- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.26-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
 - **Versi menu**: diambil dari `BOT_VERSION` di `virgobot.js` (dipakai `buildMenu`, `buildMenuFull`, dan `.info`), bukan dari `package.json`; angkanya harus disamakan manual di tiga tempat (§1 butir 14).
 - **Menu `.ragnamok`** bertuliskan "Spam nomor orang dengan stiker jomok" padahal perintahnya hanya membalas penolakan bercanda. Sengaja dibiarkan (§1 butir 2).
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.
@@ -596,7 +597,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 |---|---|
 | menambah/menghapus folder modul | §5 (tabel), jumlah modul di §0, §8.3, §10 |
 | menambah getter/berkas di `_inti` | §6.3, §6.4 (dan §6.1 bila urutan `require` berubah; helper murni yang di-`require` langsung juga didaftar di daftar "file bukan pola `(core) =>`") |
-| menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 102), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
+| menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 103), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
 | menambah kunci env API | §7.1/§7.2 (jumlah 26), `DEFS_ENV` di `baca-pengaturan.js`, `start.example.bat`, `start.example.sh` |
 | menaikkan versi bot (setiap update) | `BOT_VERSION` di `virgobot.js`, `version` di `package.json`, badge versi `README.md`, keadaan di kepala `AGENTS.md` (§1 butir 14) |
 | menambah kunci `config.json` | §7.2 (daftar kunci + catatan bila `loadConf()` tidak mengisi bawaannya), `README.md` §3 bila terlihat pengguna |

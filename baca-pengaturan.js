@@ -155,6 +155,8 @@ const DEFS_TEKS = [
   ['booru_exclude_tag', 'loli,shota,scat', 'teks'],
   // .pixiv (bagian [gambar]): tampilkan hasil AI generated (aiType 2); bawaan tidak = disembunyikan
   ['pixiv_tampilkan_ai', false, 'ya'],
+  // .jualorgan (bagian [takdir]): ya = pasar gelap buka, tidak = ditutup (barikade polisi)
+  ['jualorgan_aktif', true, 'ya'],
 ]
 
 // Kunci API/rahasia yang dibaca dari environment (diisi di start.bat / start.sh), BUKAN dari pengaturan.ini.
