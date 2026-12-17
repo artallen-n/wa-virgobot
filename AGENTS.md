@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **53 modul fitur**, **104 kunci `pengaturan.ini`** (84 angka + 20 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.500 baris, versi menu `1.5.29 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **53 modul fitur**, **104 kunci `pengaturan.ini`** (84 angka + 20 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.500 baris, versi menu `1.5.30 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -187,7 +187,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `unduh/` (+`kit.js`) | .dl .dla .play .spotify .nndsearch .sauce .del .fb .ig .yt .tt .x .nnd | unduh, audio, carigambar, lainnya | direct; mesin `_inti/unduh.js`; `kit.js` = balasan angka; §9.4–9.5 |
 | `gambar/` | .pin .pixiv .nsfw | carigambar, pengaturan | direct; mesin `_inti/gambar.js`; `.nsfw` = sakelar konten dewasa untuk Pixiv, `.sauce`, booru, `.kodenuklir`: di chat pribadi owner mengatur bawaan bot (`config.json: nsfwPixiv`), di grup admin grup/owner mengatur grup itu (`nsfwGroups`), dibaca lewat `core.nsfwAktif(jid)`; `.pixiv` saat NSFW aktif = campuran acak SFW + R-18, hasil AI (`aiType 2`) disembunyikan kecuali `pixiv_tampilkan_ai = ya` (`[gambar]`); §9.13 |
 | `booru/` | .danbooru .gelbooru | carigambar | direct; pencarian gambar Danbooru/Gelbooru; beberapa tag dipisah spasi/koma + `rating:general/sensitive/questionable/explicit` (singkatan `g/s/q/e`); env `DANBOORU_USERNAME`/`DANBOORU_API_KEY`, `GELBOORU_USER_ID`/`GELBOORU_API_KEY`; hasil dewasa wajib `.nsfw` aktif untuk grup/chat itu (`core.nsfwAktif(jid)`; saat nonaktif rating dewasa ditolak, hanya `general`); tag kecuali `booru_exclude_tag` (`[gambar]`); §9.13 |
-| `nhentai/` | .kodenuklir (alias `.nhentai`) | carigambar | direct; kirim gallery nhentai sebagai PDF (API v2 + `/api/v2/cdn`, halaman diunduh paralel `nhentai_paralel` dengan rotasi server CDN + retry, diubah JPEG lewat ffmpeg hanya bila perlu lalu dirangkai PDF); wajib `.nsfw` aktif (`core.nsfwAktif(jid)`) + env `NHENTAI_API_KEY`; tag kecuali `booru_exclude_tag`; §9.13 |
+| `nhentai/` | .kodenuklir (alias `.nhentai`) | carigambar | direct; kirim gallery nhentai sebagai PDF (API v2 + `/api/v2/cdn`, halaman diunduh paralel `nhentai_paralel` dengan rotasi server CDN + retry, diubah JPEG lewat ffmpeg hanya bila perlu lalu dirangkai PDF; PDF disimpan di cache lewat `cachedProduce` kunci kode+ukuran+daftar halaman); wajib `.nsfw` aktif (`core.nsfwAktif(jid)`) + env `NHENTAI_API_KEY`; tag kecuali `booru_exclude_tag`; §9.13 |
 | `hd/` | .hd | alatgambar | direct; waifu2x/realcugan lokal → API cadangan; wajib `.daftar`; limit `limit_hd_harian`; §9.9 |
 | `rembg/` | .rembg | alatgambar | direct; rembg lokal → API cadangan; wajib `.daftar`; limit `limit_rembg_harian`; §9.9 |
 | `crop/` | .crop | alatgambar | direct; potong tengah via ffmpeg; §9.6 |
@@ -578,7 +578,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
 Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 
-- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.29-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
+- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.30-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
 - **Versi menu**: diambil dari `BOT_VERSION` di `virgobot.js` (dipakai `buildMenu`, `buildMenuFull`, dan `.info`), bukan dari `package.json`; angkanya harus disamakan manual di tiga tempat (§1 butir 14).
 - **Menu `.ragnamok`** bertuliskan "Spam nomor orang dengan stiker jomok" padahal perintahnya hanya membalas penolakan bercanda. Sengaja dibiarkan (§1 butir 2).
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.
