@@ -4,6 +4,7 @@
 // Drop item: 0 = tidak pernah; hanya map Sulit yang punya peluang drop item langka (hanya item toko, bukan material).
 // Hadiah material (Serpihan Yokai) didapat setiap menang; jumlahnya naik sesuai kesulitan map.
 // Drop Kristal Youkai (material upgrade item alat): peluang kecil tiap menang, naik sesuai kesulitan map; tidak kena batas material harian.
+// hadiah.xpFumo dan hadiah.xpRpg adalah nilai dasar; xpPetualangan() di data-fumo.js mengalikannya dengan level fumo/RPG pelaku.
 const MAPS = [
   {
     id: 'hutan',
