@@ -986,9 +986,15 @@ module.exports = (api) => {
     if (!api.gacha?.pakaiDupe || !api.gacha.pakaiDupe(me.key, f.name)) return c.reply('❌ Gagal memakai 1 dupe fumo. Coba lagi.')
     rec.koin -= biaya
     st.level += 1
+    // Naik level fumo (lewat dupe) memulihkan health & stamina fumo itu.
+    const now = Date.now()
+    st.stamina = V().rpg_stamina_maks
+    st.staminaAt = now
+    st.hp = 100
+    st.hpAt = now
     persist()
     api.log(`⚔️ .rpg upgrade ${me.key} ${f.name} -> Lv ${st.level} (-${biaya} coin, -1 dupe)`)
-    return c.reply(`✅ *${f.name}* naik ke *Lv ${st.level}*!\n🧸 1 dupe ${f.name} dikorbankan · sisa ${Math.max(0, punya - 1)} salinan di koleksi.\n💸 Biaya: ${biaya} 🪙\n🪙 Sisa RPG Coin: ${rec.koin}`)
+    return c.reply(`✅ *${f.name}* naik ke *Lv ${st.level}*!\n🧸 1 dupe ${f.name} dikorbankan · sisa ${Math.max(0, punya - 1)} salinan di koleksi.\n💸 Biaya: ${biaya} 🪙\n🪙 Sisa RPG Coin: ${rec.koin}\n❤️ Health & stamina penuh.`)
   }
 
   // ----- Petualangan (PvE) -----

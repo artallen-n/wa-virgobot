@@ -1,21 +1,21 @@
 // modul/gacha/index.js — gacha fumo (Touhou). Tampilan teks + emoji + animasi edit pesan.
 // .gacha = pilihan 1x / 10x (dengan peringatan harga) · .gacha 1 / .gacha 10 = langsung minta konfirmasi.
 // Hasil & saldo ditentukan LEBIH DULU; animasi hanya menampilkan hasil yang sudah final (seperti .balap).
-// Peluang: Biasa 75% · Rare 22% · Legendaris 3%. Pity: setelah 50 tarikan tanpa Legendaris, tarikan berikutnya pasti Legendaris.
+// Peluang: Biasa 85% · Rare 13% · Legendaris 2%. Pity: setelah 100 tarikan tanpa Legendaris, tarikan berikutnya pasti Legendaris.
 // Data di fumo.json: { "<pemain>": { koleksi: { "<fumo>": jumlah }, pity, tarik, pajang: [nama|null x3] } }.
 // Fumo ganda disimpan sebagai jumlah (×2, ×3). Pajangan 3 slot tampil sebagai satu baris di .profile (lewat expose.profileLine).
 const PRICE_ONE = 5000
 const PRICE_TEN = 45000
-const PITY_MAX = 50
+const PITY_MAX = 100
 const SLOTS = 3
 const GACHA_FRAME_DELAY_MIN = 700
 const GACHA_FRAME_DELAY_MAX = 1100
 const GACHA_ANIM_MAX_PARALLEL = 4 // animasi serentak maksimum; selebihnya langsung hasil akhir (identik) supaya WA tidak kebanjiran edit
 const GACHA_SPIN = ['🥚', '🎁', '🧸', '✨', '💫', '🎀', '🔮']
 const TIERS = {
-  biasa: { label: 'Biasa', icon: '⚪', rate: 75 },
-  rare: { label: 'Rare', icon: '🔵', rate: 22 },
-  legend: { label: 'Legendaris', icon: '🌟', rate: 3 },
+  biasa: { label: 'Biasa', icon: '⚪', rate: 85 },
+  rare: { label: 'Rare', icon: '🔵', rate: 13 },
+  legend: { label: 'Legendaris', icon: '🌟', rate: 2 },
 }
 const POOL = {
   biasa: ['Rumia', 'Daiyousei', 'Wriggle', 'Mystia', 'Kogasa', 'Letty', 'Sunny', 'Luna', 'Star', 'Medicine', 'Kisume', 'Yamame', 'Tewi', 'Nazrin'],
