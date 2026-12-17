@@ -94,7 +94,7 @@ function afkReset() {
 }
 
 // Dipanggil untuk setiap pesan masuk (kecuali pesan bot sendiri dan perintah .afk):
-// 1) pengirim yang sedang AFK otomatis dicabut; 2) orang AFK yang di-tag dibalas (dibatasi cooldown).
+// 1) pengirim yang sedang AFK otomatis dicabut; 2) orang AFK yang di-tag atau pesannya di-reply dibalas (dibatasi cooldown).
 // canSpeak() = bot boleh membalas di chat ini (chat pribadi atau grup yang sudah .aktif); kalau tidak, pencabutan tetap jalan tanpa balasan.
 async function afkOnMessage({ msg, m, jid, canSpeak, reply }) {
   if (msg.key.fromMe) return
@@ -118,8 +118,18 @@ async function afkOnMessage({ msg, m, jid, canSpeak, reply }) {
 
   const mentioned = new Set()
   for (const v of Object.values(m)) {
-    const list = v && v.contextInfo && v.contextInfo.mentionedJid
+    const ci = v && v.contextInfo
+    if (!ci) continue
+    const list = ci.mentionedJid
     if (Array.isArray(list)) list.forEach((j) => mentioned.add(num(j)))
+    // Reply ke pesan orang AFK juga dihitung seperti tag
+    if (ci.quotedMessage || ci.stanzaId) {
+      for (const j of [ci.participant, ci.participantAlt]) {
+        if (!j || j.endsWith('@g.us') || j.endsWith('@broadcast')) continue
+        const n = num(j)
+        if (n) mentioned.add(n)
+      }
+    }
   }
   if (!mentioned.size) return
   const notices = []

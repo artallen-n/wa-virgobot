@@ -781,3 +781,8 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
   - **Rapikan judul ganda:** baris `_Fumo RPG_` di awal teks menu `game` modul `rpg` dihapus karena judul grup `⚔️ Fumo RPG` sudah dicetak oleh pengelompok menu.
   - **Verifikasi:** `node --check` `virgobot.js` dan `modul/rpg/index.js` lulus; uji `buildMenuSections`/`menuSectionText` dengan modul tiruan menunjukkan baris kosong di antara tiap judul grup. Tidak ada kunci `pengaturan.ini`/`config.json`/env, alias, atau jumlah modul yang berubah.
   - **Versi:** 1.5.26 alpha → **1.5.27 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS, `modul/README.md`).
+- **`.afk` dibalas saat pesannya di-reply (1.5.28 alpha):**
+  - **Gejala:** bot hanya membalas "sedang AFK" bila orang AFK di-tag (`mentionedJid`); me-reply pesan orang AFK tidak memicu balasan.
+  - **Perubahan:** `afkOnMessage` (`modul/_inti/afk.js`) kini ikut menambahkan nomor pengirim pesan yang dikutip (`contextInfo.participant` + `participantAlt`, hanya bila ada `quotedMessage`/`stanzaId`) ke himpunan target, jadi format balasan, cooldown `canNotify`, dan batas `AFK_MAX_NOTICE` sama seperti tag. Teks menu `.afk` menyebut "ditag atau direply".
+  - **Verifikasi:** `node --check` `modul/_inti/afk.js`, `modul/afk/index.js`, dan `virgobot.js` lulus; uji `afkOnMessage` dengan pesan ber-`contextInfo` reply (participant nomor/LID) mengirim balasan AFK, cooldown tetap berlaku, dan reply ke pesan bukan-AFK tidak membalas.
+  - **Versi:** 1.5.27 alpha → **1.5.28 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).

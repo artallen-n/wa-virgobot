@@ -42,7 +42,7 @@ module.exports = (api) => {
     name: 'afk',
     menuOrder: 30,
     menus: {
-      grup: `▸ *.afk <alasan>* — tandai AFK, bot membalas saat kamu ditag (semua chat)`,
+      grup: `▸ *.afk <alasan>* — tandai AFK, bot membalas saat kamu ditag atau direply (semua chat)`,
     },
     direct: true,
     cmds: Object.keys(HANDLERS),
