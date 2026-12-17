@@ -671,7 +671,7 @@ module.exports = (api) => {
       `▸ *.rpg item auto* — pasang item otomatis`,
       `▸ *.rpg pasang <slot> <item> <fumo>* — pasang item`,
       `▸ *.rpg lepas <slot> <fumo>* — lepas item`,
-      `▸ *.rpg pakai <item> <fumo...>* — pulihkan HP/stamina (bisa banyak fumo, atau *all*)`,
+      `▸ *.rpg pakai <item> <fumo...>* — pulihkan HP/stamina (bisa banyak fumo, atau *all* = fumo di tim)`,
       `▸ *.rpg upgradeitem <item> [salinan]* — naikkan level 1 salinan item`,
       '',
       '📈 *Upgrade fumo*',
@@ -698,7 +698,7 @@ module.exports = (api) => {
       `  Upgrade 1 salinan: ${ITEM_BY_ID[KRISTAL_ID].nama} + 🪙 (pilih nomor salinan)`,
       `• Item tim: sekali pakai, maks ${v.timItemMaks}, beda jenis`,
       `• Item pakai: 1 item per fumo, bisa ke beberapa fumo sekaligus`,
-      `  (pisah dengan spasi/koma, atau *all* untuk semua fumo milikmu)`,
+      `  (pisah dengan spasi/koma, atau *all* untuk semua fumo di tim)`,
       `• Naik level/bintang fumo memulihkan HP & stamina fumo itu`,
       `• Health fumo (0-100%) tersimpan setelah battle`,
       `• Kombinasi fumo tertentu memberi skill otomatis`,
@@ -912,7 +912,7 @@ module.exports = (api) => {
     lines.push('• *.rpg tim auto* — susun tim otomatis')
     lines.push('• *.rpg tim pasang <item>* — pasang item tim')
     lines.push('• *.rpg tim lepas <item>* — lepas item tim')
-    lines.push('• *.rpg pakai <item> <fumo...>* — pakai item (bisa banyak fumo / all)')
+    lines.push('• *.rpg pakai <item> <fumo...>* — pakai item (bisa banyak fumo / all = fumo tim)')
     lines.push('• *.rpg stat <fumo>* — lihat stat satu fumo')
     return lines.join('\n')
   }
@@ -963,7 +963,7 @@ module.exports = (api) => {
     lines.push('')
     lines.push('Beli: *.rpg store beli <nomor|nama> [jumlah]* (alias *.rpg store buy*)')
     lines.push('atau *.rpg beli <nomor|nama> [jumlah]* — contoh: .rpg beli 1 2')
-    lines.push('Pakai item: *.rpg pakai <item> <fumo...>* (bisa banyak fumo / all)')
+    lines.push('Pakai item: *.rpg pakai <item> <fumo...>* (bisa banyak fumo / all = fumo tim)')
     lines.push('Pasang item tim: *.rpg tim pasang <item>*')
     return lines.join('\n')
   }
@@ -1047,7 +1047,7 @@ module.exports = (api) => {
     lines.push('• *.rpg pasang <slot> <item> <fumo>* — pasang item')
     lines.push('• *.rpg lepas <slot> <fumo>* — lepas item')
     lines.push('• *.rpg item auto* — pasang item otomatis ke fumo tim')
-    lines.push('• *.rpg pakai <item> <fumo...>* — pakai item (bisa banyak fumo / all)')
+    lines.push('• *.rpg pakai <item> <fumo...>* — pakai item (bisa banyak fumo / all = fumo tim)')
     lines.push('• *.rpg upgradeitem <item> [salinan]* — naikkan level satu salinan')
     lines.push('• *.rpg tim pasang <item>* — pasang item tim')
     lines.push('• *.rpg tim lepas <item>* — lepas item tim')
@@ -1366,7 +1366,7 @@ module.exports = (api) => {
     if (!owned) return c.reply('❌ Koleksi fumo tidak tersedia. Coba lagi nanti.')
     const { rec } = recOf(me.key)
     const itemPakai = ITEMS.filter((it) => jenisItem(it) === 'pakai')
-    const usagePakai = `🍌 Gunakan: *.rpg pakai <item> <fumo...>*\nContoh: .rpg pakai Nazrin's Cheese Banana Reimu Marisa\nBisa beberapa fumo sekaligus (pisah spasi/koma) atau *all* untuk semua fumo milikmu.\nSatu item dipakai per fumo (maks HP 100%, stamina maks).`
+    const usagePakai = `🍌 Gunakan: *.rpg pakai <item> <fumo...>*\nContoh: .rpg pakai Nazrin's Cheese Banana Reimu Marisa\nBisa beberapa fumo sekaligus (pisah spasi/koma) atau *all* untuk semua fumo di tim.\nSatu item dipakai per fumo (maks HP 100%, stamina maks).`
     const raw = String(rest || '').replace(/,/g, ' ').trim()
     if (!raw) return c.reply(usagePakai)
     if (cocokItem(raw, itemPakai).item) return c.reply(usagePakai)
@@ -1389,11 +1389,15 @@ module.exports = (api) => {
     if (!q) return c.reply(usagePakai)
     const inv = rec.item[it.id]
     if (!inv || inv.jumlah < 1) return c.reply(`❌ Kamu belum punya *${it.nama}*. Beli di *.rpg store*.`)
-    const semua = Object.keys(owned).filter((n) => FUMO[n] && (owned[n] || 0) > 0)
     let target = []
     if (q.toLowerCase() === 'all') {
-      if (!semua.length) return c.reply('❌ Belum punya fumo. Tarik *.gacha* dulu.')
-      target = semua
+      // all = hanya fumo yang sedang ada di tim & masih dimiliki.
+      const tim = (rec.tim || []).filter((n) => FUMO[n] && (owned[n] || 0) > 0)
+      if (!tim.length) {
+        if ((rec.tim || []).length) return c.reply('❌ Fumo di tim sudah tidak dimiliki. Susun ulang tim: *.rpg tim auto*.')
+        return c.reply('❌ Tim masih kosong. Susun tim dulu: *.rpg tim <nama>* atau *.rpg tim auto*.')
+      }
+      target = tim
     } else {
       for (const tok of q.split(/\s+/).filter(Boolean)) {
         const f = cariFumo(owned, tok)
@@ -2287,7 +2291,7 @@ module.exports = (api) => {
 ▸ *.rpg adu @user* · *.rpg terima* / *.rpg tolak* — adu PvP antar pemain (grup)
 ▸ *.rpg store* — katalog item bernomor · *.rpg beli <nomor|nama> [jumlah]* — beli item
 ▸ *.rpg item* — tas item · *.rpg item auto* — pasang item otomatis
-▸ *.rpg pakai <item> <fumo...>* — pakai item (HP/stamina, bisa banyak fumo / all)
+▸ *.rpg pakai <item> <fumo...>* — pakai item (HP/stamina, bisa banyak fumo / all = fumo tim)
 ▸ *.rpg pasang <slot> <item> <fumo>* · *.rpg lepas <slot> <fumo>*
 ▸ *.rpg tim pasang <item>* · *.rpg tim lepas <item>* — item tim sekali pakai (maks ${V().rpg_tim_item_maks})
 ▸ *.rpg upgrade <fumo>* — naikkan level fumo (material + RPG Coin)

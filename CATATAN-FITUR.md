@@ -761,3 +761,10 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
   - **Hook uji `_sim`:** tidak ada kunci baru/dihapus.
   - **Verifikasi:** `node --check` `virgobot.js`, `baca-pengaturan.js`, dan seluruh `modul/**/*.js` lulus; uji modul dengan `api` tiruan (pakai item ke 2 fumo + koma, `all` melewati fumo penuh, stok kurang ditolak tanpa potongan, item stamina menaikkan stamina tanpa mengubah HP, stamina penuh tidak memakai item, target dobel ditolak, teks toko/tas/bantuan) lulus; belum diuji di WhatsApp.
   - **Versi:** 1.5.23 alpha → **1.5.24 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS, `modul/README.md`, `README.md`).
+- **`all` pada `.rpg pakai` = fumo tim (1.5.25 alpha):**
+  - **Perubahan:** `all` tidak lagi menargetkan seluruh koleksi fumo, tetapi hanya fumo yang sedang ada di tim (`rec.tim`) dan masih dimiliki. Fumo di luar tim tidak tersentuh walau HP/staminanya rusak.
+  - **Tim kosong / entri hilang:** kalau tim kosong, perintah ditolak dengan petunjuk *.rpg tim <nama>* / *.rpg tim auto*; entri tim yang fumo-nya sudah tidak dimiliki dilewati. Kalau semua entri hilang, pemain diminta menyusun ulang tim. Tidak ada item yang dipotong pada jalur gagal ini.
+  - **Teks:** bantuan, tas, toko, dan menu `.rpg` menyebut `all` = fumo di tim.
+  - **Hook uji `_sim`:** tidak ada kunci baru/dihapus.
+  - **Verifikasi:** `node --check` `virgobot.js`, `baca-pengaturan.js`, dan seluruh `modul/**/*.js` lulus; uji modul dengan `api` tiruan (all hanya fumo tim, fumo di luar tim tidak berubah, fumo penuh di tim dilewati, tim kosong ditolak, entri tim hilang dilewati, item stamina untuk fumo tim, teks bantuan/toko) lulus; belum diuji di WhatsApp.
+  - **Versi:** 1.5.24 alpha → **1.5.25 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS, `modul/README.md`, `README.md`).
