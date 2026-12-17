@@ -255,17 +255,19 @@ module.exports = (api) => {
     return c.reply(`✅ *${cur}* dicopot dari slot ${slot}. Fumo tetap ada di koleksimu.`)
   }
 
-  // Dipakai modul rpg: salinan koleksi pemain, dan memakai 1 dupe (hanya boleh kalau sisanya masih >= 1).
+  // Salinan koleksi pemain (nama -> jumlah) untuk modul rpg.
   function koleksi(key) {
     const bag = load()[key]
     return bag ? { ...bag.koleksi } : {}
   }
-  function pakaiDupe(key, nama) {
+  // Biaya (N dupe nama sama); hanya boleh kalau sisa >= 1.
+  function pakaiDupe(key, nama, banyak = 1) {
     const bag = load()[key]
     if (!bag || !TIER_OF[nama]) return false
+    const n = Math.max(1, Math.floor(Number(banyak) || 1))
     const punya = bag.koleksi[nama] || 0
-    if (punya < 2) return false
-    bag.koleksi[nama] = punya - 1
+    if (punya - n < 1) return false
+    bag.koleksi[nama] = punya - n
     if (!persist()) { bag.koleksi[nama] = punya; return false }
     return true
   }

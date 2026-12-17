@@ -1,7 +1,8 @@
 // modul/rpg/data-map.js — data map adventure Fumo RPG (4 map, 3 kesulitan).
 // Menambah map = tambah objek di MAPS; id dipakai yokai di data-yokai.js.
 // Jumlah yokai acak: yokaiMin..yokaiMax sesuai kesulitan (Mudah 1-2, Sedang 2-4, Sulit 3-6, Scarlet Devil Mansion 4-7).
-// Drop item: 0 = tidak pernah; hanya map Sulit yang punya peluang drop item (langka).
+// Drop item: 0 = tidak pernah; hanya map Sulit yang punya peluang drop item langka (hanya item toko, bukan material).
+// Hadiah material (Serpihan Yokai) didapat setiap menang; jumlahnya naik sesuai kesulitan map.
 const MAPS = [
   {
     id: 'hutan',
@@ -10,7 +11,7 @@ const MAPS = [
     kesulitan: 'Mudah',
     yokaiMin: 1,
     yokaiMax: 2,
-    hadiah: { xpFumo: 3, koin: 1, xpRpg: 5 },
+    hadiah: { xpFumo: 3, koin: 1, xpRpg: 5, material: 1 },
     dropItem: 0,
   },
   {
@@ -20,7 +21,7 @@ const MAPS = [
     kesulitan: 'Sedang',
     yokaiMin: 2,
     yokaiMax: 4,
-    hadiah: { xpFumo: 6, koin: 2, xpRpg: 12 },
+    hadiah: { xpFumo: 6, koin: 2, xpRpg: 12, material: 2 },
     dropItem: 0,
   },
   {
@@ -30,7 +31,7 @@ const MAPS = [
     kesulitan: 'Sulit',
     yokaiMin: 3,
     yokaiMax: 6,
-    hadiah: { xpFumo: 12, koin: 4, xpRpg: 25 },
+    hadiah: { xpFumo: 12, koin: 4, xpRpg: 25, material: 3 },
     dropItem: 0.03, // peluang 3% dapat 1 item acak, hanya di map Sulit
   },
   {
@@ -40,7 +41,7 @@ const MAPS = [
     kesulitan: 'Sulit',
     yokaiMin: 4,
     yokaiMax: 7,
-    hadiah: { xpFumo: 16, koin: 6, xpRpg: 32 },
+    hadiah: { xpFumo: 16, koin: 6, xpRpg: 32, material: 4 },
     dropItem: 0.05, // peluang 5% dapat 1 item acak
   },
 ]

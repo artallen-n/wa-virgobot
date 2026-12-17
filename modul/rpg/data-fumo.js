@@ -77,16 +77,29 @@ function skillAktif(tim) {
 // XP fumo yang dibutuhkan untuk naik dari level n ke n+1.
 const xpButuh = (level) => Math.floor(60 * Math.pow(Math.max(1, level), 1.25))
 
-// Biaya RPG Coin untuk meng-upgrade fumo dari level n ke n+1 (butuh 1 dupe fumo yang sama).
+// Biaya RPG Coin untuk meng-upgrade fumo dari level n ke n+1 (butuh material + RPG Coin).
 const biayaUpgrade = (level) => Math.floor(25 + 15 * level + Math.pow(Math.max(1, level), 1.4))
+// Biaya material Serpihan Yokai untuk naik level fumo n -> n+1.
+const biayaMaterialLevel = (level) => Math.max(1, Math.ceil(Math.max(1, Math.floor(Number(level) || 1)) / 5))
 
 // Pertumbuhan stat fumo tiap level: stat dasar x (1 + 0,08 x (level - 1)).
 const TUMBUH_PER_LEVEL = 0.08
-function statDasar(nama, level) {
+// Sistem bintang fumo: maks 5 bintang, tiap bintang di atas 1 menambah stat dasar +10%.
+const BINTANG_MAKS = 5
+const TUMBUH_BINTANG = 0.1
+// Biaya naik dari bintang `bintang` (1-4) ke bintang berikutnya: makin tinggi makin banyak dupe & material.
+// null bila sudah bintang maksimal / nilai tidak valid.
+const biayaBintang = (bintang) => {
+  const b = Math.floor(Number(bintang) || 1)
+  if (b < 1 || b >= BINTANG_MAKS) return null
+  return { dupe: b, material: b * 2 }
+}
+function statDasar(nama, level, bintang = 1) {
   const f = FUMO[nama]
   if (!f) return null
   const lv = Math.max(1, Math.floor(Number(level) || 1))
-  const kali = 1 + TUMBUH_PER_LEVEL * (lv - 1)
+  const b = Math.max(1, Math.min(BINTANG_MAKS, Math.floor(Number(bintang) || 1)))
+  const kali = (1 + TUMBUH_PER_LEVEL * (lv - 1)) * (1 + TUMBUH_BINTANG * (b - 1))
   const hitung = (n) => Math.floor(n * kali)
   return { hp: hitung(f.hp), atk: hitung(f.atk), def: hitung(f.def), spd: hitung(f.spd) }
 }
@@ -100,4 +113,4 @@ const HADIAH_LEVEL_RPG = { xpFumo: 2, koin: 2 }
 // XP PvP: fumo tim pemenang mendapat XP_PVP; fumo level tertinggi pihak kalah kehilangan XP_PVP (xp minimal 0).
 const XP_PVP = 10
 
-module.exports = { TIER, POOL, FUMO, SERANGAN, seranganFumo, SKILL_KOMBO, skillAktif, xpButuh, biayaUpgrade, TUMBUH_PER_LEVEL, statDasar, xpRpgButuh, HADIAH_LEVEL_RPG, XP_PVP }
+module.exports = { TIER, POOL, FUMO, SERANGAN, seranganFumo, SKILL_KOMBO, skillAktif, xpButuh, biayaUpgrade, biayaMaterialLevel, TUMBUH_PER_LEVEL, TUMBUH_BINTANG, BINTANG_MAKS, biayaBintang, statDasar, xpRpgButuh, HADIAH_LEVEL_RPG, XP_PVP }

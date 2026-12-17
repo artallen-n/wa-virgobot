@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **53 modul fitur**, **101 kunci `pengaturan.ini`** (82 angka + 19 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.500 baris, versi menu `1.5.16 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **53 modul fitur**, **101 kunci `pengaturan.ini`** (82 angka + 19 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.500 baris, versi menu `1.5.17 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -211,7 +211,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `fx/` | .fx .cekfx .tarikfx | ekonomi | non-direct; `fx.json`; harga asli opsional di `fx/harga.js`; §9.12 |
 | `balap/` | .balap | game | non-direct; hanya grup; `api.wager`; `abortGroup` (hanya fase `open`); §9.11, §9.15 |
 | `gacha/` | .gacha .koleksi .pajang .copot | game | non-direct; `fumo.json`; §9.11 |
-| `rpg/` (+`data-fumo.js`, `data-item.js`, `data-map.js`, `data-yokai.js`) | .rpg | game | non-direct; `rpg.json`; semua subperintah di bawah `.rpg` (`.rpg tim/petualangan/adu/terima/tolak/tukar/store/item/pakai/pasang/lepas/upgradeitem/upgrade/bantuan`; tim tambah/keluar/kosong/auto/pasang/lepas item tim, item auto); health & stamina fumo tersimpan setelah battle; item alat, item pakai (non battle), item tim (battle tim sekali pakai, maks 2 beda jenis); memakai `api.gacha.koleksi`/`pakaiDupe`; kunci `[rpg]`; petualangan PvE & adu PvP (grup) 1 pesan dengan maks 8 edit; hook `abortPrivate`/`abortGroup`/`abortUser`/`abortAll`/`flush` untuk tantangan adu; §9.17 (Batch 3 dari 3) |
+| `rpg/` (+`data-fumo.js`, `data-item.js`, `data-map.js`, `data-yokai.js`) | .rpg | game | non-direct; `rpg.json`; semua subperintah di bawah `.rpg` (`.rpg tim/petualangan/adu/terima/tolak/tukar/store/item/pakai/pasang/lepas/upgradeitem/upgrade/bintang/bantuan`; tim tambah/keluar/kosong/auto/pasang/lepas item tim, item auto); health & stamina fumo tersimpan setelah battle; item alat, item pakai (non battle), item tim (battle tim sekali pakai, maks 2 beda jenis), material `Serpihan Yokai` (drop petualangan, untuk upgrade level & bintang); level fumo butuh material + RPG Coin, bintang fumo (maks ⭐5, tiap bintang +10% stat dasar) butuh dupe fumo + material; naik level/bintang memulihkan HP & stamina fumo itu; memakai `api.gacha.koleksi`/`pakaiDupe`; kunci `[rpg]`; petualangan PvE & adu PvP (grup) 1 pesan dengan maks 8 edit; hook `abortPrivate`/`abortGroup`/`abortUser`/`abortAll`/`flush` untuk tantangan adu; §9.17 (Batch 3 dari 3) |
 | `blackjack/` | .bj | game | non-direct; `api.wager`; `abortPrivate` + `abortGroup` (§9.15) |
 | `suit/` | .suit | game | non-direct; `api.wager`; `expose.dmPick` = pengecualian whitelist untuk pilihan lewat chat pribadi (§9.14); `abortPrivate` + `abortGroup` (§9.15); `.suit @user all` = all-in seluruh wallet penantang (§9.13) |
 | `tictactoe/` | .ttt | game | non-direct; `api.wager`; `abortPrivate` + `abortGroup` (§9.15) |
@@ -572,7 +572,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
 Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 
-- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.16-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
+- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.17-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
 - **Versi menu**: diambil dari `BOT_VERSION` di `virgobot.js` (dipakai `buildMenu`, `buildMenuFull`, dan `.info`), bukan dari `package.json`; angkanya harus disamakan manual di tiga tempat (§1 butir 14).
 - **Menu `.ragnamok`** bertuliskan "Spam nomor orang dengan stiker jomok" padahal perintahnya hanya membalas penolakan bercanda. Sengaja dibiarkan (§1 butir 2).
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.

@@ -29,6 +29,9 @@ const ITEMS = [
   { id: 'permen_tewi', nama: 'Permen Tewi', slot: 'jimat', harga: 40, efek: { spd: 3, hp: 10 }, deskripsi: 'Permen putih pemberian kelinci keberuntungan.' },
   { id: 'cangkir_sanae', nama: 'Cangkir Teh Sanae', slot: 'jimat', harga: 60, efek: { def: 5, hp: 20 }, deskripsi: 'Cangkir teh hangat yang menenangkan.' },
 
+  // Item material (tidak dijual, tidak bisa dipasang; didapat dari drop petualangan).
+  { id: 'serpihan_yokai', nama: 'Serpihan Yokai', jenis: 'material', slot: null, harga: 0, deskripsi: 'Serpihan energi yokai dari petualangan. Material untuk naik level & bintang fumo.' },
+
   // Item pakai (non battle, habis dipakai): memulihkan HP satu fumo tim (persen dari HP maks).
   { id: 'nazrin_pisang', nama: "Nazrin's Cheese Banana", jenis: 'pakai', slot: null, harga: 12, pulihHp: 10, deskripsi: 'Pisang keju kecil titipan Nazrin. Memulihkan 10% HP satu fumo.' },
   { id: 'nazrin_pie', nama: "Nazrin's Golden Cheddar Pie", jenis: 'pakai', slot: null, harga: 30, pulihHp: 30, deskripsi: 'Pai cheddar keemasan. Memulihkan 30% HP satu fumo.' },
@@ -44,7 +47,8 @@ const ITEM_BY_ID = {}
 for (const it of ITEMS) ITEM_BY_ID[it.id] = it
 const SLOT_BY_ID = {}
 for (const sl of SLOTS) SLOT_BY_ID[sl.id] = sl
-const JENIS_LABEL = { alat: 'Alat', pakai: 'Pakai', tim: 'Tim' }
+const JENIS_LABEL = { alat: 'Alat', pakai: 'Pakai', tim: 'Tim', material: 'Material' }
+const MATERIAL_ID = 'serpihan_yokai'
 const jenisItem = (it) => (it && it.jenis) || 'alat'
 
 const LABEL = { hp: 'HP', atk: 'ATK', def: 'DEF', spd: 'SPD' }
@@ -66,4 +70,4 @@ function teksEfek(efek) {
 // Biaya RPG Coin untuk upgrade item dari level n ke n+1 (hanya RPG Coin).
 const biayaUpgradeItem = (item, level) => Math.ceil(item.harga * 0.8 * Math.max(1, level))
 
-module.exports = { SLOTS, ITEMS, ITEM_BY_ID, SLOT_BY_ID, JENIS_LABEL, jenisItem, efekTotal, teksEfek, biayaUpgradeItem }
+module.exports = { SLOTS, ITEMS, ITEM_BY_ID, SLOT_BY_ID, JENIS_LABEL, MATERIAL_ID, jenisItem, efekTotal, teksEfek, biayaUpgradeItem }
