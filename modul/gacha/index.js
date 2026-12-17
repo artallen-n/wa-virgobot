@@ -1,26 +1,23 @@
 // modul/gacha/index.js — gacha fumo (Touhou). Tampilan teks + emoji + animasi edit pesan.
 // .gacha = pilihan 1x / 10x (dengan peringatan harga) · .gacha 1 / .gacha 10 = langsung minta konfirmasi.
 // Hasil & saldo ditentukan LEBIH DULU; animasi hanya menampilkan hasil yang sudah final (seperti .balap).
-// Peluang: Biasa 85% · Rare 13% · Legendaris 2%. Pity: setelah 100 tarikan tanpa Legendaris, tarikan berikutnya pasti Legendaris.
+// Peluang: Biasa 90% · Rare 9% · Legendaris 1%. Pity: setelah 150 tarikan tanpa Legendaris, tarikan berikutnya pasti Legendaris.
 // Data di fumo.json: { "<pemain>": { koleksi: { "<fumo>": jumlah }, pity, tarik, pajang: [nama|null x3] } }.
 // Fumo ganda disimpan sebagai jumlah (×2, ×3). Pajangan 3 slot tampil sebagai satu baris di .profile (lewat expose.profileLine).
+// Daftar & tier fumo diambil dari SATU sumber: modul/_inti/datafumo.js (sama dengan modul rpg).
+const { POOL } = require('../_inti/datafumo')
 const PRICE_ONE = 5000
 const PRICE_TEN = 45000
-const PITY_MAX = 100
+const PITY_MAX = 150
 const SLOTS = 3
 const GACHA_FRAME_DELAY_MIN = 700
 const GACHA_FRAME_DELAY_MAX = 1100
 const GACHA_ANIM_MAX_PARALLEL = 4 // animasi serentak maksimum; selebihnya langsung hasil akhir (identik) supaya WA tidak kebanjiran edit
 const GACHA_SPIN = ['🥚', '🎁', '🧸', '✨', '💫', '🎀', '🔮']
 const TIERS = {
-  biasa: { label: 'Biasa', icon: '⚪', rate: 85 },
-  rare: { label: 'Rare', icon: '🔵', rate: 13 },
-  legend: { label: 'Legendaris', icon: '🌟', rate: 2 },
-}
-const POOL = {
-  biasa: ['Rumia', 'Daiyousei', 'Wriggle', 'Mystia', 'Kogasa', 'Letty', 'Sunny', 'Luna', 'Star', 'Medicine', 'Kisume', 'Yamame', 'Tewi', 'Nazrin'],
-  rare: ['Cirno', 'Meiling', 'Patchouli', 'Alice', 'Chen', 'Aya', 'Youmu', 'Reisen', 'Nitori', 'Orin'],
-  legend: ['Reimu', 'Marisa', 'Sakuya', 'Remilia', 'Flandre', 'Yukari', 'Koishi'],
+  biasa: { label: 'Biasa', icon: '⚪', rate: 90 },
+  rare: { label: 'Rare', icon: '🔵', rate: 9 },
+  legend: { label: 'Legendaris', icon: '🌟', rate: 1 },
 }
 const TIER_OF = {}
 for (const [t, list] of Object.entries(POOL)) for (const n of list) TIER_OF[n] = t

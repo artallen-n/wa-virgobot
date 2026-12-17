@@ -41,8 +41,8 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `inves/` | .inves .cekinves .cekkoin .tarikinves | non-direct |
 | `fx/` | .fx .cekfx .tarikfx | non-direct |
 | `balap/` | .balap (balap kuda, hanya grup, taruhan lewat `api.wager`) | non-direct |
-| `gacha/` | .gacha .koleksi .pajang .copot (gacha fumo; data `fumo.json`; animasi kapsul + pilihan 1x/10x) | non-direct |
-| `rpg/` (+`data-fumo.js` `data-item.js` `data-map.js` `data-yokai.js`) | .rpg (semua subperintah di bawah `.rpg`: `bantuan` `tim` `petualangan` `adu` `terima` `tolak` `tukar` `store` `item` `pasang` `lepas` `upgradeitem` `upgrade`; tim tambah/keluar/kosong/auto, item auto; data `rpg.json`; Batch 3 dari 3) | non-direct |
+| `gacha/` | .gacha .koleksi .pajang .copot (gacha fumo; data `fumo.json`; daftar & tier dari `_inti/datafumo.js`; peluang Biasa 90% / Rare 9% / Legendaris 1%, pity 150; animasi kapsul + pilihan 1x/10x) | non-direct |
+| `rpg/` (+`data-fumo.js` `data-item.js` `data-map.js` `data-yokai.js`) | .rpg (semua subperintah di bawah `.rpg`: `bantuan` `tim` `petualangan` `adu` `terima` `tolak` `tukar` `store` `item` `pasang` `lepas` `upgradeitem` `upgrade` `bintang`; tim tambah/keluar/kosong/auto, item auto; data `rpg.json`; material Serpihan Yokai dari petualangan dibatasi `rpg_material_harian`; stat & data fumo dari `_inti/datafumo.js`; Batch 3 dari 3) | non-direct |
 | `blackjack/` | .bj | non-direct |
 | `suit/` | .suit (gratis, taruhan, atau `all` = seluruh wallet penantang) | non-direct |
 | `tictactoe/` | .ttt | non-direct |
@@ -107,6 +107,7 @@ Folder berawalan `_` tidak dimuat loader perintah. `virgobot.js` me-require file
 | `afk.js` | pushName, penyimpanan dan pengecekan AFK |
 | `dasar.js` `takdir.js` `slot.js` `pinjol.js` `pemain.js` `taruhan.js` `balasan.js` | data pemain, judol, pinjol, taruhan, balasan angka |
 | `alias.js` | semua alias perintah dan kategori `.menu` (helper murni, di-require langsung) |
+| `datafumo.js` | SATU sumber data fumo: nama, tier/rarity, stat awal unik, nama serangan; dipakai `gacha` dan `rpg/data-fumo.js` (helper murni, di-require langsung) |
 | `apicadangan.js` | klien API cadangan untuk `hd`, `rembg`, `ai` (helper murni, di-require langsung oleh modulnya) |
 | `daftargrup.js` | daftar grup terakhir per chat untuk `daftargrup` dan `announcement` (helper murni) |
 | `cariprogram.js` | pencari program lokal (waifu2x, rembg) untuk `hd` dan `rembg` (helper murni) |

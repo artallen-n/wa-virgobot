@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **53 modul fitur**, **101 kunci `pengaturan.ini`** (82 angka + 19 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.500 baris, versi menu `1.5.17 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **53 modul fitur**, **102 kunci `pengaturan.ini`** (83 angka + 19 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.500 baris, versi menu `1.5.18 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -86,7 +86,8 @@ wa-virgobot/
 ├─ modul/
 │  ├─ _inti/              MESIN BERSAMA (bukan perintah). Lihat §6.
 │  │  ├─ alias.js         SEMUA alias perintah + kategori .menu (§9.16)
-│  │  └─ limitharian.js   jatah harian .ai/.hd/.rembg/.translate (helper murni, §6.3, §9.13)
+│  │  ├─ datafumo.js      SATU sumber data fumo (nama, tier, stat awal, serangan); dipakai gacha & rpg (§6.3, §9.17)
+│  │  ├─ limitharian.js   jatah harian .ai/.hd/.rembg/.translate (helper murni, §6.3, §9.13)
 │  ├─ <fitur>/index.js    53 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js; siapakahaku/, tebakastronomi/, tebakanatomi/, tebakpribahasa/, tebakhewan/ punya soal.js; hiburan/ punya taruhanfc.js + koinanim.js; rpg/ punya data-fumo.js, data-item.js, data-map.js, data-yokai.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
 │  └─ README.md           ringkasan singkat folder modul
@@ -210,8 +211,8 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `inves/` | .inves .cekinves .cekkoin .tarikinves | ekonomi | non-direct; `inves.json`; §9.12 |
 | `fx/` | .fx .cekfx .tarikfx | ekonomi | non-direct; `fx.json`; harga asli opsional di `fx/harga.js`; §9.12 |
 | `balap/` | .balap | game | non-direct; hanya grup; `api.wager`; `abortGroup` (hanya fase `open`); §9.11, §9.15 |
-| `gacha/` | .gacha .koleksi .pajang .copot | game | non-direct; `fumo.json`; §9.11 |
-| `rpg/` (+`data-fumo.js`, `data-item.js`, `data-map.js`, `data-yokai.js`) | .rpg | game | non-direct; `rpg.json`; semua subperintah di bawah `.rpg` (`.rpg tim/petualangan/adu/terima/tolak/tukar/store/item/pakai/pasang/lepas/upgradeitem/upgrade/bintang/bantuan`; tim tambah/keluar/kosong/auto/pasang/lepas item tim, item auto); health & stamina fumo tersimpan setelah battle; item alat, item pakai (non battle), item tim (battle tim sekali pakai, maks 2 beda jenis), material `Serpihan Yokai` (drop petualangan, untuk upgrade level & bintang); level fumo butuh material + RPG Coin, bintang fumo (maks ⭐5, tiap bintang +10% stat dasar) butuh dupe fumo + material; naik level/bintang memulihkan HP & stamina fumo itu; memakai `api.gacha.koleksi`/`pakaiDupe`; kunci `[rpg]`; petualangan PvE & adu PvP (grup) 1 pesan dengan maks 8 edit; hook `abortPrivate`/`abortGroup`/`abortUser`/`abortAll`/`flush` untuk tantangan adu; §9.17 (Batch 3 dari 3) |
+| `gacha/` | .gacha .koleksi .pajang .copot | game | non-direct; `fumo.json`; daftar & tier fumo dari `_inti/datafumo.js`; peluang Biasa 90% / Rare 9% / Legendaris 1%, pity 150; §9.11, §9.17 |
+| `rpg/` (+`data-fumo.js`, `data-item.js`, `data-map.js`, `data-yokai.js`) | .rpg | game | non-direct; `rpg.json`; semua subperintah di bawah `.rpg` (`.rpg tim/petualangan/adu/terima/tolak/tukar/store/item/pakai/pasang/lepas/upgradeitem/upgrade/bintang/bantuan`; tim tambah/keluar/kosong/auto/pasang/lepas item tim, item auto); health & stamina fumo tersimpan setelah battle; item alat, item pakai (non battle), item tim (battle tim sekali pakai, maks 2 beda jenis), material `Serpihan Yokai` (drop petualangan, untuk upgrade level & bintang); level fumo butuh material + RPG Coin, bintang fumo (maks ⭐5, tiap bintang +10% stat dasar) butuh dupe fumo + material (biaya naik tajam, total ⭐1→5 = 76 dupe + 320 material); naik level/bintang memulihkan HP & stamina fumo itu; material petualangan dibatasi harian `rpg_material_harian` (`rpg.json: materialHarian`); stat & data fumo dari `_inti/datafumo.js`; memakai `api.gacha.koleksi`/`pakaiDupe`; kunci `[rpg]`; petualangan PvE & adu PvP (grup) 1 pesan dengan maks 8 edit; hook `abortPrivate`/`abortGroup`/`abortUser`/`abortAll`/`flush` untuk tantangan adu; §9.17 (Batch 3 dari 3) |
 | `blackjack/` | .bj | game | non-direct; `api.wager`; `abortPrivate` + `abortGroup` (§9.15) |
 | `suit/` | .suit | game | non-direct; `api.wager`; `expose.dmPick` = pengecualian whitelist untuk pilihan lewat chat pribadi (§9.14); `abortPrivate` + `abortGroup` (§9.15); `.suit @user all` = all-in seluruh wallet penantang (§9.13) |
 | `tictactoe/` | .ttt | game | non-direct; `api.wager`; `abortPrivate` + `abortGroup` (§9.15) |
@@ -236,9 +237,10 @@ Pemain/ekonomi: `akun/ wallet/ judi/ pinjol/ takdir/` hanya berisi perintah. Dat
 
 Dimuat `virgobot.js` lewat `require('./modul/_inti/<x>')(intiCore)`. Setiap file berbentuk `module.exports = (core) => { ...; return { ... } }`. **`intiCore`** adalah objek getter (`get X() { return X }`) di `virgobot.js`; file `_inti` memakai `core.X` untuk apa pun milik file lain.
 
-Sembilan file **bukan** pola `(core) =>`. Semuanya helper murni (`module.exports = ...`) yang di-`require` langsung oleh pemakainya:
+Sepuluh file **bukan** pola `(core) =>`. Semuanya helper murni (`module.exports = ...`) yang di-`require` langsung oleh pemakainya:
 
 - `alias.js` — data murni semua alias; dipakai `virgobot.js` dan modul yang menulis alias di menu. Di luar urutan §6.1 karena tidak bergantung pada apa pun.
+- `datafumo.js` — SATU sumber data fumo (31 nama, tier/rarity, stat awal unik, nama serangan); dipakai `modul/rpg/data-fumo.js` dan `modul/gacha/index.js` (§9.17).
 - `apicadangan.js` — klien API cadangan; dipakai modul `hd`, `rembg`, dan `ai`.
 - `cariprogram.js` — pencari program lokal; dipakai modul `hd` dan `rembg`.
 - `limitharian.js` — jatah harian `.ai`/`.hd`/`.rembg`; dipakai modul `hd`, `rembg`, `ai`, dan `translate`.
@@ -291,6 +293,7 @@ Kenapa penting:
 | `taruhan.js` | taruhan, kuis, tobat | `wager` (`enter`/`lock`/`pay`/`refund`/`recover`/`forget`/`clearAll`/`holdCount`), `quiz`, `warnJudi`, `tobatApply`, `TOBAT_COOLDOWN_MS` |
 | `balasan.js` | balasan angka pemain | `playerReply` (gender daftar, bansos slot, verifikasi jual organ) |
 | `alias.js` | semua alias (helper murni) | `ALIAS_PERINTAH`, `ALIAS_MENU`, `MENU_SEMUA`, `aliasTeks`, `masalah`; §9.16 |
+| `datafumo.js` | SATU sumber data fumo (helper murni) | `DAFTAR_FUMO` (edit di sini untuk tambah/ubah fumo: nama, tier, hp/atk/def/spd, serangan), `FUMO`, `POOL`, `TIER` (rata-rata tier), `SERANGAN`, `TIER_URUT`, `seranganFumo`; §9.17 |
 | `apicadangan.js` | klien API cadangan (helper murni) | `postGambar`, `chatOpenAI`, `chatGemini`, `isImg`, `bersih`, `parseParam`, `cariGambar`. Key API dibersihkan dari semua pesan galat (`bersih`) |
 | `cariprogram.js` | cari program lokal (helper murni) | `cariProgram` (urutan: nilai `pengaturan.ini` → `tools/` → PATH), `ROOT` |
 | `daftargrup.js` | daftar grup terakhir per chat (helper murni) | `simpan`, `ambil`; nomor `.aktif`/`.nonaktif`/`.addbc`/`.delbc` |
@@ -320,6 +323,7 @@ infra.js  ◄─ hampir semua (antrean `submit`, cache hasil, tmp)
 grup.js   ◄─ keamanan (isAdminP, getMeta), afk, kick/hidetag, sambutan
 apicadangan.js + cariprogram.js ◄─ hd, rembg, ai (langsung, bukan lewat core)
 limitharian.js ◄─ ai, hd, rembg, translate (jatah harian; langsung, bukan lewat core)  ·  limit_harian.json
+datafumo.js ◄─ gacha, rpg/data-fumo.js (data fumo; langsung, bukan lewat core)
 datanegara.js ◄─ tebakbendera, tebaknegara  ·  kuisbank.js ◄─ tebakastronomi, tebakanatomi, tebakpribahasa, tebakhewan (langsung, bukan lewat core)  ·  kuistebak.js ◄─ tebaknegara, tebakprovinsi, tebakbendera (langsung, bukan lewat core)  ·  jaringan.js ◄─ booru, nhentai (langsung, bukan lewat core)
 daftargrup.js ◄─ daftargrup, announcement (nomor `.aktif`/`.nonaktif`/`.addbc`/`.delbc`; langsung, bukan lewat core)
 keamanan.js (`bungkamGuard`/`antilinkGuard`/`antispamGuard`) ◄─ virgobot.js `handle()` (grup aktif, langkah 4; `antispamGuard` juga di chat pribadi)  ·  keamanan.js (whitelist) ◄─ virgobot.js `handle()` (gerbang chat pribadi)  ·  suit (expose `dmPick`) ◄─ virgobot.js `handle()`
@@ -347,7 +351,7 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 - Nilai bawaan di file contoh = nilai lama, jadi perilaku tidak berubah sampai pengguna mengubahnya.
 - `pengaturan.ini` **tidak ikut repo**. Bila belum ada, `baca-pengaturan.js` dan `batas-ram.ps1` menyalinnya dari `pengaturan.contoh.ini`. Kalau contoh juga hilang → semua nilai bawaan dari `DEFS`.
 
-**Bagian di file:** `[umum]`, `[unduh]`, `[antrean]`, `[penyimpanan]`, `[media]`, `[status]`, `[gambar]` (`.hd`, `.rembg`, `booru_exclude_tag`, `pixiv_tampilkan_ai`), `[ai]`, `[limit]`, `[fx]`, `[easteregg]`, `[bansos]`, `[iseng]`, `[antispam]`, `[peluncur]`. Kunci API tidak ditulis di file ini.
+**Bagian di file:** `[umum]`, `[unduh]`, `[antrean]`, `[penyimpanan]`, `[media]`, `[status]`, `[gambar]` (`.hd`, `.rembg`, `booru_exclude_tag`, `pixiv_tampilkan_ai`), `[ai]`, `[limit]`, `[fx]`, `[easteregg]`, `[bansos]`, `[iseng]`, `[antispam]`, `[rpg]`, `[peluncur]`. Kunci API tidak ditulis di file ini.
 
 | Bagian | Kunci angka | Bawaan | Konstanta lama |
 |---|---|---|---|
@@ -379,18 +383,18 @@ Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
 | bansos | `bansos_klaim_nominal` · `bansos_diumumkan` · `bansos_cooldown_hari` | 100000 · 800000 · 7 | dibaca `wallet/` lewat `core.PENGATURAN.v`; nominal masuk vs diumumkan vs jeda klaim (hari); §9.13 |
 | iseng | `iseng_cooldown_detik` · `iseng_back_menit` | 5 · 10 | dibaca `iseng/` lewat `core.PENGATURAN.v`; kunci teks `iseng_gif_sumber` (`api`/`lokal`, bawaan `api`); §9.13 |
 | antispam | `antispam_batas_sama` · `antispam_jendela_detik` · `antispam_warn_kali` · `antispam_kick_pesan` · `antispam_reset_menit` | 3 · 10 · 2 · 5 · 10 | dibaca `antispamGuard` (`_inti/keamanan.js`) lewat `core.PENGATURAN.v`; pesan sama ke-(batas+1) dalam jendela = pelanggaran; peringatan pada pelanggaran 1..min(warn, kick−1), kick pada pelanggaran ke-`kick`; `warn_kali` 0 = tanpa peringatan; dibaca ulang tiap pesan, tetapi nilai di `pengaturan.ini` baru berlaku setelah restart; §9.13 |
-| rpg | `rpg_harga_coin` · `rpg_tim_maks` · `rpg_fumo_level_maks` · `rpg_item_level_maks` · `rpg_stamina_maks` · `rpg_stamina_battle` · `rpg_stamina_pulih_menit` · `rpg_pvp_jeda_menit` · `rpg_pvp_hadiah_harian` · `rpg_tim_item_maks` | 1500 · 6 · 999 · 10 · 100 · 25 · 30 · 2 · 10 · 2 | dibaca `rpg/` lewat `core.PENGATURAN.v`; harga RPG Coin, batas tim/level, stamina & jeda/hadiah harian PvP, maks item tim; `[rpg]`; §9.17 |
+| rpg | `rpg_harga_coin` · `rpg_tim_maks` · `rpg_fumo_level_maks` · `rpg_item_level_maks` · `rpg_stamina_maks` · `rpg_stamina_battle` · `rpg_stamina_pulih_menit` · `rpg_pvp_jeda_menit` · `rpg_pvp_hadiah_harian` · `rpg_tim_item_maks` · `rpg_material_harian` | 20000 · 6 · 999 · 10 · 100 · 25 · 30 · 2 · 10 · 2 · 20 | dibaca `rpg/` lewat `core.PENGATURAN.v`; harga RPG Coin, batas tim/level, stamina & jeda/hadiah harian PvP, maks item tim, batas material petualangan/hari (`rpg.json: materialHarian`, 0 = tanpa batas); `[rpg]`; §9.17 |
 | peluncur | `ram_maks_gb` · `cpu_maks_persen` | 4 · 33 | dibaca **hanya** `batas-ram.ps1` (job object Windows) |
 
 **Kunci teks** (`DEFS_TEKS`, 19 kunci, di `[umum]`, `[gambar]`, `[ai]`, `[limit]`, `[fx]`, dan `[iseng]`): `nama_bot` (bawaan `VirgoBot`), `iseng_gif_sumber` (`api`/`lokal`), `hd_lokal`, `hd_mesin` (`waifu2x`/`realcugan`), `hd_kirim_sebagai` (`dokumen`/`gambar`), `waifu2x_*`, `realcugan_*`, `rembg_lokal`, `rembg_*`, `ai_lokal`, `fx_harga` (`gameplay`/`asli`), `limit_harian_aktif` (`ya`/`tidak`), `booru_exclude_tag`, `pixiv_tampilkan_ai` (`ya`/`tidak`, bawaan `tidak`).
 
-**Kunci env API** (`DEFS_ENV`, 26 kunci, dibaca `baca-pengaturan.js` dari `process.env`): `hd_api_url`/`key`/`key_header`/`key_awalan`/`field`/`param`/`hasil` → `HD_API_*` (7), `rembg_api_*` → `REMBG_API_*` (7), `ai_api_provider`/`url`/`key`/`model`/`gambar` → `AI_API_*` (5), `fx_api`/`fx_api_key` → `FX_API`/`FX_API_KEY` (2), `danbooru_username`/`danbooru_api_key` → `DANBOORU_USERNAME`/`DANBOORU_API_KEY` (2), `gelbooru_user_id`/`gelbooru_api_key` → `GELBOORU_USER_ID`/`GELBOORU_API_KEY` (2), `nhentai_api_key` → `NHENTAI_API_KEY` (1). Validasi sama dengan kunci teks (`ya`/`url`/`pilihan`): nilai env salah → peringatan `⚠️ env <NAMA> ...` + nilai bawaan; kunci rahasia (`*_KEY`) tidak pernah dicetak nilainya. Nilainya tetap disimpan di `PENGATURAN.v` dengan nama kunci lama (`ai_api_key`, `hd_api_url`, dst.) supaya modul tidak perlu pembaca baru. `PENGATURAN.jumlah` menghitung kunci `pengaturan.ini` saja (101 = 82 angka + 19 teks); `PENGATURAN.v` berisi 127 entri; `.info`/`.ping` menampilkan `PENGATURAN.jumlah`.
+**Kunci env API** (`DEFS_ENV`, 26 kunci, dibaca `baca-pengaturan.js` dari `process.env`): `hd_api_url`/`key`/`key_header`/`key_awalan`/`field`/`param`/`hasil` → `HD_API_*` (7), `rembg_api_*` → `REMBG_API_*` (7), `ai_api_provider`/`url`/`key`/`model`/`gambar` → `AI_API_*` (5), `fx_api`/`fx_api_key` → `FX_API`/`FX_API_KEY` (2), `danbooru_username`/`danbooru_api_key` → `DANBOORU_USERNAME`/`DANBOORU_API_KEY` (2), `gelbooru_user_id`/`gelbooru_api_key` → `GELBOORU_USER_ID`/`GELBOORU_API_KEY` (2), `nhentai_api_key` → `NHENTAI_API_KEY` (1). Validasi sama dengan kunci teks (`ya`/`url`/`pilihan`): nilai env salah → peringatan `⚠️ env <NAMA> ...` + nilai bawaan; kunci rahasia (`*_KEY`) tidak pernah dicetak nilainya. Nilainya tetap disimpan di `PENGATURAN.v` dengan nama kunci lama (`ai_api_key`, `hd_api_url`, dst.) supaya modul tidak perlu pembaca baru. `PENGATURAN.jumlah` menghitung kunci `pengaturan.ini` saja (102 = 83 angka + 19 teks); `PENGATURAN.v` berisi 128 entri; `.info`/`.ping` menampilkan `PENGATURAN.jumlah`.
 
 **Cara kerja**
 
 - `virgobot.js` (paling atas) → `baca-pengaturan.js` → objek `BATAS`/`PENGATURAN`. Konstanta lama tetap ada dengan nama sama; nilainya kini berasal dari `BATAS`. Modul membaca `core.PENGATURAN.v` / `core.PENGATURAN_DEFS` (dipakai `.info`).
 - **Validasi:** tiap kunci punya rentang. Salah (bukan angka/bulat, di luar rentang, kunci hilang) → **nilai bawaan + peringatan `⚠️ pengaturan.ini ...`**; bot tidak mati. Kunci tak dikenal dan kunci ganda ikut diperingatkan.
-  - **Log start:** `⚙️ pengaturan.ini dimuat: 101 nilai, diubah dari bawaan: ...` (atau `(semua nilai = bawaan)`).
+  - **Log start:** `⚙️ pengaturan.ini dimuat: 102 nilai, diubah dari bawaan: ...` (atau `(semua nilai = bawaan)`).
 - **Kunci baru setelah update:** file pengguna tidak diubah otomatis. Bot memberi satu peringatan `⚠️ pengaturan.ini tidak memuat kunci ...` dan memakai bawaan.
 - **Tiga tempat harus sama:** nilai bawaan di `DEFS`/`DEFS_TEKS` (`baca-pengaturan.js`) = yang tertulis di `pengaturan.contoh.ini`. Menambah batas baru = (1) baris di `DEFS`/`DEFS_TEKS`, (2) baris + komentar di `pengaturan.contoh.ini`, (3) pakai `BATAS.<kunci>` di tempat batas dipakai, (4) tampilkan di `.info`/`.ping` bila perlu. Jangan lupa memperbarui jumlah kunci di dokumen ini. **Kunci API/rahasia baru** = (1) baris di `DEFS_ENV`, (2) env dengan nama yang sama di `start.example.bat` **dan** `start.example.sh` (bawaan sama), (3) pakai `v.<kunci>` seperti biasa, (4) perbarui dokumentasi env.
 - **`tmp_maks_gb`:** kalau kunci tidak sah/tidak ada, env `BOT_DISK_LIMIT_GB` (lama) dipakai sebagai cadangan.
@@ -572,7 +576,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
 Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 
-- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.17-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
+- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.18-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
 - **Versi menu**: diambil dari `BOT_VERSION` di `virgobot.js` (dipakai `buildMenu`, `buildMenuFull`, dan `.info`), bukan dari `package.json`; angkanya harus disamakan manual di tiga tempat (§1 butir 14).
 - **Menu `.ragnamok`** bertuliskan "Spam nomor orang dengan stiker jomok" padahal perintahnya hanya membalas penolakan bercanda. Sengaja dibiarkan (§1 butir 2).
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.
@@ -592,7 +596,7 @@ Perbarui `AGENTS.md` (dan `CATATAN-FITUR.md` untuk catatan per fitur) **dalam co
 |---|---|
 | menambah/menghapus folder modul | §5 (tabel), jumlah modul di §0, §8.3, §10 |
 | menambah getter/berkas di `_inti` | §6.3, §6.4 (dan §6.1 bila urutan `require` berubah; helper murni yang di-`require` langsung juga didaftar di daftar "file bukan pola `(core) =>`") |
-| menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 101), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
+| menambah kunci `pengaturan.ini` | §7.1 (tabel + jumlah 102), `pengaturan.contoh.ini`, `DEFS`/`DEFS_TEKS` |
 | menambah kunci env API | §7.1/§7.2 (jumlah 26), `DEFS_ENV` di `baca-pengaturan.js`, `start.example.bat`, `start.example.sh` |
 | menaikkan versi bot (setiap update) | `BOT_VERSION` di `virgobot.js`, `version` di `package.json`, badge versi `README.md`, keadaan di kepala `AGENTS.md` (§1 butir 14) |
 | menambah kunci `config.json` | §7.2 (daftar kunci + catatan bila `loadConf()` tidak mengisi bawaannya), `README.md` §3 bila terlihat pengguna |
