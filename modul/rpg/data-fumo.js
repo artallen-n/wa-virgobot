@@ -25,13 +25,40 @@ function skillAktif(tim) {
   return SKILL_KOMBO.filter((s) => s.fumo.every((n) => punya.has(n)))
 }
 
-// XP fumo yang dibutuhkan untuk naik dari level n ke n+1.
-const xpButuh = (level) => Math.floor(60 * Math.pow(Math.max(1, level), 1.25))
+// Pengali biaya & XP per rarity (Biasa = acuan 1): makin langka makin mahal & makin lama naik.
+//   xp             : XP fumo untuk naik level
+//   levelMaterial  : material Serpihan Yokai untuk naik level
+//   levelKoin      : RPG Coin untuk naik level
+//   bintangDupe    : dupe fumo untuk naik bintang
+//   bintangMaterial: material untuk naik bintang
+//   bintangKoin    : RPG Coin untuk naik bintang
+const TIER_MULT = {
+  biasa: { xp: 1, levelMaterial: 1, levelKoin: 1, bintangDupe: 1, bintangMaterial: 1, bintangKoin: 1 },
+  rare: { xp: 1.5, levelMaterial: 1.5, levelKoin: 2, bintangDupe: 1.5, bintangMaterial: 2, bintangKoin: 3 },
+  legend: { xp: 2.5, levelMaterial: 2.5, levelKoin: 4, bintangDupe: 2, bintangMaterial: 4, bintangKoin: 8 },
+}
+// Terima nama fumo ('Reimu'), nama tier ('legend'), atau kosong (bawaan biasa untuk kompatibilitas).
+const tierDari = (namaAtauTier) => {
+  const k = String(namaAtauTier || '').toLowerCase()
+  if (TIER_MULT[k]) return k
+  const f = FUMO[namaAtauTier]
+  return f && TIER_MULT[f.tier] ? f.tier : 'biasa'
+}
+const multTier = (namaAtauTier) => TIER_MULT[tierDari(namaAtauTier)]
 
-// Biaya RPG Coin untuk meng-upgrade fumo dari level n ke n+1 (butuh material + RPG Coin).
-const biayaUpgrade = (level) => Math.floor(60 + 40 * level + 2 * Math.pow(Math.max(1, level), 1.55))
-// Biaya material Serpihan Yokai untuk naik level fumo n -> n+1 (naik tajam seiring level).
-const biayaMaterialLevel = (level) => Math.max(2, Math.ceil(Math.max(1, Math.floor(Number(level) || 1)) / 2))
+// XP fumo yang dibutuhkan untuk naik dari level n ke n+1 (Rare lebih banyak, Legendaris paling banyak).
+const xpButuh = (level, namaAtauTier) => Math.floor(60 * Math.pow(Math.max(1, level), 1.25) * multTier(namaAtauTier).xp)
+
+// Biaya RPG Coin untuk meng-upgrade fumo dari level n ke n+1 (butuh material + RPG Coin; sesuai rarity).
+const biayaUpgrade = (level, namaAtauTier) => {
+  const lv = Math.max(1, level)
+  return Math.floor((60 + 40 * lv + 2 * Math.pow(lv, 1.55)) * multTier(namaAtauTier).levelKoin)
+}
+// Biaya material Serpihan Yokai untuk naik level fumo n -> n+1 (naik seiring level & rarity).
+const biayaMaterialLevel = (level, namaAtauTier) => {
+  const dasar = Math.max(2, Math.ceil(Math.max(1, Math.floor(Number(level) || 1)) / 2))
+  return Math.ceil(dasar * multTier(namaAtauTier).levelMaterial)
+}
 
 // Pertumbuhan stat fumo tiap level: stat dasar x (1 + 0,08 x (level - 1)).
 const TUMBUH_PER_LEVEL = 0.08
@@ -39,17 +66,30 @@ const TUMBUH_PER_LEVEL = 0.08
 const BINTANG_MAKS = 5
 const TUMBUH_BINTANG = 0.1
 // Biaya naik dari bintang `bintang` (1-4) ke bintang berikutnya: makin tinggi makin banyak dupe, material & RPG Coin.
-// null bila sudah bintang maksimal / nilai tidak valid. Total ⭐1→⭐5 = 76 dupe + 320 material + 16.000 RPG Coin.
+// Tabel BIAYA_BINTANG = acuan rarity Biasa; Rare & Legendaris dikali TIER_MULT (lihat BIAYA_BINTANG_TIER).
+// null bila sudah bintang maksimal / nilai tidak valid. Total Biasa ⭐1→⭐5 = 76 dupe + 320 material + 16.000 RPG Coin.
 const BIAYA_BINTANG = {
   1: { dupe: 3, material: 10, koin: 500 },
   2: { dupe: 8, material: 30, koin: 1500 },
   3: { dupe: 20, material: 80, koin: 4000 },
   4: { dupe: 45, material: 200, koin: 10000 },
 }
-const biayaBintang = (bintang) => {
+// Tabel biaya bintang final per rarity (dihitung dari BIAYA_BINTANG x TIER_MULT).
+const BIAYA_BINTANG_TIER = {}
+for (const [tier, mult] of Object.entries(TIER_MULT)) {
+  BIAYA_BINTANG_TIER[tier] = {}
+  for (const [b, c] of Object.entries(BIAYA_BINTANG)) {
+    BIAYA_BINTANG_TIER[tier][b] = {
+      dupe: Math.ceil(c.dupe * mult.bintangDupe),
+      material: Math.ceil(c.material * mult.bintangMaterial),
+      koin: Math.ceil(c.koin * mult.bintangKoin),
+    }
+  }
+}
+const biayaBintang = (bintang, namaAtauTier = 'biasa') => {
   const b = Math.floor(Number(bintang) || 1)
   if (b < 1 || b >= BINTANG_MAKS) return null
-  const c = BIAYA_BINTANG[b]
+  const c = BIAYA_BINTANG_TIER[tierDari(namaAtauTier)]?.[b]
   return c ? { ...c } : null
 }
 function statDasar(nama, level, bintang = 1) {
@@ -71,4 +111,4 @@ const HADIAH_LEVEL_RPG = { xpFumo: 2, koin: 2 }
 // XP PvP: fumo tim pemenang mendapat XP_PVP; fumo level tertinggi pihak kalah kehilangan XP_PVP (xp minimal 0).
 const XP_PVP = 10
 
-module.exports = { TIER, POOL, FUMO, SERANGAN, seranganFumo, SKILL_KOMBO, skillAktif, xpButuh, biayaUpgrade, biayaMaterialLevel, TUMBUH_PER_LEVEL, TUMBUH_BINTANG, BINTANG_MAKS, BIAYA_BINTANG, biayaBintang, statDasar, xpRpgButuh, HADIAH_LEVEL_RPG, XP_PVP }
+module.exports = { TIER, POOL, FUMO, SERANGAN, seranganFumo, SKILL_KOMBO, skillAktif, TIER_MULT, tierDari, xpButuh, biayaUpgrade, biayaMaterialLevel, TUMBUH_PER_LEVEL, TUMBUH_BINTANG, BINTANG_MAKS, BIAYA_BINTANG, BIAYA_BINTANG_TIER, biayaBintang, statDasar, xpRpgButuh, HADIAH_LEVEL_RPG, XP_PVP }

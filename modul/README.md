@@ -42,7 +42,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `fx/` | .fx .cekfx .tarikfx | non-direct |
 | `balap/` | .balap (balap kuda, hanya grup, taruhan lewat `api.wager`) | non-direct |
 | `gacha/` | .gacha .koleksi .pajang .copot (gacha fumo; data `fumo.json`; daftar & tier dari `_inti/datafumo.js`; peluang Biasa 90% / Rare 9% / Legendaris 1%, pity 150; animasi kapsul + pilihan 1x/10x) | non-direct |
-| `rpg/` (+`data-fumo.js` `data-item.js` `data-map.js` `data-yokai.js`) | .rpg (semua subperintah di bawah `.rpg`: `stat`/`fumo` = detail stat satu fumo, `bantuan` `tim` `petualangan` `adu` `terima` `tolak` `tukar` `store` `item` `pasang` `lepas` `upgradeitem` `upgrade` `bintang`; tim tambah/keluar/kosong/auto, item auto; data `rpg.json`; material Serpihan Yokai dari petualangan dibatasi `rpg_material_harian`; stat & data fumo dari `_inti/datafumo.js`; Batch 3 dari 3) | non-direct |
+| `rpg/` (+`data-fumo.js` `data-item.js` `data-map.js` `data-yokai.js`) | .rpg (semua subperintah di bawah `.rpg`: `stat`/`fumo` = detail stat satu fumo, `bantuan` `tim` `petualangan` `adu` `terima` `tolak` `tukar` `store` `item` `pasang` `lepas` `upgradeitem` `upgrade` `bintang`; tim tambah/keluar/kosong/auto, item auto; data `rpg.json`; material Serpihan Yokai dari petualangan dibatasi `rpg_material_harian`; biaya/XP naik level & bintang beda per rarity—Biasa acuan, Rare & Legendaris makin mahal/lama; stat & data fumo dari `_inti/datafumo.js`; Batch 3 dari 3) | non-direct |
 | `blackjack/` | .bj | non-direct |
 | `suit/` | .suit (gratis, taruhan, atau `all` = seluruh wallet penantang) | non-direct |
 | `tictactoe/` | .ttt | non-direct |
