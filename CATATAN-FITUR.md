@@ -747,3 +747,9 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
   - **Hook uji `_sim`:** semua kunci lama tetap; tambah `xpPetualangan`, `hadiahLevelRpg`, `totalHadiahLevelRpg`, `MAX_XP`, `salinanTidakTerpakai`. Tidak ada kunci `pengaturan.ini`/`config.json`/env baru.
   - **Verifikasi:** `node --check` `virgobot.js`, `baca-pengaturan.js`, dan seluruh `modul/**/*.js` lulus; uji modul dengan `api` tiruan (rumus XP PvE & hadiah level, kurva run makin berat di level tinggi, teks bantuan/peta/status, hadiah PvE fumo & RPG berskala + bonus level, `MAX_XP` & data >1e12, konsumsi salinan bebas/terpasang & pergeseran `pakaiSalinan`, item non-alat) lulus; belum diuji di WhatsApp.
   - **Versi:** 1.5.21 alpha → **1.5.22 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS, `modul/README.md`, `README.md`).
+- **Alias `.rpg store buy` (1.5.23 alpha):**
+  - `cmdStore` (`modul/rpg/index.js`) menerima subperintah `beli` **atau** `buy` (tidak peka huruf besar/kecil) sebagai alias menuju `beliItem`; `.rpg store buy <nomor|nama> [jumlah]` sama dengan `.rpg store beli ...` (termasuk `#nomor`, validasi jumlah 1-99, cek coin, dan batas 999 salinan). `.rpg buy` tidak ditambahkan karena yang diminta hanya alias di bawah `store`.
+  - Teks bantuan, katalog toko, pesan galat `beliItem`, dan pesan galat `cmdStore` menyebut alias `*.rpg store buy*`.
+  - **Hook uji `_sim`:** tidak ada kunci baru/dihapus.
+  - **Verifikasi:** `node --check` `virgobot.js`, `baca-pengaturan.js`, dan seluruh `modul/**/*.js` lulus; uji modul dengan `api` tiruan (`.rpg store buy` membeli item nomor 1 x2, nominal kurang ditolak, alias `BUY` dikenali) lulus; belum diuji di WhatsApp.
+  - **Versi:** 1.5.22 alpha → **1.5.23 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS, `modul/README.md`, `README.md`).

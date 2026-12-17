@@ -665,7 +665,7 @@ module.exports = (api) => {
       '',
       '🛒 *Item*',
       `▸ *.rpg store* — katalog item bernomor`,
-      `▸ *.rpg store beli <nomor|nama> [jumlah]* — beli item`,
+      `▸ *.rpg store beli <nomor|nama> [jumlah]* — beli item (alias *.rpg store buy*)`,
       `▸ *.rpg beli <nomor|nama> [jumlah]* — cara singkat beli (mis. *.rpg beli 1 2*)`,
       `▸ *.rpg item* — tas & item terpasang`,
       `▸ *.rpg item auto* — pasang item otomatis`,
@@ -959,7 +959,7 @@ module.exports = (api) => {
     lines.push(`   Drop langka *.rpg petualangan* (${MAPS.map((m) => `${m.id} ${Math.round((m.dropKristal || 0) * 1000) / 10}%`).join(' · ')}).`)
     lines.push('   Dipakai untuk *.rpg upgradeitem* (satu salinan item alat).')
     lines.push('')
-    lines.push('Beli: *.rpg store beli <nomor|nama> [jumlah]*')
+    lines.push('Beli: *.rpg store beli <nomor|nama> [jumlah]* (alias *.rpg store buy*)')
     lines.push('atau *.rpg beli <nomor|nama> [jumlah]* — contoh: .rpg beli 1 2')
     lines.push('Pakai item: *.rpg pakai <item> <fumo>*')
     lines.push('Pasang item tim: *.rpg tim pasang <item>*')
@@ -1209,7 +1209,7 @@ module.exports = (api) => {
     return c.reply(`✅ *TUKAR BERHASIL*\n${THIN}\n🪙 +${jumlah} RPG Coin\n💸 Biaya: ${api.rp(biaya)}\n💰 Saldo: ${api.rp(recUser.wallet)}\n🪙 RPG Coin: ${rec.koin}`)
   }
 
-  // Inti pembelian toko: <nomor|nama> [jumlah]; dipakai .rpg store beli dan .rpg beli.
+  // Inti pembelian toko: <nomor|nama> [jumlah]; dipakai .rpg store beli/buy dan .rpg beli.
   async function beliItem(c, rest) {
     const p = await pemain(c)
     if (p.err) return c.reply(p.err)
@@ -1217,7 +1217,7 @@ module.exports = (api) => {
     const toks = String(rest || '').trim().split(/\s+/).filter(Boolean)
     const toko = daftarToko()
     if (!toks.length) {
-      return c.reply(`🛒 Gunakan: *.rpg store beli <nomor|nama> [jumlah]* atau *.rpg beli <nomor|nama> [jumlah]*\nContoh: .rpg beli 1 2\nLihat katalog bernomor: *.rpg store*`)
+      return c.reply(`🛒 Gunakan: *.rpg store beli <nomor|nama> [jumlah]* (alias *.rpg store buy*) atau *.rpg beli <nomor|nama> [jumlah]*\nContoh: .rpg beli 1 2\nLihat katalog bernomor: *.rpg store*`)
     }
     let qty = 1
     if (toks.length > 1 && /^\d+$/.test(toks[toks.length - 1])) qty = Number(toks.pop())
@@ -1251,8 +1251,9 @@ module.exports = (api) => {
   async function cmdStore(c, rest) {
     const toks = String(rest || '').trim().split(/\s+/).filter(Boolean)
     if (!toks.length) return c.reply(storeText())
-    if (toks[0].toLowerCase() !== 'beli') {
-      return c.reply('🛒 Gunakan: *.rpg store* untuk katalog bernomor, atau *.rpg store beli <nomor|nama> [jumlah]* (bisa juga *.rpg beli ...*).')
+    const sub = toks[0].toLowerCase()
+    if (sub !== 'beli' && sub !== 'buy') {
+      return c.reply('🛒 Gunakan: *.rpg store* untuk katalog bernomor, atau *.rpg store beli <nomor|nama> [jumlah]* (alias *.rpg store buy*, bisa juga *.rpg beli ...*).')
     }
     return beliItem(c, toks.slice(1).join(' '))
   }
