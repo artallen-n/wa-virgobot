@@ -20,6 +20,13 @@ const YOKAI = [
   { nama: 'Roh Api Bawah Tanah', map: 'istana', hp: [230, 290], atk: [38, 46], def: [18, 24], spd: [20, 26] },
   { nama: 'Penjaga Jembatan', map: 'istana', hp: [280, 350], atk: [32, 40], def: [26, 32], spd: [12, 18] },
   { nama: 'Youkai Kegelapan', map: 'istana', hp: [240, 300], atk: [35, 43], def: [21, 27], spd: [22, 28] },
+
+  // Scarlet Devil Mansion (Sulit, map terberat)
+  { nama: 'Fairy Pelayan', map: 'mansion', hp: [300, 370], atk: [42, 50], def: [26, 32], spd: [20, 26] },
+  { nama: 'Kelelawar Scarlet', map: 'mansion', hp: [310, 380], atk: [44, 52], def: [24, 30], spd: [26, 32] },
+  { nama: 'Buku Sihir Hidup', map: 'mansion', hp: [330, 400], atk: [46, 54], def: [28, 34], spd: [18, 24] },
+  { nama: 'Roh Jam Merah', map: 'mansion', hp: [340, 420], atk: [45, 53], def: [30, 36], spd: [24, 30] },
+  { nama: 'Koakuma', map: 'mansion', hp: [360, 430], atk: [48, 56], def: [30, 38], spd: [22, 28] },
 ]
 
 const yokaiMap = (mapId) => YOKAI.filter((y) => y.map === mapId)

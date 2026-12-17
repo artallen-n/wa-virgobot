@@ -1,6 +1,6 @@
 // modul/rpg/data-map.js — data map adventure Fumo RPG (3 kesulitan).
 // Menambah map = tambah objek di MAPS; id dipakai yokai di data-yokai.js.
-// Jumlah yokai acak: yokaiMin..yokaiMax sesuai kesulitan (Mudah 1-2, Sedang 2-4, Sulit 3-6).
+// Jumlah yokai acak: yokaiMin..yokaiMax sesuai kesulitan (Mudah 1-2, Sedang 2-4, Sulit 3-6, Scarlet Devil Mansion 4-7).
 // Drop item: 0 = tidak pernah; hanya map Sulit yang punya peluang drop item (langka).
 const MAPS = [
   {
@@ -32,6 +32,16 @@ const MAPS = [
     yokaiMax: 6,
     hadiah: { xpFumo: 12, koin: 4, xpRpg: 25 },
     dropItem: 0.07, // peluang 7% dapat 1 item acak, hanya di map Sulit
+  },
+  {
+    id: 'mansion',
+    nama: 'Scarlet Devil Mansion',
+    alias: ['mansion', 'scarlet', 'scarlet devil mansion', 'sdm', 'istana scarlet', 'rumah scarlet'],
+    kesulitan: 'Sulit',
+    yokaiMin: 4,
+    yokaiMax: 7,
+    hadiah: { xpFumo: 16, koin: 6, xpRpg: 32 },
+    dropItem: 0.1, // peluang 10% dapat 1 item acak
   },
 ]
 
