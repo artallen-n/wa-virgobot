@@ -2,13 +2,13 @@
 // Semua perintah di bawah .rpg: .rpg, .rpg bantuan, .rpg stat/fumo, .rpg tim, .rpg petualangan, .rpg adu/terima/tolak,
 // .rpg tukar, .rpg store, .rpg item, .rpg pasang, .rpg lepas, .rpg upgradeitem, .rpg upgrade, .rpg bintang.
 // Data di rpg.json (kunci = kunci pemain di user.json):
-// { "<pemain>": { rpgLevel, rpgXp, koin, fumo: { "<nama>": { level, xp, bintang, stamina, staminaAt, hp, hpAt, pakai: { slot: id|null } } },
-//   item: { "<id>": { jumlah, level } }, tim: [nama x maks], timItem: [id], adu: { terakhir, tanggal, menang },
-//   materialHarian: { tanggal, jumlah } } }
+// { "<pemain>": { rpgLevel, rpgXp, koin, fumo: { "<nama>": { level, xp, bintang, stamina, staminaAt, hp, hpAt, pakai: { slot: id|null }, pakaiSalinan: { slot: 1.. } } },
+//   item: { "<id>": { jumlah, level, levels: [level tiap salinan] } untuk alat; { jumlah } untuk item lain },
+//   tim: [nama x maks], timItem: [id], adu: { terakhir, tanggal, menang }, materialHarian: { tanggal, jumlah } } }
 // Koleksi fumo tetap di fumo.json (modul gacha); modul ini memakai api.gacha.koleksi/pakaiDupe.
 // Batas yang bisa disetel (harga coin, maks level, maks tim, stamina, PvP) ada di pengaturan.ini [rpg].
 const { FUMO, seranganFumo, SKILL_KOMBO, skillAktif, biayaUpgrade, biayaMaterialLevel, BINTANG_MAKS, biayaBintang, statDasar, xpButuh, xpRpgButuh, HADIAH_LEVEL_RPG, XP_PVP } = require('./data-fumo')
-const { SLOTS, ITEMS, ITEM_BY_ID, SLOT_BY_ID, MATERIAL_ID, jenisItem, efekTotal, teksEfek, biayaUpgradeItem } = require('./data-item')
+const { SLOTS, ITEMS, ITEM_BY_ID, SLOT_BY_ID, MATERIAL_ID, KRISTAL_ID, jenisItem, efekTotal, teksEfek, biayaUpgradeItem, biayaMaterialUpgradeItem } = require('./data-item')
 const { MAPS, cariMap } = require('./data-map')
 const { yokaiMap } = require('./data-yokai')
 
@@ -26,6 +26,7 @@ module.exports = (api) => {
   const BATTLE_EDIT_DELAY_MIN = 900
   const BATTLE_EDIT_DELAY_MAX = 1300
   const BATTLE_RONDE_MAKS = 80
+  const ITEM_SALINAN_MAKS = 999 // batas salinan satu item alat di tas (array levels tidak membengkak)
   const bertarung = new Set() // pemain yang petualangannya/adu-nya masih berjalan
   const ADU_WAIT_MS = 60 * 1000
   const pendingAdu = new Map() // jid -> tantangan .rpg adu yang menunggu .rpg terima/.tolak
@@ -57,6 +58,11 @@ module.exports = (api) => {
     for (const sid of SLOT_IDS) p[sid] = null
     return p
   }
+  const salinanKosong = () => {
+    const p = {}
+    for (const sid of SLOT_IDS) p[sid] = 1
+    return p
+  }
   const recBaru = () => ({
     rpgLevel: 1,
     rpgXp: 0,
@@ -68,6 +74,117 @@ module.exports = (api) => {
     adu: { terakhir: 0, tanggal: '', menang: 0 },
     materialHarian: { tanggal: '', jumlah: 0 },
   })
+
+  // ----- Tas item: salinan alat punya level masing-masing -----
+  // Bentuk tas alat: { jumlah, level (level tertinggi, kompatibilitas), levels: [level salinan #1..#N] }.
+  // Item non-alat: { jumlah } saja (level lama diabaikan). Data lama tanpa levels: semua salinan pakai level lama.
+  function normalItem(it, raw) {
+    if (!it || !isObj(raw)) return null
+    const alat = jenisItem(it) === 'alat'
+    const jumlah = intOf(raw.jumlah, 0, alat ? ITEM_SALINAN_MAKS : 1e9, 0)
+    if (jumlah <= 0) return null
+    if (!alat) return { jumlah }
+    const levels = []
+    if (Array.isArray(raw.levels)) {
+      for (let i = 0; i < jumlah; i++) levels.push(intOf(raw.levels[i], 1, 100, 1))
+    } else {
+      const lv = intOf(raw.level, 1, 100, 1)
+      for (let i = 0; i < jumlah; i++) levels.push(lv)
+    }
+    return { jumlah, level: Math.max(...levels), levels }
+  }
+  function levelsOf(rec, id) {
+    const it = ITEM_BY_ID[id]
+    const inv = it && rec?.item?.[id]
+    if (!it || !inv) return []
+    if (jenisItem(it) !== 'alat') return [1]
+    const jumlah = intOf(inv.jumlah, 0, ITEM_SALINAN_MAKS, 0)
+    inv.jumlah = jumlah
+    if (jumlah <= 0) {
+      inv.levels = []
+      inv.level = 1
+      return inv.levels
+    }
+    if (!Array.isArray(inv.levels) || inv.levels.length === 0) {
+      const lv = intOf(inv.level, 1, 100, 1)
+      inv.levels = Array.from({ length: jumlah }, () => lv)
+    } else if (inv.levels.length > jumlah) {
+      inv.levels = inv.levels.slice(0, jumlah).map((lv) => intOf(lv, 1, 100, 1))
+    } else if (inv.levels.length < jumlah) {
+      inv.levels = inv.levels.map((lv) => intOf(lv, 1, 100, 1))
+      while (inv.levels.length < jumlah) inv.levels.push(1)
+    } else {
+      inv.levels = inv.levels.map((lv) => intOf(lv, 1, 100, 1))
+    }
+    inv.level = Math.max(...inv.levels)
+    return inv.levels
+  }
+  // Level satu salinan item (0 bila item tidak dimiliki).
+  function levelSalinan(rec, id, idx) {
+    const inv = rec?.item?.[id]
+    if (!inv || inv.jumlah < 1) return 0
+    const levels = levelsOf(rec, id)
+    if (!levels.length) return 0
+    const n = Math.floor(Number(idx) || 1)
+    return levels[n >= 1 && n <= levels.length ? n - 1 : 0] || 1
+  }
+  const jumlahItem = (rec, id) => rec?.item?.[id]?.jumlah || 0
+  // Tambah stok item ke tas; item alat menambah salinan baru Lv 1.
+  function tambahItemKeTas(rec, id, jumlah) {
+    const it = ITEM_BY_ID[id]
+    const n = Math.max(0, Math.floor(Number(jumlah) || 0))
+    if (!rec || !it || !n) return jumlahItem(rec, id)
+    if (jenisItem(it) === 'alat') {
+      const levels = rec.item[id] ? levelsOf(rec, id) : []
+      const tambah = Math.min(n, Math.max(0, ITEM_SALINAN_MAKS - levels.length))
+      for (let i = 0; i < tambah; i++) levels.push(1)
+      rec.item[id] = { jumlah: levels.length, level: levels.length ? Math.max(...levels) : 1, levels }
+      return rec.item[id].jumlah
+    }
+    if (!rec.item[id]) rec.item[id] = { jumlah: 0 }
+    rec.item[id].jumlah = Math.min(1e9, Math.max(0, intOf(rec.item[id].jumlah, 0, 1e9, 0)) + n)
+    return rec.item[id].jumlah
+  }
+  function pakaiItemStok(rec, id, jumlah) {
+    const inv = rec?.item?.[id]
+    const n = Math.max(0, Math.floor(Number(jumlah) || 0))
+    if (!inv || inv.jumlah < n) return false
+    const it = ITEM_BY_ID[id]
+    if (it && jenisItem(it) === 'alat') {
+      const levels = levelsOf(rec, id)
+      levels.splice(Math.max(0, levels.length - n), n)
+      inv.jumlah = levels.length
+      inv.level = levels.length ? Math.max(...levels) : 1
+      if (inv.jumlah <= 0) delete rec.item[id]
+      return true
+    }
+    inv.jumlah -= n
+    if (inv.jumlah <= 0) delete rec.item[id]
+    return true
+  }
+  // Salinan item alat ke-idx sedang dipakai fumo lain? kecuali = { nama, sid } yang boleh diabaikan.
+  function salinanDipakai(rec, id, idx, kecuali = null) {
+    for (const [nama, st] of Object.entries(rec?.fumo || {})) {
+      if (!isObj(st?.pakai)) continue
+      for (const sid of SLOT_IDS) {
+        if (st.pakai[sid] !== id) continue
+        if (kecuali && kecuali.nama === nama && kecuali.sid === sid) continue
+        if (intOf(st.pakaiSalinan?.[sid], 1, ITEM_SALINAN_MAKS, 1) === idx) return true
+      }
+    }
+    return false
+  }
+  // Salinan terbaik (level tertinggi) yang belum dipakai fumo lain.
+  function salinanTerbaik(it, rec, kecuali = null) {
+    const levels = levelsOf(rec, it.id)
+    let best = null
+    for (let i = 1; i <= levels.length; i++) {
+      if (salinanDipakai(rec, it.id, i, kecuali)) continue
+      const lv = levels[i - 1]
+      if (!best || lv > best.level) best = { idx: i, level: lv }
+    }
+    return best
+  }
 
   let data = null
   const load = () => {
@@ -81,10 +198,14 @@ module.exports = (api) => {
         for (const [nama, f] of Object.entries(v.fumo)) {
           if (!FUMO[nama] || !isObj(f)) continue
           const pakai = pakaiKosong()
+          const pakaiSalinan = salinanKosong()
           if (isObj(f.pakai)) {
             for (const sid of SLOT_IDS) {
               const id = f.pakai[sid]
-              if (id && ITEM_BY_ID[id] && ITEM_BY_ID[id].slot === sid) pakai[sid] = id
+              if (id && ITEM_BY_ID[id] && ITEM_BY_ID[id].slot === sid) {
+                pakai[sid] = id
+                pakaiSalinan[sid] = intOf(f.pakaiSalinan?.[sid], 1, ITEM_SALINAN_MAKS, 1)
+              }
             }
           }
           const stamMaks = V().rpg_stamina_maks
@@ -97,6 +218,7 @@ module.exports = (api) => {
             hp: intOf(f.hp, 0, 100, 100),
             hpAt: intOf(f.hpAt, 0, 1e15, 0),
             pakai,
+            pakaiSalinan,
           }
         }
       }
@@ -104,8 +226,8 @@ module.exports = (api) => {
       if (isObj(v.item)) {
         for (const [id, it] of Object.entries(v.item)) {
           if (!ITEM_BY_ID[id] || !isObj(it)) continue
-          const jumlah = intOf(it.jumlah, 0, 1e9, 0)
-          if (jumlah > 0) item[id] = { jumlah, level: intOf(it.level, 1, 100, 1) }
+          const inv = normalItem(ITEM_BY_ID[id], it)
+          if (inv) item[id] = inv
         }
       }
       const tim = []
@@ -156,7 +278,7 @@ module.exports = (api) => {
   const ensureFumo = (rec, nama) => {
     if (!rec.fumo[nama]) {
       const now = Date.now()
-      rec.fumo[nama] = { level: 1, xp: 0, bintang: 1, stamina: V().rpg_stamina_maks, staminaAt: now, hp: 100, hpAt: now, pakai: pakaiKosong() }
+      rec.fumo[nama] = { level: 1, xp: 0, bintang: 1, stamina: V().rpg_stamina_maks, staminaAt: now, hp: 100, hpAt: now, pakai: pakaiKosong(), pakaiSalinan: salinanKosong() }
     }
     return rec.fumo[nama]
   }
@@ -222,7 +344,9 @@ module.exports = (api) => {
       const it = id && ITEM_BY_ID[id]
       const inv = id && rec.item[id]
       if (!it || !inv || inv.jumlah < 1) continue
-      const ef = efekTotal(it, inv.level)
+      const lv = levelSalinan(rec, id, st.pakaiSalinan?.[sid])
+      if (!lv) continue
+      const ef = efekTotal(it, lv)
       for (const k of ['hp', 'atk', 'def', 'spd']) if (ef[k]) s[k] += ef[k]
     }
     return s
@@ -307,16 +431,24 @@ module.exports = (api) => {
     return terbaik
   }
   // Auto item: pasang item terbaik yang dimiliki ke tiap fumo tim (slot per slot), salinan dihitung.
+  // Tiap salinan punya level sendiri; dipilih salinan dengan efek terbaik yang belum dipakai fumo lain.
   function autoItem(rec, tim) {
-    for (const n of tim) ensureFumo(rec, n).pakai = pakaiKosong()
-    const ids = Object.keys(rec.item).filter((id) => ITEM_BY_ID[id] && rec.item[id].jumlah > 0)
-    const terpakai = (id) => {
-      let n = 0
-      for (const st of Object.values(rec.fumo)) {
-        for (const sid of SLOT_IDS) if (st.pakai?.[sid] === id) n++
-      }
-      return n
+    for (const n of tim) {
+      const st = ensureFumo(rec, n)
+      st.pakai = pakaiKosong()
+      st.pakaiSalinan = salinanKosong()
     }
+    const ids = Object.keys(rec.item).filter((id) => ITEM_BY_ID[id] && rec.item[id].jumlah > 0)
+    const dipakai = new Set()
+    for (const [nama, st] of Object.entries(rec.fumo)) {
+      if (tim.includes(nama) || !isObj(st?.pakai)) continue
+      for (const sid of SLOT_IDS) {
+        const id = st.pakai[sid]
+        if (!id || !ITEM_BY_ID[id]) continue
+        dipakai.add(`${id}#${intOf(st.pakaiSalinan?.[sid], 1, ITEM_SALINAN_MAKS, 1)}`)
+      }
+    }
+    const dipilih = []
     for (const n of tim) {
       const st = ensureFumo(rec, n)
       for (const sl of SLOTS) {
@@ -325,16 +457,23 @@ module.exports = (api) => {
         for (const id of ids) {
           const it = ITEM_BY_ID[id]
           if (it.slot !== sl.id) continue
-          const inv = rec.item[id]
-          if (terpakai(id) >= inv.jumlah) continue
-          const ef = efekTotal(it, inv.level)
-          const s = (ef.hp || 0) * BOBOT_STAT.hp + (ef.atk || 0) * BOBOT_STAT.atk + (ef.def || 0) * BOBOT_STAT.def + (ef.spd || 0) * BOBOT_STAT.spd
-          if (s > bestSkor) { bestSkor = s; best = id }
+          const levels = levelsOf(rec, id)
+          for (let i = 1; i <= levels.length; i++) {
+            if (dipakai.has(`${id}#${i}`)) continue
+            const ef = efekTotal(it, levels[i - 1])
+            const s = (ef.hp || 0) * BOBOT_STAT.hp + (ef.atk || 0) * BOBOT_STAT.atk + (ef.def || 0) * BOBOT_STAT.def + (ef.spd || 0) * BOBOT_STAT.spd
+            if (s > bestSkor) { bestSkor = s; best = { id, idx: i } }
+          }
         }
-        if (best) st.pakai[sl.id] = best
+        if (best) {
+          st.pakai[sl.id] = best.id
+          st.pakaiSalinan[sl.id] = best.idx
+          dipakai.add(`${best.id}#${best.idx}`)
+          dipilih.push(best.id)
+        }
       }
     }
-    return ids
+    return [...new Set(dipilih)]
   }
   // Tim yang siap untuk adu: fumo tim yang masih ada di koleksi dan staminanya cukup.
   function timSiap(key, rec) {
@@ -444,11 +583,7 @@ module.exports = (api) => {
     return true
   }
   function tambahMaterial(rec, jumlah) {
-    const n = Math.max(0, Math.floor(Number(jumlah) || 0))
-    if (!n) return 0
-    if (!rec.item[MATERIAL_ID]) rec.item[MATERIAL_ID] = { jumlah: 0, level: 1 }
-    rec.item[MATERIAL_ID].jumlah += n
-    return rec.item[MATERIAL_ID].jumlah
+    return tambahItemKeTas(rec, MATERIAL_ID, jumlah)
   }
   // Sisa batas material harian dari petualangan (0 di pengaturan = tanpa batas). Tanggal beda = reset.
   function materialHarianSisa(rec) {
@@ -499,14 +634,15 @@ module.exports = (api) => {
       `▸ *.rpg terima* / *.rpg tolak* — jawab tantangan`,
       '',
       '🛒 *Item*',
-      `▸ *.rpg store* — katalog item`,
-      `▸ *.rpg store beli <item> [jumlah]* — beli item`,
+      `▸ *.rpg store* — katalog item bernomor`,
+      `▸ *.rpg store beli <nomor|nama> [jumlah]* — beli item`,
+      `▸ *.rpg beli <nomor|nama> [jumlah]* — cara singkat beli (mis. *.rpg beli 1 2*)`,
       `▸ *.rpg item* — tas & item terpasang`,
       `▸ *.rpg item auto* — pasang item otomatis`,
       `▸ *.rpg pasang <slot> <item> <fumo>* — pasang item`,
       `▸ *.rpg lepas <slot> <fumo>* — lepas item`,
       `▸ *.rpg pakai <item> <fumo>* — pulihkan HP satu fumo`,
-      `▸ *.rpg upgradeitem <item>* — naikkan level item`,
+      `▸ *.rpg upgradeitem <item> [salinan]* — naikkan level 1 salinan item`,
       '',
       '📈 *Upgrade fumo*',
       `▸ *.rpg upgrade <fumo>* — naikkan level fumo`,
@@ -523,8 +659,11 @@ module.exports = (api) => {
       `• Biaya & XP naik sesuai rarity: Biasa < Rare < Legendaris`,
       `• Material *Serpihan Yokai*: dari *.rpg petualangan*`,
       `  Maks ${v.materialHarian > 0 ? `${v.materialHarian}/hari` : 'tanpa batas'}`,
+      `• Material *${ITEM_BY_ID[KRISTAL_ID].nama}*: drop langka petualangan`,
+      `  untuk *.rpg upgradeitem* (peluang naik di map sulit)`,
       `• Item alat: ${SLOTS.length} slot (${SLOTS.map((s) => s.nama).join(', ')})`,
-      `  Level maks ${v.itemLevelMaks}`,
+      `  Tiap salinan punya level sendiri, maks ${v.itemLevelMaks}`,
+      `  Upgrade 1 salinan: ${ITEM_BY_ID[KRISTAL_ID].nama} + 🪙 (pilih nomor salinan)`,
       `• Item tim: sekali pakai, maks ${v.timItemMaks}, beda jenis`,
       `• Naik level/bintang fumo memulihkan HP & stamina fumo itu`,
       `• Naik level RPG memulihkan HP & stamina semua fumo`,
@@ -576,15 +715,18 @@ module.exports = (api) => {
   }
 
   // Item alat yang terpasang di satu fumo (siap ditampilkan per baris).
+  // Memakai level salinan yang terpasang (pakaiSalinan), bukan level semua salinan.
   function itemPasangFumo(st, rec) {
     return SLOTS.map((sl) => {
       const id = st?.pakai?.[sl.id]
       const it = id && ITEM_BY_ID[id]
       if (!it) return null
-      const level = rec.item[id]?.level || 1
-      return { emoji: sl.emoji, id, nama: it.nama, level, efek: efekTotal(it, level) }
+      const salinan = intOf(st?.pakaiSalinan?.[sl.id], 1, ITEM_SALINAN_MAKS, 1)
+      const level = Math.max(1, levelSalinan(rec, id, salinan))
+      return { emoji: sl.emoji, id, nama: it.nama, level, salinan, banyak: rec.item[id]?.jumlah || 0, efek: efekTotal(it, level) }
     }).filter(Boolean)
   }
+  const labelItemPasang = (it) => `${it.emoji} ${it.nama}${it.banyak > 1 ? ` #${it.salinan}` : ''} Lv ${it.level}`
 
   function statListText(rec, owned) {
     const v = cfg()
@@ -649,7 +791,7 @@ module.exports = (api) => {
     if (pasang.length) {
       lines.push('', '🎒 *Item terpasang*')
       for (const it of pasang) {
-        lines.push(`• ${it.emoji} ${it.nama} Lv ${it.level}`)
+        lines.push(`• ${it.emoji} ${it.nama}${it.banyak > 1 ? ` #${it.salinan}` : ''} Lv ${it.level}`)
         lines.push(`   ${teksEfek(it.efek)}`)
       }
     } else {
@@ -740,35 +882,52 @@ module.exports = (api) => {
     return lines.join('\n')
   }
 
+  function daftarToko() {
+    const out = []
+    for (const sl of SLOTS) for (const it of ITEMS.filter((x) => x.slot === sl.id)) out.push(it)
+    for (const it of ITEMS.filter((x) => jenisItem(x) === 'pakai')) out.push(it)
+    for (const it of ITEMS.filter((x) => jenisItem(x) === 'tim')) out.push(it)
+    return out
+  }
+
   function storeText() {
     const lines = ['🛒 *TOKO ITEM FUMO RPG*', THIN]
     const v = cfg()
+    const toko = daftarToko()
+    const no = new Map(toko.map((it, i) => [it.id, i + 1]))
     for (const sl of SLOTS) {
+      const list = ITEMS.filter((x) => x.slot === sl.id)
+      if (!list.length) continue
       lines.push('', `${sl.emoji} *${sl.nama}*`)
-      for (const it of ITEMS.filter((x) => x.slot === sl.id)) {
-        lines.push(`• *${it.nama}* — ${it.harga} 🪙`)
+      for (const it of list) {
+        lines.push(`${no.get(it.id)}. *${it.nama}* — ${it.harga} 🪙`)
         lines.push(`   Tiap Lv: ${teksEfek(it.efek)}`)
         lines.push(`   _${it.deskripsi}_`)
       }
     }
     lines.push('', '🍌 *Item Pakai (habis dipakai)*')
     for (const it of ITEMS.filter((x) => jenisItem(x) === 'pakai')) {
-      lines.push(`• *${it.nama}* — ${it.harga} 🪙`)
+      lines.push(`${no.get(it.id)}. *${it.nama}* — ${it.harga} 🪙`)
       lines.push(`   Pulihkan ${it.pulihHp}% HP satu fumo`)
       lines.push(`   _${it.deskripsi}_`)
     }
     lines.push('', `🎒 *Item Tim (sekali pakai, maks ${v.timItemMaks}, beda jenis)*`)
     for (const it of ITEMS.filter((x) => jenisItem(x) === 'tim')) {
-      lines.push(`• *${it.nama}* — ${it.harga} 🪙 · ${it.jenisTim}`)
+      lines.push(`${no.get(it.id)}. *${it.nama}* — ${it.harga} 🪙 · ${it.jenisTim}`)
       lines.push(`   _${it.deskripsi}_`)
     }
     lines.push('')
-    lines.push(`Level item alat maksimal ${v.itemLevelMaks} (upgrade hanya RPG Coin).`)
+    lines.push(`Tiap salinan item alat punya level sendiri, maks ${v.itemLevelMaks}.`)
+    lines.push(`Upgrade 1 salinan: *${ITEM_BY_ID[KRISTAL_ID].nama}* + RPG Coin.`)
     lines.push(`⛏️ *${ITEM_BY_ID[MATERIAL_ID].nama}* (material) tidak dijual di toko.`)
     lines.push(`   Didapat dari *.rpg petualangan* (maks ${v.materialHarian > 0 ? `${v.materialHarian}/hari` : 'tanpa batas'}).`)
-    lines.push('   Dipakai untuk *.rpg upgrade* & *.rpg bintang*.')
+    lines.push('   Dipakai untuk *.rpg upgrade* & *.rpg bintang* fumo.')
+    lines.push(`💎 *${ITEM_BY_ID[KRISTAL_ID].nama}* (material) tidak dijual di toko.`)
+    lines.push(`   Drop langka *.rpg petualangan* (${MAPS.map((m) => `${m.id} ${Math.round((m.dropKristal || 0) * 1000) / 10}%`).join(' · ')}).`)
+    lines.push('   Dipakai untuk *.rpg upgradeitem* (satu salinan item alat).')
     lines.push('')
-    lines.push('Beli: *.rpg store beli <nama item> [jumlah]*')
+    lines.push('Beli: *.rpg store beli <nomor|nama> [jumlah]*')
+    lines.push('atau *.rpg beli <nomor|nama> [jumlah]* — contoh: .rpg beli 1 2')
     lines.push('Pakai item: *.rpg pakai <item> <fumo>*')
     lines.push('Pasang item tim: *.rpg tim pasang <item>*')
     return lines.join('\n')
@@ -786,9 +945,21 @@ module.exports = (api) => {
         lines.push('', `${sl.emoji} *${sl.nama}*`)
         for (const id of list) {
           const it = ITEM_BY_ID[id]
-          const inv = rec.item[id]
-          lines.push(`• *${it.nama}* ×${inv.jumlah} · Lv ${inv.level}`)
-          lines.push(`   ${teksEfek(efekTotal(it, inv.level))}`)
+          const levels = levelsOf(rec, id)
+          const maksLv = levels.length ? Math.max(...levels) : 1
+          const semuaSama = levels.every((lv) => lv === maksLv)
+          if (levels.length > 1) {
+            lines.push(`• *${it.nama}* ×${levels.length}`)
+            if (semuaSama) {
+              lines.push(`   Semua Lv ${maksLv} · ${teksEfek(efekTotal(it, maksLv))}`)
+            } else {
+              lines.push(`   Salinan: ${levels.map((lv, i) => `#${i + 1} Lv ${lv}`).join(' · ')}`)
+              lines.push(`   Efek tertinggi (Lv ${maksLv}): ${teksEfek(efekTotal(it, maksLv))}`)
+            }
+          } else {
+            lines.push(`• *${it.nama}* ×1 · Lv ${maksLv}`)
+            lines.push(`   ${teksEfek(efekTotal(it, maksLv))}`)
+          }
         }
       }
       const listPakai = ids.filter((id) => jenisItem(ITEM_BY_ID[id]) === 'pakai')
@@ -809,12 +980,16 @@ module.exports = (api) => {
       const listMaterial = ids.filter((id) => jenisItem(ITEM_BY_ID[id]) === 'material')
       if (listMaterial.length) {
         lines.push('', '⛏️ *Material*')
-        for (const id of listMaterial) lines.push(`• *${ITEM_BY_ID[id].nama}* ×${rec.item[id].jumlah}`)
-        lines.push('   Untuk upgrade level & bintang fumo')
+        for (const id of listMaterial) {
+          const it = ITEM_BY_ID[id]
+          lines.push(`• *${it.nama}* ×${rec.item[id].jumlah}`)
+          if (id === KRISTAL_ID) lines.push('   Untuk upgrade item alat (*.rpg upgradeitem*)')
+          else if (id === MATERIAL_ID) lines.push('   Untuk upgrade level & bintang fumo')
+        }
         const batasMaterial = cfg().materialHarian
         if (batasMaterial > 0) {
           const mh = rec.materialHarian && rec.materialHarian.tanggal === hariIni() ? rec.materialHarian.jumlah : 0
-          lines.push(`_Hari ini: ${mh}/${batasMaterial} material (reset besok)._`)
+          lines.push(`_${ITEM_BY_ID[MATERIAL_ID].nama} hari ini: ${mh}/${batasMaterial} (reset besok)._`)
         }
       }
     }
@@ -830,7 +1005,7 @@ module.exports = (api) => {
       const list = itemPasangFumo(st, rec)
       if (!list.length) continue
       pakai.push(`• *${nama}*`)
-      for (const it of list) pakai.push(`   ${it.emoji} ${it.nama} Lv ${it.level}`)
+      for (const it of list) pakai.push(`   ${labelItemPasang(it)}`)
     }
     if (pakai.length) lines.push('', '🧸 *Item terpasang*', ...pakai)
     lines.push('', '🛠️ *Perintah item*')
@@ -838,6 +1013,7 @@ module.exports = (api) => {
     lines.push('• *.rpg lepas <slot> <fumo>* — lepas item')
     lines.push('• *.rpg item auto* — pasang item otomatis ke fumo tim')
     lines.push('• *.rpg pakai <item> <fumo>* — pakai item')
+    lines.push('• *.rpg upgradeitem <item> [salinan]* — naikkan level satu salinan')
     lines.push('• *.rpg tim pasang <item>* — pasang item tim')
     lines.push('• *.rpg tim lepas <item>* — lepas item tim')
     lines.push('• *.rpg stat <fumo>* — lihat stat satu fumo')
@@ -1000,31 +1176,56 @@ module.exports = (api) => {
     return c.reply(`✅ *TUKAR BERHASIL*\n${THIN}\n🪙 +${jumlah} RPG Coin\n💸 Biaya: ${api.rp(biaya)}\n💰 Saldo: ${api.rp(recUser.wallet)}\n🪙 RPG Coin: ${rec.koin}`)
   }
 
-  async function cmdStore(c, rest) {
-    const toks = String(rest || '').trim().split(/\s+/).filter(Boolean)
-    if (!toks.length) return c.reply(storeText())
-    if (toks[0].toLowerCase() !== 'beli') return c.reply('🛒 Gunakan: *.rpg store* untuk katalog, atau *.rpg store beli <nama item> [jumlah]*.')
+  // Inti pembelian toko: <nomor|nama> [jumlah]; dipakai .rpg store beli dan .rpg beli.
+  async function beliItem(c, rest) {
     const p = await pemain(c)
     if (p.err) return c.reply(p.err)
     const me = p.me
-    const sisa = toks.slice(1)
-    if (!sisa.length) return c.reply('🛒 Gunakan: *.rpg store beli <nama item> [jumlah]*\nContoh: .rpg store beli Ofuda Kayu 2')
+    const toks = String(rest || '').trim().split(/\s+/).filter(Boolean)
+    const toko = daftarToko()
+    if (!toks.length) {
+      return c.reply(`🛒 Gunakan: *.rpg store beli <nomor|nama> [jumlah]* atau *.rpg beli <nomor|nama> [jumlah]*\nContoh: .rpg beli 1 2\nLihat katalog bernomor: *.rpg store*`)
+    }
     let qty = 1
-    if (sisa.length > 1 && /^\d+$/.test(sisa[sisa.length - 1])) qty = Number(sisa.pop())
+    if (toks.length > 1 && /^\d+$/.test(toks[toks.length - 1])) qty = Number(toks.pop())
     if (!Number.isInteger(qty) || qty < 1 || qty > 99) return c.reply('❌ Jumlah item harus 1-99.')
-    const q = sisa.join(' ')
-    const hit = cocokItem(q, ITEMS.filter((it) => jenisItem(it) !== 'material'))
-    if (hit.error) return c.reply(itemErr(hit))
-    const it = hit.item
+    const q = toks.join(' ')
+    let it = null
+    const nomorTok = /^#?(\d+)$/.exec(q)
+    if (nomorTok) {
+      it = toko[Number(nomorTok[1]) - 1] || null
+      if (!it) return c.reply(`❌ Nomor item tidak ada. Pilih 1-${toko.length} (lihat *.rpg store*).`)
+    } else {
+      const hit = cocokItem(q, toko)
+      if (hit.error) return c.reply(itemErr(hit))
+      it = hit.item
+    }
     const biaya = it.harga * qty
     const { rec, baru } = recOf(me.key)
+    if (jenisItem(it) === 'alat' && jumlahItem(rec, it.id) + qty > ITEM_SALINAN_MAKS) {
+      return c.reply(`❌ Tas *${it.nama}* penuh (maks ${ITEM_SALINAN_MAKS} salinan).`)
+    }
     if (rec.koin < biaya) return c.reply(`❌ RPG Coin tidak cukup. *${it.nama}* ×${qty} butuh ${biaya} 🪙, kamu punya ${rec.koin} 🪙.`)
     rec.koin -= biaya
-    if (!rec.item[it.id]) rec.item[it.id] = { jumlah: 0, level: 1 }
-    rec.item[it.id].jumlah += qty
+    tambahItemKeTas(rec, it.id, qty)
     persist()
     api.log(`⚔️ .rpg beli ${me.key} ${it.id} x${qty} (-${biaya} coin)${baru ? ' (pemain baru)' : ''}`)
-    return c.reply(`✅ *PEMBELIAN BERHASIL*\n${THIN}\n🎒 *${it.nama}* ×${qty} masuk tas.\n💸 Biaya: ${biaya} 🪙\n🪙 Sisa RPG Coin: ${rec.koin}\nLihat tas: *.rpg item*`)
+    const nomor = toko.indexOf(it) + 1
+    const infoSalinan = jenisItem(it) === 'alat' ? '\n   Salinan baru Lv 1.' : ''
+    return c.reply(`✅ *PEMBELIAN BERHASIL*\n${THIN}\n🎒 *${it.nama}* (#${nomor}) ×${qty} masuk tas.${infoSalinan}\n💸 Biaya: ${biaya} 🪙\n🪙 Sisa RPG Coin: ${rec.koin}\nLihat tas: *.rpg item*`)
+  }
+
+  async function cmdStore(c, rest) {
+    const toks = String(rest || '').trim().split(/\s+/).filter(Boolean)
+    if (!toks.length) return c.reply(storeText())
+    if (toks[0].toLowerCase() !== 'beli') {
+      return c.reply('🛒 Gunakan: *.rpg store* untuk katalog bernomor, atau *.rpg store beli <nomor|nama> [jumlah]* (bisa juga *.rpg beli ...*).')
+    }
+    return beliItem(c, toks.slice(1).join(' '))
+  }
+
+  async function cmdBeli(c, rest) {
+    return beliItem(c, rest)
   }
 
   async function cmdItem(c, rest) {
@@ -1047,7 +1248,7 @@ module.exports = (api) => {
         const pasang = itemPasangFumo(st, rec)
         lines.push(`• *${n}*`)
         if (pasang.length) {
-          for (const it of pasang) lines.push(`   ${it.emoji} ${it.nama} Lv ${it.level}`)
+          for (const it of pasang) lines.push(`   ${labelItemPasang(it)}`)
         } else {
           lines.push('   _tidak ada item_')
         }
@@ -1079,19 +1280,24 @@ module.exports = (api) => {
     const inv = rec.item[it.id]
     if (!inv || inv.jumlah < 1) return c.reply(`❌ Kamu belum punya *${it.nama}*. Beli di *.rpg store*.`)
     const st = ensureFumo(rec, f.name)
-    if (st.pakai[slot.id] === it.id) return c.reply(`ℹ️ *${f.name}* sudah memakai *${it.nama}* di slot ${slot.nama}.`)
-    let terpakai = 0
-    for (const [nama, fs] of Object.entries(rec.fumo)) {
-      for (const sid of SLOT_IDS) {
-        if (sid === slot.id && nama === f.name) continue // slot ini akan diganti
-        if (fs.pakai?.[sid] === it.id) terpakai++
-      }
-    }
-    if (terpakai >= inv.jumlah) return c.reply(`❌ Semua salinan *${it.nama}* sedang dipakai fumo lain (${terpakai}/${inv.jumlah}). Lepas dulu atau beli lagi.`)
+    if (!isObj(st.pakai)) st.pakai = pakaiKosong()
+    if (!isObj(st.pakaiSalinan)) st.pakaiSalinan = salinanKosong()
     const prev = st.pakai[slot.id]
+    const prevIdx = intOf(st.pakaiSalinan[slot.id], 1, ITEM_SALINAN_MAKS, 1)
+    const pilih = salinanTerbaik(it, rec, { nama: f.name, sid: slot.id })
+    if (!pilih) {
+      return c.reply(`❌ Semua salinan *${it.nama}* (${levelsOf(rec, it.id).length}) sedang dipakai fumo lain. Lepas dulu atau beli lagi.`)
+    }
+    if (prev === it.id && prevIdx === pilih.idx) {
+      return c.reply(`ℹ️ *${f.name}* sudah memakai *${it.nama}* salinan #${pilih.idx} (Lv ${pilih.level}) di slot ${slot.nama}.`)
+    }
     st.pakai[slot.id] = it.id
+    st.pakaiSalinan[slot.id] = pilih.idx
     persist()
-    return c.reply(`✅ *${f.name}* memasang *${it.nama}* (Lv ${inv.level}) di slot ${slot.nama}${prev && prev !== it.id ? ` (menggantikan ${ITEM_BY_ID[prev]?.nama || prev})` : ''}.\n✨ Efek item: ${teksEfek(efekTotal(it, inv.level))}`)
+    const infoPrev = prev === it.id && prevIdx !== pilih.idx
+      ? ` (ganti dari salinan #${prevIdx})`
+      : (prev && prev !== it.id ? ` (menggantikan ${ITEM_BY_ID[prev]?.nama || prev})` : '')
+    return c.reply(`✅ *${f.name}* memasang *${it.nama}* salinan #${pilih.idx} (Lv ${pilih.level}) di slot ${slot.nama}${infoPrev}.\n✨ Efek item: ${teksEfek(efekTotal(it, pilih.level))}`)
   }
 
   async function cmdLepas(c, rest) {
@@ -1111,6 +1317,7 @@ module.exports = (api) => {
     const cur = st?.pakai?.[slot.id]
     if (!cur || !ITEM_BY_ID[cur]) return c.reply(`ℹ️ *${f.name}* tidak memakai item di slot ${slot.nama}.`)
     st.pakai[slot.id] = null
+    if (st.pakaiSalinan) st.pakaiSalinan[slot.id] = 1
     persist()
     return c.reply(`✅ *${ITEM_BY_ID[cur].nama}* dilepas dari *${f.name}* (slot ${slot.nama}). Item tetap ada di tas.`)
   }
@@ -1146,13 +1353,22 @@ module.exports = (api) => {
     return c.reply(`🍌 *${f.name}* memakai *${it.nama}*.\n❤️ HP: ${cur}% → ${setelah}% (+${setelah - cur}%)\n🎒 Sisa *${it.nama}*: ${Math.max(0, inv.jumlah)}`)
   }
 
+  // Upgrade satu salinan item alat: butuh Kristal Youkai + RPG Coin, naik tajam tiap level.
+  // Salinan dipilih lewat nomor (1..jumlah); tanpa nomor = salinan terkuat yang belum maksimal.
   async function cmdUpgradeItem(c, rest) {
     const p = await pemain(c)
     if (p.err) return c.reply(p.err)
     const me = p.me
-    const q = String(rest || '').trim()
-    if (!q) return c.reply('🎒 Gunakan: *.rpg upgradeitem <nama item>*\nContoh: .rpg upgradeitem Ofuda Kayu')
+    const raw = String(rest || '').trim()
+    if (!raw) {
+      return c.reply(`🎒 Gunakan: *.rpg upgradeitem <nama item> [nomor salinan]*\nContoh: .rpg upgradeitem Ofuda Kayu\nAtau pilih salinan: .rpg upgradeitem Bulu Phoenix 2\nButuh *${ITEM_BY_ID[KRISTAL_ID].nama}* + RPG Coin.`)
+    }
+    const parts = raw.split(/\s+/).filter(Boolean)
+    let pilih = null
+    if (parts.length > 1 && /^\d+$/.test(parts[parts.length - 1])) pilih = Number(parts.pop())
+    const q = parts.join(' ')
     const { rec, baru } = recOf(me.key)
+    if (baru) persist()
     const alat = ITEMS.filter((it) => jenisItem(it) === 'alat')
     const milik = alat.filter((it) => rec.item[it.id]?.jumlah > 0)
     const hit = cocokItem(q, milik)
@@ -1166,15 +1382,45 @@ module.exports = (api) => {
     }
     const it = hit.item
     const inv = rec.item[it.id]
+    const levels = levelsOf(rec, it.id)
     const maks = cfg().itemLevelMaks
-    if (inv.level >= maks) return c.reply(`✨ *${it.nama}* sudah level maksimal (${maks}).`)
-    const biaya = biayaUpgradeItem(it, inv.level)
-    if (rec.koin < biaya) return c.reply(`❌ RPG Coin tidak cukup. Upgrade *${it.nama}* Lv ${inv.level} → ${inv.level + 1} butuh ${biaya} 🪙, kamu punya ${rec.koin} 🪙.`)
+    if (!levels.length) return c.reply(`❌ Kamu belum punya *${it.nama}*. Beli di *.rpg store*.`)
+    if (levels.every((lv) => lv >= maks)) return c.reply(`✨ Semua salinan *${it.nama}* sudah level maksimal (${maks}).`)
+    let idx = 0
+    if (pilih !== null) {
+      if (!Number.isInteger(pilih) || pilih < 1 || pilih > levels.length) {
+        return c.reply(`❌ Nomor salinan tidak ada. *${it.nama}* punya ${levels.length} salinan (pilih 1-${levels.length}).`)
+      }
+      if (levels[pilih - 1] >= maks) return c.reply(`✨ Salinan #${pilih} *${it.nama}* sudah level maksimal (${maks}).`)
+      idx = pilih
+    } else {
+      let lvTerbaik = -1
+      for (let i = 0; i < levels.length; i++) {
+        if (levels[i] >= maks) continue
+        if (levels[i] > lvTerbaik) { lvTerbaik = levels[i]; idx = i + 1 }
+      }
+      if (!idx) return c.reply(`✨ Semua salinan *${it.nama}* sudah level maksimal (${maks}).`)
+    }
+    const lv = levels[idx - 1]
+    const biaya = biayaUpgradeItem(it, lv)
+    const butuhKristal = biayaMaterialUpgradeItem(lv)
+    const namaKristal = ITEM_BY_ID[KRISTAL_ID].nama
+    const punyaKristal = jumlahItem(rec, KRISTAL_ID)
+    if (punyaKristal < butuhKristal) {
+      return c.reply(`❌ Material kurang. Upgrade *${it.nama}* salinan #${idx} Lv ${lv} → ${lv + 1} butuh ${butuhKristal} 💎 *${namaKristal}*, kamu punya ${punyaKristal}.\nDapatkan dari *.rpg petualangan* (drop langka).`)
+    }
+    if (rec.koin < biaya) {
+      return c.reply(`❌ RPG Coin tidak cukup. Upgrade *${it.nama}* salinan #${idx} Lv ${lv} → ${lv + 1} butuh ${biaya} 🪙, kamu punya ${rec.koin} 🪙.`)
+    }
+    if (!pakaiItemStok(rec, KRISTAL_ID, butuhKristal)) {
+      return c.reply(`❌ Gagal memakai material *${namaKristal}*. Coba lagi.`)
+    }
     rec.koin -= biaya
-    inv.level += 1
+    levels[idx - 1] = lv + 1
+    inv.level = Math.max(...levels)
     persist()
-    api.log(`⚔️ .rpg upgradeitem ${me.key} ${it.id} -> Lv ${inv.level} (-${biaya} coin)`)
-    return c.reply(`✅ *${it.nama}* naik ke *Lv ${inv.level}*!\n💸 Biaya: ${biaya} 🪙\n   Sisa RPG Coin: ${rec.koin}\n✨ Efek sekarang: ${teksEfek(efekTotal(it, inv.level))}`)
+    api.log(`⚔️ .rpg upgradeitem ${me.key} ${it.id} #${idx} -> Lv ${lv + 1} (-${biaya} coin, -${butuhKristal} kristal)`)
+    return c.reply(`✅ *${it.nama}* salinan #${idx} naik ke *Lv ${lv + 1}*!\n💎 ${namaKristal}: -${butuhKristal}\n   Sisa material: ${jumlahItem(rec, KRISTAL_ID)}\n💸 Biaya: ${biaya} 🪙\n   Sisa RPG Coin: ${rec.koin}\n✨ Efek salinan ini: ${teksEfek(efekTotal(it, lv + 1))}\n📦 Salinan: ${levels.map((x, i) => `#${i + 1} Lv ${x}`).join(' · ')}`)
   }
 
   async function cmdUpgrade(c, rest) {
@@ -1264,9 +1510,13 @@ module.exports = (api) => {
     const lines = ['🗺️ *PETA PETUALANGAN*', THIN]
     MAPS.forEach((m, i) => {
       lines.push('', `${i + 1}. *${m.nama}*`)
-      lines.push(`   _${m.kesulitan} · ${m.yokaiMin}–${m.yokaiMax} yokai${m.dropItem > 0 ? ' · 🎁 drop item' : ''}_`)
+      lines.push(`   _${m.kesulitan} · ${m.yokaiMin}–${m.yokaiMax} yokai_`)
       lines.push(`   🎁 ${m.hadiah.xpFumo} XP fumo · ${m.hadiah.xpRpg} XP RPG`)
       lines.push(`   🪙 ${m.hadiah.koin} · ⛏️ ${m.hadiah.material || 0} material`)
+      const drops = []
+      if (m.dropItem > 0) drops.push(`🎁 ${Math.round(m.dropItem * 1000) / 10}% item`)
+      if (m.dropKristal > 0) drops.push(`💎 ${Math.round(m.dropKristal * 1000) / 10}% ${ITEM_BY_ID[KRISTAL_ID].nama}`)
+      if (drops.length) lines.push(`   ${drops.join(' · ')}`)
     })
     lines.push('', THIN, 'Gunakan: *.rpg petualangan <nama map>*', 'Contoh: .rpg petualangan hutan', '')
     lines.push('⚔️ *Aturan*')
@@ -1275,6 +1525,7 @@ module.exports = (api) => {
     lines.push('• Kalah: stamina fumo yang bertarung jadi 0')
     lines.push(`• Material harian: ${v.materialHarian > 0 ? `maks ${v.materialHarian}/hari` : 'tanpa batas'}`)
     if (v.materialHarian > 0) lines.push('  _Reset tiap ganti tanggal_')
+    lines.push(`• Drop *${ITEM_BY_ID[KRISTAL_ID].nama}* (upgrade item alat) tidak kena batas material harian`)
     lines.push(`• Stamina pulih 1 poin tiap ${detikPulih()} detik`)
     lines.push(`• 0→${v.staminaMaks} stamina = ${v.staminaPulihMenit} menit`)
     lines.push('• Health fumo (0-100%) tersimpan setelah battle')
@@ -1630,6 +1881,7 @@ module.exports = (api) => {
     const itemTimTerpakai = pakaiItemTim(rec)
     let naikRpg = 0
     let dropItem = null
+    let dropKristal = false
     if (sim.menang) {
       for (const n of tim) {
         const st = ensureFumo(rec, n)
@@ -1671,11 +1923,17 @@ module.exports = (api) => {
           if (naik) rewardLines.push(`🧸 ${n}: bonus naik ke Lv ${st.level}!`)
         }
       }
+      if (map.dropKristal > 0 && Math.random() < map.dropKristal) {
+        const it = ITEM_BY_ID[KRISTAL_ID]
+        const totalKristal = tambahItemKeTas(rec, KRISTAL_ID, 1)
+        dropKristal = true
+        rewardLines.push(`💎 Drop material langka: +1 *${it.nama}*`)
+        rewardLines.push(`   Total ${totalKristal} · untuk *.rpg upgradeitem*`)
+      }
       if (map.dropItem > 0 && Math.random() < map.dropItem) {
         const daftarDrop = ITEMS.filter((it) => jenisItem(it) !== 'material')
         const it = daftarDrop[Math.floor(Math.random() * daftarDrop.length)]
-        if (!rec.item[it.id]) rec.item[it.id] = { jumlah: 0, level: 1 }
-        rec.item[it.id].jumlah += 1
+        tambahItemKeTas(rec, it.id, 1)
         dropItem = it
         rewardLines.push(`🎁 Drop langka: *${it.nama}* ×1 masuk tas!`)
       }
@@ -1691,7 +1949,7 @@ module.exports = (api) => {
     rewardLines.push('❤️ *HP tim setelah battle*')
     for (const n of tim) rewardLines.push(`• ${n}: ${hpSekarang(ensureFumo(rec, n), now)}%`)
     persist()
-    api.log(`⚔️ .rpg petualangan ${me.key} ${map.id}: ${sim.menang ? 'menang' : 'kalah'} ronde=${sim.ronde.length} tim=${tim.join(',')}${dropItem ? ` drop=${dropItem.id}` : ''}`)
+    api.log(`⚔️ .rpg petualangan ${me.key} ${map.id}: ${sim.menang ? 'menang' : 'kalah'} ronde=${sim.ronde.length} tim=${tim.join(',')}${dropKristal ? ' kristal=1' : ''}${dropItem ? ` drop=${dropItem.id}` : ''}`)
     bertarung.add(me.key)
     try {
       return await animasiPertarungan(c, map, sim, teksHasil(map, sim, rewardLines))
@@ -1865,6 +2123,7 @@ module.exports = (api) => {
     tolak: cmdTolak,
     tukar: cmdTukar,
     store: cmdStore,
+    beli: cmdBeli,
     item: cmdItem,
     pakai: cmdPakai,
     pasang: cmdPasang,
@@ -1903,13 +2162,14 @@ module.exports = (api) => {
 ▸ *.rpg tim [nama...]* — lihat/tambah tim (keluar/kosong/auto) (maks ${V().rpg_tim_maks})
 ▸ *.rpg petualangan <map>* — bertarung lawan yokai, cari hadiah & drop item
 ▸ *.rpg adu @user* · *.rpg terima* / *.rpg tolak* — adu PvP antar pemain (grup)
-▸ *.rpg store* — katalog item · *.rpg item* — tas item · *.rpg item auto* — pasang item otomatis
+▸ *.rpg store* — katalog item bernomor · *.rpg beli <nomor|nama> [jumlah]* — beli item
+▸ *.rpg item* — tas item · *.rpg item auto* — pasang item otomatis
 ▸ *.rpg pakai <item> <fumo>* — pakai item (pulihkan HP satu fumo)
 ▸ *.rpg pasang <slot> <item> <fumo>* · *.rpg lepas <slot> <fumo>*
 ▸ *.rpg tim pasang <item>* · *.rpg tim lepas <item>* — item tim sekali pakai (maks ${V().rpg_tim_item_maks})
 ▸ *.rpg upgrade <fumo>* — naikkan level fumo (material + RPG Coin)
 ▸ *.rpg bintang <fumo>* — naikkan bintang fumo (dupe + material + RPG Coin, maks ⭐${BINTANG_MAKS})
-▸ *.rpg upgradeitem <item>* — naikkan level item (RPG Coin)
+▸ *.rpg upgradeitem <item> [salinan]* — naikkan level 1 salinan item (Kristal Youkai + RPG Coin)
 ▸ *.rpg tukar <jumlah>* — tukar wallet jadi RPG Coin (1 🪙 = ${api.rp(V().rpg_harga_coin)})`,
     },
     cmds: ['.rpg'],
@@ -1920,6 +2180,6 @@ module.exports = (api) => {
     abortUser,
     abortAll,
     expose: { profileLine, go: rpgGo },
-    _sim: { load, recOf, bantuanText, statusText, timText, storeText, itemText, rpgGo, skillAktif, biayaUpgrade, biayaMaterialLevel, biayaBintang, biayaUpgradeItem, MATERIAL_ID, BINTANG_MAKS, jumlahMaterial, pakaiMaterial, tambahMaterial, materialHarianSisa, MAPS, simulasi, simulasiAdu, mesinTempur, itemTimList, pakaiItemTim, simpanHpPasukan, staminaSekarang, setStamina, hpSekarang, setHp, statFumo, tambahXpFumo, tambahXpRpg, totalTim, timAuto, autoItem, kekuatanDasar, cmdTim, cmdItem, cmdPakai, cmdUpgrade, cmdBintang, cmdPetualangan, cmdAdu, cmdTerima, cmdTolak, petaText, battleFrame, teksHasil, aduFrame, teksHasilAdu, animasiPertarungan, animasiAdu, BATTLE_EDIT_MAKS, BATTLE_LOG_MAKS, XP_PVP, pendingAdu, cmdStat, statText, statListText, itemPasangFumo, logTampil },
+    _sim: { load, recOf, bantuanText, statusText, timText, storeText, itemText, rpgGo, skillAktif, biayaUpgrade, biayaMaterialLevel, biayaBintang, biayaUpgradeItem, biayaMaterialUpgradeItem, MATERIAL_ID, KRISTAL_ID, ITEM_SALINAN_MAKS, BINTANG_MAKS, jumlahMaterial, pakaiMaterial, tambahMaterial, jumlahItem, tambahItemKeTas, pakaiItemStok, levelsOf, levelSalinan, salinanDipakai, salinanTerbaik, daftarToko, materialHarianSisa, MAPS, simulasi, simulasiAdu, mesinTempur, itemTimList, pakaiItemTim, simpanHpPasukan, staminaSekarang, setStamina, hpSekarang, setHp, statFumo, tambahXpFumo, tambahXpRpg, totalTim, timAuto, autoItem, kekuatanDasar, cmdTim, cmdItem, cmdPakai, cmdUpgrade, cmdBintang, cmdPetualangan, cmdAdu, cmdTerima, cmdTolak, cmdStore, cmdBeli, cmdUpgradeItem, petaText, battleFrame, teksHasil, aduFrame, teksHasilAdu, animasiPertarungan, animasiAdu, BATTLE_EDIT_MAKS, BATTLE_LOG_MAKS, XP_PVP, pendingAdu, cmdStat, statText, statListText, itemPasangFumo, logTampil },
   }
 }

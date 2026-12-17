@@ -1,6 +1,7 @@
 // modul/rpg/data-item.js — data item Fumo RPG. Menambah item = tambah objek di ITEMS.
 // Harga dalam RPG Coin (cukup mahal). Efek berlaku per level item (level 1..maks dari pengaturan.ini).
-// Upgrade item hanya butuh RPG Coin (tanpa item dupe). Jumlah item = berapa fumo yang bisa memakai jenis itu.
+// Item alat: tiap salinan punya level sendiri (bukan level per jenis). Upgrade satu salinan butuh
+// material Kristal Youkai (drop langka petualangan) + RPG Coin, naik tajam tiap level.
 const SLOTS = [
   { id: 'senjata', nama: 'Senjata', emoji: '🗡️' },
   { id: 'pelindung', nama: 'Pelindung', emoji: '🛡️' },
@@ -29,8 +30,9 @@ const ITEMS = [
   { id: 'permen_tewi', nama: 'Permen Tewi', slot: 'jimat', harga: 40, efek: { spd: 3, hp: 10 }, deskripsi: 'Permen putih pemberian kelinci keberuntungan.' },
   { id: 'cangkir_sanae', nama: 'Cangkir Teh Sanae', slot: 'jimat', harga: 60, efek: { def: 5, hp: 20 }, deskripsi: 'Cangkir teh hangat yang menenangkan.' },
 
-  // Item material (tidak dijual, tidak bisa dipasang; didapat dari drop petualangan).
+  // Item material (tidak dijual, tidak bisa dipasang; didapat dari petualangan).
   { id: 'serpihan_yokai', nama: 'Serpihan Yokai', jenis: 'material', slot: null, harga: 0, deskripsi: 'Serpihan energi yokai dari petualangan. Material untuk naik level & bintang fumo.' },
+  { id: 'kristal_youkai', nama: 'Kristal Youkai', jenis: 'material', slot: null, harga: 0, deskripsi: 'Kristal energi yokai langka dari petualangan (drop langka). Material untuk upgrade level satu salinan item alat.' },
 
   // Item pakai (non battle, habis dipakai): memulihkan HP satu fumo tim (persen dari HP maks).
   { id: 'nazrin_pisang', nama: "Nazrin's Cheese Banana", jenis: 'pakai', slot: null, harga: 12, pulihHp: 10, deskripsi: 'Pisang keju kecil titipan Nazrin. Memulihkan 10% HP satu fumo.' },
@@ -49,6 +51,7 @@ const SLOT_BY_ID = {}
 for (const sl of SLOTS) SLOT_BY_ID[sl.id] = sl
 const JENIS_LABEL = { alat: 'Alat', pakai: 'Pakai', tim: 'Tim', material: 'Material' }
 const MATERIAL_ID = 'serpihan_yokai'
+const KRISTAL_ID = 'kristal_youkai'
 const jenisItem = (it) => (it && it.jenis) || 'alat'
 
 const LABEL = { hp: 'HP', atk: 'ATK', def: 'DEF', spd: 'SPD' }
@@ -67,7 +70,14 @@ function teksEfek(efek) {
   return parts.join(' · ') || '-'
 }
 
-// Biaya RPG Coin untuk upgrade item dari level n ke n+1 (hanya RPG Coin).
-const biayaUpgradeItem = (item, level) => Math.ceil(item.harga * 0.8 * Math.max(1, level))
+// Biaya RPG Coin untuk upgrade satu salinan item dari level n ke n+1.
+// Jauh lebih mahal dari aturan lama (harga item x 5 x level^1,4; total Lv1->10 Ofuda Kayu 13.857 🪙).
+const biayaUpgradeItem = (item, level) => {
+  const lv = Math.max(1, Math.floor(Number(level) || 1))
+  return Math.ceil(item.harga * 5 * Math.pow(lv, 1.4))
+}
+// Kebutuhan material Kristal Youkai untuk upgrade satu salinan item dari level n ke n+1.
+// Lv1->2..Lv9->10 = 1,1,1,2,2,2,3,3,3 (total 18 kristal per salinan Lv10).
+const biayaMaterialUpgradeItem = (level) => Math.max(1, Math.ceil(Math.max(1, Math.floor(Number(level) || 1)) / 3))
 
-module.exports = { SLOTS, ITEMS, ITEM_BY_ID, SLOT_BY_ID, JENIS_LABEL, MATERIAL_ID, jenisItem, efekTotal, teksEfek, biayaUpgradeItem }
+module.exports = { SLOTS, ITEMS, ITEM_BY_ID, SLOT_BY_ID, JENIS_LABEL, MATERIAL_ID, KRISTAL_ID, jenisItem, efekTotal, teksEfek, biayaUpgradeItem, biayaMaterialUpgradeItem }

@@ -122,7 +122,7 @@ const PERINTAH = {
   '.bj': ['.blackjack'],
   '.ttt': ['.tictactoe'],
   '.suit': ['.rps', '.suten'],
-  '.gacha': ['.pull', '.fumo'],
+  '.gacha': ['.pull', '.fumo', '.gachafumo'],
   '.koleksi': ['.collection'],
   '.pajang': ['.pasang'],
   '.copot': ['.lepas'],
