@@ -38,13 +38,13 @@ const TUMBUH_PER_LEVEL = 0.08
 // Sistem bintang fumo: maks 5 bintang, tiap bintang di atas 1 menambah stat dasar +10%.
 const BINTANG_MAKS = 5
 const TUMBUH_BINTANG = 0.1
-// Biaya naik dari bintang `bintang` (1-4) ke bintang berikutnya: makin tinggi makin banyak dupe & material.
-// null bila sudah bintang maksimal / nilai tidak valid. Total ⭐1→⭐5 = 76 dupe + 320 material.
+// Biaya naik dari bintang `bintang` (1-4) ke bintang berikutnya: makin tinggi makin banyak dupe, material & RPG Coin.
+// null bila sudah bintang maksimal / nilai tidak valid. Total ⭐1→⭐5 = 76 dupe + 320 material + 16.000 RPG Coin.
 const BIAYA_BINTANG = {
-  1: { dupe: 3, material: 10 },
-  2: { dupe: 8, material: 30 },
-  3: { dupe: 20, material: 80 },
-  4: { dupe: 45, material: 200 },
+  1: { dupe: 3, material: 10, koin: 500 },
+  2: { dupe: 8, material: 30, koin: 1500 },
+  3: { dupe: 20, material: 80, koin: 4000 },
+  4: { dupe: 45, material: 200, koin: 10000 },
 }
 const biayaBintang = (bintang) => {
   const b = Math.floor(Number(bintang) || 1)
