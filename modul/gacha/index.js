@@ -255,6 +255,21 @@ module.exports = (api) => {
     return c.reply(`✅ *${cur}* dicopot dari slot ${slot}. Fumo tetap ada di koleksimu.`)
   }
 
+  // Dipakai modul rpg: salinan koleksi pemain, dan memakai 1 dupe (hanya boleh kalau sisanya masih >= 1).
+  function koleksi(key) {
+    const bag = load()[key]
+    return bag ? { ...bag.koleksi } : {}
+  }
+  function pakaiDupe(key, nama) {
+    const bag = load()[key]
+    if (!bag || !TIER_OF[nama]) return false
+    const punya = bag.koleksi[nama] || 0
+    if (punya < 2) return false
+    bag.koleksi[nama] = punya - 1
+    if (!persist()) { bag.koleksi[nama] = punya; return false }
+    return true
+  }
+
   // Satu baris untuk .profile: "🧸 Plushie: Reimu | Marisa | Cirno" (slot kosong dilewati; '' kalau tidak ada pajangan)
   function profileLine(key) {
     const bag = load()[key]
@@ -275,7 +290,7 @@ module.exports = (api) => {
     },
     cmds: Object.keys(HANDLERS),
     run: (c) => HANDLERS[c.cmd](c),
-    expose: { profileLine, go: gachaGo },
+    expose: { profileLine, go: gachaGo, koleksi, pakaiDupe },
     _sim: { rollOne, rollMany, POOL, TIERS, PITY_MAX, load, bagOf, findFumo, gachaGo, gachaFrame, pilihanText, konfirmasiText, costOf, gachaBusy },
   }
 }

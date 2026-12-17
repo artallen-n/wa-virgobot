@@ -4,7 +4,7 @@
 
 Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` diabaikan loader. Modul yang rusak hanya dilewati (`❌ Modul X gagal dimuat`), bot tidak crash.
 
-## Modul fitur (52)
+## Modul fitur (53)
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
@@ -42,6 +42,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `fx/` | .fx .cekfx .tarikfx | non-direct |
 | `balap/` | .balap (balap kuda, hanya grup, taruhan lewat `api.wager`) | non-direct |
 | `gacha/` | .gacha .koleksi .pajang .copot (gacha fumo; data `fumo.json`; animasi kapsul + pilihan 1x/10x) | non-direct |
+| `rpg/` (+`data-fumo.js` `data-item.js` `data-map.js` `data-yokai.js`) | .rpg (semua subperintah di bawah `.rpg`: `bantuan` `tim` `petualangan` `adu` `terima` `tolak` `tukar` `store` `item` `pasang` `lepas` `upgradeitem` `upgrade`; tim tambah/keluar/kosong/auto, item auto; data `rpg.json`; Batch 3 dari 3) | non-direct |
 | `blackjack/` | .bj | non-direct |
 | `suit/` | .suit (gratis, taruhan, atau `all` = seluruh wallet penantang) | non-direct |
 | `tictactoe/` | .ttt | non-direct |
@@ -84,7 +85,7 @@ Semua alias (perintah dan kategori `.menu`) ada di `_inti/alias.js`. Modul hanya
 ## Menu
 Tiap modul membawa teks menunya sendiri:
 `menus: { stiker: (cf) => `...`, pengaturan: '...' }` dan `menuOrder` (kecil = lebih atas).
-`menuGroup` (teks atau objek `{ bagian: teks }`) mengelompokkan menu: judul grup tampil sekali saat grup berganti dan barisnya dirapatkan. Dipakai `.menu game`: ⚔️ Duel & taruhan, 🧸 Gacha & koleksi, 🧠 Kuis berhadiah (grup).
+`menuGroup` (teks atau objek `{ bagian: teks }`) mengelompokkan menu: judul grup tampil sekali saat grup berganti dan barisnya dirapatkan. Dipakai `.menu game`: ⚔️ Duel & taruhan, 🧸 Gacha & koleksi, ⚔️ Fumo RPG, 🧠 Kuis berhadiah (grup).
 Bagian: stiker efek audio unduh alatgambar carigambar akun ekonomi game hiburan grup pengaturan lainnya, ditambah tersembunyi `rahasia` dan `status` (hanya owner).
 
 ## Modul pemain

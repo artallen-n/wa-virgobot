@@ -10,6 +10,7 @@ const profileText = (rec, dead, isOwnerRole, key) =>
   return `👤 *PROFIL*\n${THIN}\n📛 Username: ${rec.nama || 'Pengguna'}\n⚧️ Gender: ${rec.gender}\n🎖️ Role: ${isOwnerRole ? 'Owner' : 'Anggota'}\n💰 Wallet: ${rp(rec.wallet)}\n📈 Level: ${rec.level | 0} (${rec.xp | 0} XP)\n` +
   ((key && !dead && api.wallet?.profileLine(key)) ? `${api.wallet.profileLine(key)}\n` : '') + // streak .daily (modul wallet)
   ((key && api.gacha?.profileLine(key)) ? `${api.gacha.profileLine(key)}\n` : '') + // baris pajangan fumo (modul gacha)
+  ((key && api.rpg?.profileLine(key)) ? `${api.rpg.profileLine(key)}\n` : '') + // baris Fumo RPG (modul rpg)
   (dead ? '☠️ Status: *Almarhum*\n' : '') +
   `${THIN}\n📝 Bio:\n${rec.bio || 'Belum ada bio.'}`
 }
@@ -164,6 +165,7 @@ async function cmdDelUser(c) {
     modLine('inves.json', 'posisi investasi & koin'),
     modLine('fx.json', 'posisi forex'),
     modLine('fumo.json', 'koleksi gacha'),
+    modLine('rpg.json', 'data Fumo RPG'),
     limitRemoved ? `• limit_harian.json — jatah harian dihapus` : `• limit_harian.json — tidak ada data`,
     afkRemoved ? `• afk.json — status AFK dihapus` : `• afk.json — tidak ada data`,
     gameCount ? `• Permainan aktif — ${gameCount} dibatalkan & taruhan dikembalikan` : `• Permainan aktif — tidak ada`,
@@ -216,6 +218,7 @@ async function cmdResetAll(c) {
     modLine('inves.json'),
     modLine('fx.json'),
     modLine('fumo.json'),
+    modLine('rpg.json'),
     `• limit_harian.json — ${nLimit} entri dihapus`,
     `• afk.json — ${nAfk} status AFK dihapus`,
     `• taruhan.json — ${holdCount} hold dihapus${gameCount ? `, ${gameCount} permainan dibatalkan` : ''}`,
@@ -239,7 +242,7 @@ return {
     akun: (cf) => `▸ *.daftar [nomor/nama]* — daftar akun bot
 ▸ *.profile [nomor/@tag]* — lihat profil (alias ${aliasTeks('.profile', { tebal: true, pemisah: ' / ' })})
 ▸ *.setbio <teks>* — atur bio (maks. 250 karakter)`,
-    rahasia: (cf) => `🗑️ *.deluser <nomor/@tag>* (alias ${aliasTeks('.deluser', { tebal: true, pemisah: ' / ' })}) — hapus SEMUA data satu pemain: user.json, dataplayerjudol.json, inves.json, fx.json, fumo.json, limit_harian.json, afk.json, taruhan (owner).
+    rahasia: (cf) => `🗑️ *.deluser <nomor/@tag>* (alias ${aliasTeks('.deluser', { tebal: true, pemisah: ' / ' })}) — hapus SEMUA data satu pemain: user.json, dataplayerjudol.json, inves.json, fx.json, fumo.json, rpg.json, limit_harian.json, afk.json, taruhan (owner).
 ♻️ *.resetall* — hapus SEMUA data pemain seperti bot baru (khusus owner asli).`,
   },
   cmds: Object.keys(HANDLERS),

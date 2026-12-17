@@ -102,6 +102,17 @@ const DEFS = [
   ['antispam_warn_kali', 2, 0, 10, true],
   ['antispam_kick_pesan', 5, 1, 100, true],
   ['antispam_reset_menit', 10, 1, 1440, true],
+  // .rpg (modul/rpg): Fumo RPG — harga RPG Coin, batas level, tim, stamina, PvP
+  ['rpg_harga_coin', 1500, 1, 100000000, true],
+  ['rpg_tim_maks', 6, 1, 12, true],
+  ['rpg_fumo_level_maks', 999, 1, 9999, true],
+  ['rpg_item_level_maks', 10, 1, 100, true],
+  ['rpg_stamina_maks', 100, 1, 1000, true],
+  ['rpg_stamina_battle', 25, 1, 1000, true],
+  ['rpg_stamina_pulih_menit', 30, 1, 1440, false],
+  ['rpg_pvp_jeda_menit', 2, 0, 1440, false],
+  ['rpg_pvp_hadiah_harian', 10, 0, 1000, true],
+  ['rpg_tim_item_maks', 2, 0, 4, true],
   // peluncur (dipakai batas-ram.ps1; di sini hanya divalidasi supaya salah ketik ketahuan)
   ['ram_maks_gb', 4, 0.5, 1024, false],
   ['cpu_maks_persen', 33, 1, 100, true],

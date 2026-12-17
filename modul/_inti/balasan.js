@@ -84,6 +84,13 @@ async function playerReply(c, gKey) {
       finish(`✅ Dipilih: ${count}x`)
       return await fn(c, d, count)
     }
+    if (entry.type === 'rpg') {
+      const fn = core.rpgGo
+      if (!fn) return await reply('❌ Fumo RPG sedang tidak tersedia.')
+      if (pick === '2') { finish('❎ Dibatalkan'); return await reply('Penukaran dibatalkan. Saldo aman. 🙏') }
+      finish('✅ Dipilih: lanjut')
+      return await fn(c, entry.data, entry.data?.jumlah)
+    }
     if (entry.type === 'translate') {
       const fn = core.translateGo
       if (!fn) return await reply('❌ Translate sedang tidak tersedia.')
