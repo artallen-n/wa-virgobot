@@ -775,3 +775,9 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
   - **Hook uji `_sim`:** tidak ada kunci baru/dihapus.
   - **Verifikasi:** `node --check` `virgobot.js`, `baca-pengaturan.js`, dan seluruh `modul/**/*.js` lulus; uji modul dengan `api` tiruan (all hanya fumo tim, fumo di luar tim tidak berubah, fumo penuh di tim dilewati, tim kosong ditolak, entri tim hilang dilewati, item stamina untuk fumo tim, teks bantuan/toko) lulus; belum diuji di WhatsApp.
   - **Versi:** 1.5.24 alpha → **1.5.25 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS, `modul/README.md`, `README.md`).
+- **Jeda antarkategori `.menu game` (1.5.27 alpha):**
+  - **Penyebab:** `menuModText` sudah menyisipkan `''` sebelum judul grup baru, tetapi `buildMenuSections` merangkai dengan `.filter(Boolean)` sehingga elemen kosong itu ikut terbuang dan semua grup menempel tanpa jeda.
+  - **Perbaikan:** untuk bagian yang ber-`menuGroup` (`game`), `buildMenuSections` tidak memfilter hasil `menuModText`; baris kosong penanda jeda dipertahankan (`\n`), dan bila ada menu inti (`core[k]`) disisipkan satu baris kosong sebelum grup pertama. Tiap kategori kini dipisah satu baris kosong: ⚔️ Duel & taruhan, 🧸 Gacha & koleksi, ⚔️ Fumo RPG, 🧠 Kuis berhadiah (grup).
+  - **Rapikan judul ganda:** baris `_Fumo RPG_` di awal teks menu `game` modul `rpg` dihapus karena judul grup `⚔️ Fumo RPG` sudah dicetak oleh pengelompok menu.
+  - **Verifikasi:** `node --check` `virgobot.js` dan `modul/rpg/index.js` lulus; uji `buildMenuSections`/`menuSectionText` dengan modul tiruan menunjukkan baris kosong di antara tiap judul grup. Tidak ada kunci `pengaturan.ini`/`config.json`/env, alias, atau jumlah modul yang berubah.
+  - **Versi:** 1.5.26 alpha → **1.5.27 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS, `modul/README.md`).

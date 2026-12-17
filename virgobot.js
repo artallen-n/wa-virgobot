@@ -78,7 +78,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.26 alpha'
+const BOT_VERSION = '1.5.27 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -209,7 +209,19 @@ const buildMenuSections = (cf = loadConf()) => {
   for (const k of MENU_ORDER) {
     const [icon, title, desc] = MENU_SECTIONS[k]
     const grouped = MOD_MENU[k].some((x) => x.group)
-    const body = [core[k], ...menuModText(k, cf)].filter(Boolean).join(grouped ? '\n' : '\n\n')
+    const coreText = core[k] || ''
+    const modParts = menuModText(k, cf)
+    let body = ''
+    if (grouped) {
+      // Baris dirapatkan, tetapi baris kosong penanda jeda antargrup (dari menuModText) dipertahankan.
+      const parts = []
+      if (coreText) parts.push(coreText)
+      if (coreText && modParts.length) parts.push('')
+      parts.push(...modParts)
+      body = parts.join('\n')
+    } else {
+      body = [coreText, ...modParts].filter(Boolean).join('\n\n')
+    }
     if (body) sec[k] = { icon, title, desc, body }
   }
   return sec

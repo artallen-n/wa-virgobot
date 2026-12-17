@@ -2283,8 +2283,7 @@ module.exports = (api) => {
     menuOrder: 21,
     menuGroup: '⚔️ Fumo RPG',
     menus: {
-      game: `_Fumo RPG_
-▸ *.rpg* — status RPG & daftar perintah (*.rpg bantuan*)
+      game: `▸ *.rpg* — status RPG & daftar perintah (*.rpg bantuan*)
 ▸ *.rpg stat <fumo>* — lihat stat satu fumo (alias *.rpg fumo*)
 ▸ *.rpg tim [nama...]* — lihat/tambah tim (keluar/kosong/auto) (maks ${V().rpg_tim_maks})
 ▸ *.rpg petualangan <map>* — bertarung lawan yokai, cari hadiah & drop item

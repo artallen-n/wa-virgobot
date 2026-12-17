@@ -85,7 +85,7 @@ Semua alias (perintah dan kategori `.menu`) ada di `_inti/alias.js`. Modul hanya
 ## Menu
 Tiap modul membawa teks menunya sendiri:
 `menus: { stiker: (cf) => `...`, pengaturan: '...' }` dan `menuOrder` (kecil = lebih atas).
-`menuGroup` (teks atau objek `{ bagian: teks }`) mengelompokkan menu: judul grup tampil sekali saat grup berganti dan barisnya dirapatkan. Dipakai `.menu game`: ⚔️ Duel & taruhan, 🧸 Gacha & koleksi, ⚔️ Fumo RPG, 🧠 Kuis berhadiah (grup).
+`menuGroup` (teks atau objek `{ bagian: teks }`) mengelompokkan menu: judul grup tampil sekali saat grup berganti, barisnya dirapatkan, dan ada satu baris kosong sebagai jeda sebelum judul grup berikutnya. Dipakai `.menu game`: ⚔️ Duel & taruhan, 🧸 Gacha & koleksi, ⚔️ Fumo RPG, 🧠 Kuis berhadiah (grup).
 Bagian: stiker efek audio unduh alatgambar carigambar akun ekonomi game hiburan grup pengaturan lainnya, ditambah tersembunyi `rahasia` dan `status` (hanya owner).
 
 ## Modul pemain
