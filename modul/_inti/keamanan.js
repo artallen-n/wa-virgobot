@@ -199,7 +199,7 @@ function hasLink(t) {
 // Perintah sah yang memang memakai tautan (mis. .dl <link YouTube>) tidak dihapus antilink.
 // Hanya perintah asli (alias sudah diterjemahkan handle()) dan tautan yang benar-benar dipakai perintah itu;
 // pesan seperti ".situs.com" tetap terdeteksi karena bukan perintah.
-const LINK_CMDS = new Set(['.dl', '.dla', '.play', '.spotify', '.ig', '.yt', '.tt', '.fb', '.x', '.nnd', '.pin', '.pixiv', '.tambahkegrup'])
+const LINK_CMDS = new Set(['.dl', '.dla', '.play', '.spotify', '.ig', '.yt', '.tt', '.fb', '.x', '.nnd', '.pin', '.pixiv', '.danbooru', '.gelbooru', '.tambahkegrup'])
 function commandWithAllowedLink(cmd, text) {
   if (!LINK_CMDS.has(cmd)) return false
   const t = String(text || '')

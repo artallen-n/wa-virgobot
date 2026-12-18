@@ -3,6 +3,7 @@
 // Hasil dewasa hanya ditampilkan bila .nsfw aktif untuk chat terkait (config.json: nsfwPixiv bawaan / nsfwGroups per grup). Tag yang dikecualikan diatur di pengaturan.ini [gambar] booru_exclude_tag.
 // Koneksi lewat _inti/jaringan.js (DoH) supaya tetap jalan saat domain diblokir DNS ISP.
 
+const fs = require('fs')
 const { fetchAman } = require('../_inti/jaringan')
 
 module.exports = (api) => {
@@ -109,6 +110,86 @@ module.exports = (api) => {
     g: 'general (aman)', s: 'sensitive', q: 'questionable', e: 'explicit',
     general: 'general (aman)', sensitive: 'sensitive', questionable: 'questionable', explicit: 'explicit',
   }[String(r || '').toLowerCase()] || String(r || '-'))
+
+  // Jenis media yang boleh diunduh dari link post (zip/swf dan sejenisnya ditolak).
+  const MEDIA_KIND = { jpg: 'image', jpeg: 'image', png: 'image', webp: 'image', gif: 'gif', mp4: 'video', webm: 'video' }
+  const extOfUrl = (u) => {
+    const s = String(u || '').trim()
+    if (!s) return ''
+    try {
+      const m = new URL(s, 'https://x/').pathname.match(/\.([a-z0-9]{2,5})$/i)
+      if (m) return m[1].toLowerCase()
+    } catch {}
+    const m = s.match(/\.([a-z0-9]{2,5})(?:[?#]|$)/i)
+    return m ? m[1].toLowerCase() : ''
+  }
+
+  // Kenali link post Danbooru/Gelbooru (bukan link pencarian/tag). Mengembalikan { site, id } atau null.
+  const parseBooruLink = (raw) => {
+    const s = String(raw || '').trim()
+    if (!s) return null
+    const m = s.match(/https?:\/\/[^\s<>"']+/i) || s.match(/(?:^|\s)((?:www\.)?(?:danbooru\.donmai\.us|gelbooru\.com)\/[^\s<>"']+)/i)
+    if (!m) return null
+    let url = String(m[1] || m[0]).replace(/[)\].,;!?'"]+$/, '')
+    if (!/^https?:/i.test(url)) url = `https://${url}`
+    let u
+    try { u = new URL(url) } catch { return null }
+    const host = u.hostname.toLowerCase().replace(/^www\./, '')
+    if (host === 'danbooru.donmai.us' || host.endsWith('.danbooru.donmai.us')) {
+      const pm = u.pathname.match(/\/posts\/(\d+)(?:\/|$)/)
+      return pm ? { site: 'danbooru', id: pm[1] } : null
+    }
+    if (host === 'gelbooru.com' || host.endsWith('.gelbooru.com')) {
+      const pm = u.pathname.match(/\/posts\/(\d+)(?:\/|$)/)
+      if (pm) return { site: 'gelbooru', id: pm[1] }
+      const id = u.searchParams.get('id')
+      if (id && /^\d+$/.test(id)) return { site: 'gelbooru', id }
+    }
+    return null
+  }
+
+  // Pilih URL media dari data post: gambar (file asli + sampel), video, atau GIF (hanya file asli).
+  const pilihMedia = (site, p) => {
+    if (!p || typeof p !== 'object') return null
+    if (site === 'danbooru') {
+      const fileUrl = absolutkanDanbooru(p.file_url)
+      const largeUrl = absolutkanDanbooru(p.large_file_url)
+      const ext = String(p.file_ext || '').toLowerCase() || extOfUrl(fileUrl) || extOfUrl(largeUrl)
+      const kind = MEDIA_KIND[ext] || MEDIA_KIND[extOfUrl(fileUrl)]
+      if (!kind) return null
+      if (kind === 'image') {
+        const candidates = daftarKandidat([fileUrl, largeUrl])
+        if (!candidates.length) return null
+        return { kind, ext: extOfUrl(candidates[0]) || ext || 'jpg', url: candidates[0], candidates }
+      }
+      if (!fileUrl) return null
+      return { kind, ext: extOfUrl(fileUrl) || ext, url: fileUrl, candidates: [fileUrl] }
+    }
+    const fileUrl = String(p.file_url || '').trim()
+    const sampleUrl = String(p.sample_url || '').trim()
+    const ext = extOfUrl(fileUrl) || String(p.file_ext || '').toLowerCase()
+    const kind = MEDIA_KIND[ext]
+    if (!kind || !fileUrl) return null
+    if (kind === 'image') {
+      const candidates = daftarKandidat([fileUrl, sampleUrl])
+      if (!candidates.length) return null
+      return { kind, ext: extOfUrl(candidates[0]) || ext, url: candidates[0], candidates }
+    }
+    return { kind, ext, url: fileUrl, candidates: [fileUrl] }
+  }
+
+  const captionPost = (site, p, kind) => {
+    const tagText = String(p.tag_string || p.tags || '').trim()
+    const label = kind === 'video' ? '🎬' : kind === 'gif' ? '🎞️' : '🖼️'
+    const name = site === 'danbooru' ? 'Danbooru' : 'Gelbooru'
+    const url = site === 'danbooru'
+      ? `https://danbooru.donmai.us/posts/${p.id}`
+      : `https://gelbooru.com/index.php?page=post&s=view&id=${p.id}`
+    return `${label} ${name} #${p.id}\n` +
+      `🔞 Rating: ${ratingLabel(p.rating)}\n` +
+      (tagText ? `🏷️ ${tagText.slice(0, 250)}${tagText.length > 250 ? '…' : ''}\n` : '') +
+      `🔗 ${url}`
+  }
 
   // Ambil JSON dengan retry (jaringan putus, koneksi macet, HTTP 429/5xx) dalam satu anggaran waktu `timeoutMs`.
   async function getJson(url, headers, what, secrets, timeoutMs = 30000) {
@@ -348,6 +429,117 @@ module.exports = (api) => {
     throw terakhir || new Error(`${what} gagal: melewati batas waktu`)
   }
 
+  const ua = () => `VirgoBot/${core.BOT_VERSION} (+https://github.com/artallen-n/wa-virgobot)`
+
+  // Ambil satu post Danbooru lewat ID (link /posts/<id>).
+  async function ambilPostDanbooru(id, timeoutMs) {
+    const v = P()
+    const username = String(v.danbooru_username || '').trim()
+    const key = String(v.danbooru_api_key || '').trim()
+    const params = new URLSearchParams({ login: username, api_key: key })
+    const data = await getJson(
+      `https://danbooru.donmai.us/posts/${encodeURIComponent(id)}.json?${params}`,
+      { 'User-Agent': ua(), Accept: 'application/json' },
+      'Danbooru', [key], timeoutMs
+    )
+    if (!data || !data.id) throw new Error('post tidak ditemukan')
+    return data
+  }
+
+  // Ambil satu post Gelbooru lewat ID (link index.php?page=post&s=view&id=<id> atau /posts/<id>).
+  async function ambilPostGelbooru(id, timeoutMs) {
+    const v = P()
+    const { key, uid: userId } = parseGelbooru(v.gelbooru_api_key, v.gelbooru_user_id)
+    const params = new URLSearchParams({
+      page: 'dapi', s: 'post', q: 'index', json: '1',
+      tags: `id:${id}`, api_key: key, user_id: userId,
+    })
+    const data = await getJson(
+      `https://gelbooru.com/index.php?${params}`,
+      { 'User-Agent': ua(), Accept: 'application/json' },
+      'Gelbooru', [key], timeoutMs
+    )
+    const raw = data && data.post
+    const list = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? [raw] : [])
+    const p = list.find((x) => x && String(x.id) === String(id)) || list[0]
+    if (!p || !p.id) throw new Error('post tidak ditemukan')
+    return p
+  }
+
+  // .danbooru/.gelbooru <link post>: unduh media dari post itu (gambar, video, atau GIF).
+  // Aturan NSFW sama dengan pencarian: saat .nsfw nonaktif hanya rating general yang boleh diunduh.
+  async function jalankanLink(mctx, site, id) {
+    const { from, jid, msg, react, reply, send, submit } = mctx
+    const { log, recordResult, uid, cleanTmp } = core
+    const v = P()
+    const nsfw = core.nsfwAktif(jid)
+    const excluded = parseExclude(v.booru_exclude_tag)
+    const timeoutMs = (Number(v.booru_timeout_detik) || 30) * 1000
+    const secrets = [String(v.danbooru_api_key || '').trim(), parseGelbooru(v.gelbooru_api_key, v.gelbooru_user_id).key].filter(Boolean)
+    const prefix = `booru_${uid()}`
+    const nama = site === 'danbooru' ? 'Danbooru' : 'Gelbooru'
+    return submit(async () => {
+      try {
+        log(`🖼️ .${site} link #${id} (${nsfw ? 'NSFW aktif' : 'aman saja'}) untuk ${from}`)
+        const p = site === 'danbooru' ? await ambilPostDanbooru(id, timeoutMs) : await ambilPostGelbooru(id, timeoutMs)
+        if (ratingOf(p.rating) !== 'general' && !nsfw) {
+          await reply(`🔞 Post ini berrating ${ratingLabel(p.rating)}. Media dewasa hanya bisa diunduh bila *.nsfw on* (admin grup atau owner).`)
+          return
+        }
+        const tagText = String(p.tag_string || p.tags || '')
+        if (hasExcluded(tagText, excluded)) {
+          await reply('❌ Konten ini memuat tag yang dikecualikan di pengaturan.ini.')
+          return
+        }
+        const media = pilihMedia(site, p)
+        if (!media) {
+          await reply('❌ Post ini tidak punya gambar, video, atau GIF yang bisa diunduh (mungkin hanya arsip/zip atau medianya sudah dihapus).')
+          return
+        }
+        const maxBytes = (Number(media.kind === 'video' ? v.video_maks_mb : v.foto_maks_mb) || (media.kind === 'video' ? 100 : 16)) * 1024 * 1024
+        const unduhMs = media.kind === 'video'
+          ? Math.max(timeoutMs, (Number(v.unduh_timeout_menit) || 5) * 60000)
+          : media.kind === 'gif' ? Math.max(timeoutMs, 60000) : timeoutMs
+        const headers = {
+          'User-Agent': ua(),
+          Referer: site === 'danbooru' ? 'https://danbooru.donmai.us/' : 'https://gelbooru.com/',
+          Accept: '*/*',
+        }
+        const buf = media.kind === 'image'
+          ? await unduhGambar(media.candidates, headers, `Unduh gambar ${nama}`, unduhMs, maxBytes, secrets)
+          : await unduhSatuGambar(media.url, headers, `Unduh media ${nama}`, unduhMs, maxBytes, secrets)
+        const cap = captionPost(site, p, media.kind)
+        let hasil
+        if (media.kind === 'image') {
+          hasil = await send({ image: buf, caption: cap }, { quoted: msg })
+        } else {
+          const file = `tmp/${prefix}.${media.ext || 'bin'}`
+          fs.writeFileSync(file, buf)
+          const dikonversi = await core.ensureWhatsAppVideo(file, `.${site} ${media.kind}`)
+          const out = fs.readFileSync(file)
+          if (media.kind === 'gif' && !dikonversi && out.slice(0, 4).toString('ascii') === 'GIF8') {
+            // ffmpeg tidak tersedia: GIF mentah dikirim sebagai gambar (tidak beranimasi) supaya tetap sampai.
+            hasil = await send({ image: out, mimetype: 'image/gif', caption: cap }, { quoted: msg })
+          } else {
+            hasil = await send({
+              video: out,
+              mimetype: media.ext === 'webm' && !dikonversi ? 'video/webm' : 'video/mp4',
+              ...(media.kind === 'gif' ? { gifPlayback: true } : {}),
+              caption: cap,
+            }, { quoted: msg })
+          }
+        }
+        recordResult(hasil, jid, from)
+        log(`✅ .${site} link #${p.id} terkirim`)
+      } catch (e) {
+        const mentah = scrub(e.message, secrets)
+        const why = e.status === 404 ? 'post tidak ditemukan' : e.terlaluBesar ? mentah.replace(/^Gambar\b/i, 'Media') : mentah
+        log(`❌ .${site} link gagal: ${why}`)
+        await reply(`❌ Gagal .${site}: ${why}`).catch(() => {})
+      } finally { cleanTmp(prefix); await react('') }
+    })
+  }
+
   // .danbooru <tag> [tag...] [rating:...]
   async function cmd_danbooru(mctx) {
     const { arg, from, jid, msg, react, reply, send, submit } = mctx
@@ -359,6 +551,14 @@ module.exports = (api) => {
     if (!username || !key) return reply('❌ .danbooru belum disiapkan (DANBOORU_USERNAME dan DANBOORU_API_KEY belum diisi di start.bat).')
     const q = String(arg || '').trim().replace(/\s+/g, ' ')
     if (!q) return reply(usage)
+    const link = parseBooruLink(q)
+    if (link) {
+      if (link.site !== 'danbooru') return reply('❌ Link itu dari Gelbooru. Pakai *.gelbooru <link>* untuk mengunduhnya.')
+      return jalankanLink(mctx, 'danbooru', link.id)
+    }
+    if (/(?:danbooru\.donmai\.us|gelbooru\.com)\//i.test(q)) {
+      return reply('❌ Link booru tidak dikenali. Kirim link post, mis. https://danbooru.donmai.us/posts/123 atau https://gelbooru.com/index.php?page=post&s=view&id=123.')
+    }
     const parsed = parseQuery(q)
     if (parsed.error) return reply(`❌ ${parsed.error}.`)
     if (!parsed.tags.length && !parsed.rating) return reply(usage)
@@ -444,6 +644,14 @@ module.exports = (api) => {
     if (!userId || !key) return reply('❌ .gelbooru belum disiapkan (GELBOORU_USER_ID dan GELBOORU_API_KEY belum diisi di start.bat).')
     const q = String(arg || '').trim().replace(/\s+/g, ' ')
     if (!q) return reply(usage)
+    const link = parseBooruLink(q)
+    if (link) {
+      if (link.site !== 'gelbooru') return reply('❌ Link itu dari Danbooru. Pakai *.danbooru <link>* untuk mengunduhnya.')
+      return jalankanLink(mctx, 'gelbooru', link.id)
+    }
+    if (/(?:danbooru\.donmai\.us|gelbooru\.com)\//i.test(q)) {
+      return reply('❌ Link booru tidak dikenali. Kirim link post, mis. https://gelbooru.com/index.php?page=post&s=view&id=123 atau https://danbooru.donmai.us/posts/123.')
+    }
     const parsed = parseQuery(q)
     if (parsed.error) return reply(`❌ ${parsed.error}.`)
     if (!parsed.tags.length && !parsed.rating) return reply(usage)
@@ -517,11 +725,11 @@ module.exports = (api) => {
     name: 'booru',
     menuOrder: 6,
     menus: {
-      carigambar: `▸ *.danbooru <tag>* — cari gambar Danbooru (beberapa tag pisah spasi/koma, bisa rating:general/sensitive/questionable/explicit; hasil dewasa perlu *.nsfw on*)\n▸ *.gelbooru <tag>* — cari gambar Gelbooru (beberapa tag pisah spasi/koma, bisa rating:general/sensitive/questionable/explicit; hasil dewasa perlu *.nsfw on*)`,
+      carigambar: `▸ *.danbooru <tag|link>* — cari gambar Danbooru (beberapa tag pisah spasi/koma, bisa rating:general/sensitive/questionable/explicit) atau unduh gambar/video/GIF dari link post; hasil dewasa perlu *.nsfw on*\n▸ *.gelbooru <tag|link>* — cari gambar Gelbooru (beberapa tag pisah spasi/koma, bisa rating:general/sensitive/questionable/explicit) atau unduh gambar/video/GIF dari link post; hasil dewasa perlu *.nsfw on*`,
     },
     direct: true,
     cmds: Object.keys(HANDLERS),
     run: (mctx) => HANDLERS[mctx.cmd](mctx),
-    _sim: { parseExclude, parseGelbooru, parseQuery, hasExcluded, isImageUrl, ratingLabel, ratingOf },
+    _sim: { parseExclude, parseGelbooru, parseQuery, hasExcluded, isImageUrl, ratingLabel, ratingOf, parseBooruLink, pilihMedia, extOfUrl, captionPost },
   }
 }
