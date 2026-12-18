@@ -78,7 +78,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.35 alpha'
+const BOT_VERSION = '1.5.36 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -511,7 +511,7 @@ const { withTimeout, canNotify, shuffle, sentCache, cacheSent, msgRetryCounterCa
 const { antilinkGuard, bungkamGuard, antispamGuard, antiTeleponOnCall, setBlacklist, isBlacklisted, normNum, collectTargets, incomingStickers, rememberIncomingSticker, hasLink, whitelist } = require('./modul/_inti/keamanan')(intiCore)
 const { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, buildSoundSticker, readSoundSha, relayExistingSound, relaySound, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter } = require('./modul/_inti/stiker')(intiCore)
 const { isAllowedUrl, findUrl, listUrlMsg, ytdlpWhy, downloadVideo, ensureWhatsAppVideo, downloadAudio, extractAudio, MAX_PHOTO_MB, tryGalleryFallback, PLAY_WAIT_MS, PLAY_MAX_MIN, playPending, trunc, fmtDur, isYoutubeUrl, clearPlay, fetchSongCover, searchSongsYtm, downloadMusic, ytErrorText, mimeExt, unwrapDoc, resolveMedia, PLATFORMS, DL_WAIT_MS, dlPending, dlAsking, isPlatformUrl, hasDlPending, platformErrorText, fmtWait, oneLine, NND_SEARCH_WAIT_MS, nndSearchPending, clearNndSearch, searchNiconico, SAUCE_WAIT_MS, saucePending, sauceAsking, hasSaucePending, sauceCooldownLeft, sauceCooldownMark, scrubSecret, sauceBuildUpload, traceMoeSearch, traceMoeCaption, sauceNaoSearch, sauceNaoCaption, isSpotifyUrl, spotifyResolve, spotifyPick, delRecords, recordResult } = require('./modul/_inti/unduh')(intiCore)
-const { fetchImageBuffer, downloadPinimg, pinRemember, pinterestSearch, pixivSearch, fetchPixivImage, isPixivHost, extractPixivId, fetchPixivLinkMetadata, PINTEREST_HOSTS, isPinterestHost, pinterestPinId, resolvePinterestShortLink, fetchPinterestPinPage, downloadPinterestPinImage, normalizePinterestPinUrl, downloadPinterestVideoDirect } = require('./modul/_inti/gambar')(intiCore)
+const { fetchImageBuffer, downloadPinimg, pinRemember, pinterestSearch, pixivSearch, fetchPixivImage, fetchPixivUgoira, isPixivHost, extractPixivId, fetchPixivLinkMetadata, PINTEREST_HOSTS, isPinterestHost, pinterestPinId, resolvePinterestShortLink, fetchPinterestPinPage, downloadPinterestPinImage, normalizePinterestPinUrl, downloadPinterestVideoDirect } = require('./modul/_inti/gambar')(intiCore)
 const { GROUP_ONLY_TEXT, GROUP_CMDS, participantNums, findParticipant, isAdminP, senderIds, botIds, getMeta, rawArg, getWelcome, welcomeMembers } = require('./modul/_inti/grup')(intiCore)
 const qrInti = require('./modul/_inti/qr')(intiCore)
 const { QR_MAX_BYTES, QRSCAN_SIZES, QRSCAN_MAX_REPLY } = qrInti
@@ -765,6 +765,7 @@ modApi.core = {
   get fetchPinterestPinPage() { return fetchPinterestPinPage },
   get fetchPixivImage() { return fetchPixivImage },
   get fetchPixivLinkMetadata() { return fetchPixivLinkMetadata },
+  get fetchPixivUgoira() { return fetchPixivUgoira },
   get fetchSongCover() { return fetchSongCover },
   get findParticipant() { return findParticipant },
   get findStickerSource() { return findStickerSource },

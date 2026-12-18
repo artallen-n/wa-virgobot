@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.35%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.36%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -47,7 +47,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 📥 **Unduh** | `.dl` `.dla` `.ig` `.tt` `.fb` `.yt` `.x` `.nnd` | Video dari Instagram, TikTok, Facebook, YouTube, X/Twitter, Niconico, Pinterest; audio MP3 |
 | 🎵 **Musik** | `.play` `.spotify` | Cari dan kirim lagu dari judul/link |
 | 🛠️ **Alat gambar** | `.hd` `.rembg` `.crop` `.qr` `.qrscan` | Perbesar gambar anime (waifu2x / Real-CUGAN), hapus background, potong rasio bebas, buat & baca QR |
-| 🖼️ **Cari gambar** | `.pin` `.pixiv` `.danbooru` `.gelbooru` `.kodenuklir` `.sauce` | Pinterest, Pixiv (saat `.nsfw` aktif: campuran SFW/NSFW acak; hasil AI disembunyikan kecuali `pixiv_tampilkan_ai = ya`), Danbooru & Gelbooru (cari tag atau unduh gambar/video/GIF dari link post; API key di `start.bat`), gallery nhentai jadi PDF (`.kodenuklir`/`.nhentai`), dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe). Konten dewasa memakai `.nsfw` per grup (admin grup/owner) atau bawaan bot (owner) |
+| 🖼️ **Cari gambar** | `.pin` `.pixiv` `.danbooru` `.gelbooru` `.kodenuklir` `.sauce` | Pinterest, Pixiv (termasuk animasi ugoira yang dikirim sebagai video; saat `.nsfw` aktif: campuran SFW/NSFW acak; hasil AI disembunyikan kecuali `pixiv_tampilkan_ai = ya`), Danbooru & Gelbooru (cari tag atau unduh gambar/video/GIF dari link post; API key di `start.bat`), gallery nhentai jadi PDF (`.kodenuklir`/`.nhentai`), dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe). Konten dewasa memakai `.nsfw` per grup (admin grup/owner) atau bawaan bot (owner) |
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
 | 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, bansos mingguan, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
 | 🎮 **Game** | `.balap` `.gacha` `.rpg` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakhewan` `.tebaktouhou` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo (alias `.gachafumo`), Fumo RPG (detail stat tiap fumo lewat `.rpg stat`, tim manual/auto, item auto, katalog item bernomor `.rpg store` / `.rpg beli` (alias `.rpg store buy` untuk `.rpg store beli`), item pakai non-tempur bisa untuk banyak fumo sekaligus (`.rpg pakai <item> <fumo...>` / `all` = fumo di tim, termasuk item stamina `Nazrin's Energy Cheese`), upgrade item per salinan pakai Kristal Youkai, upgrade level & bintang dengan biaya/XP beda per rarity—Biasa < Rare < Legendaris, hadiah XP petualangan berskala level fumo/RPG, bonus naik level RPG berskala level, tukar RPG Coin, petualangan lawan yokai, adu PvP antar pemain), blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk kuis Touhou Project dan latihan soal CPNS: TWK, TIU, TKP) |
@@ -333,6 +333,7 @@ Semua orang boleh memakainya di grup maupun chat pribadi, tanpa `.daftar` dan ta
 ### Pencarian Pixiv `.pixiv` dan sakelar `.nsfw`
 
 - **`.pixiv <kata kunci>`** mengirim satu ilustrasi Pixiv acak (bisa juga link `https://www.pixiv.net/artworks/<id>`). Saat `.nsfw` nonaktif hanya ilustrasi aman (SFW) yang diambil; saat aktif, hasilnya **campuran acak SFW dan R-18** (R-18 membutuhkan env `PIXIV_COOKIE`).
+- **Ugoira (animasi Pixiv)** dikenali otomatis baik lewat link maupun hasil pencarian, lalu dikirim sebagai video pendek berulang (MP4 Gif WhatsApp). Bot mengunduh zip frame ugoira dari Pixiv, menyusun ulang jeda tiap frame, dan merakitnya dengan `ffmpeg` (wajib ada di PATH). Ukuran zip/video dibatasi `video_maks_mb` di `pengaturan.ini` `[unduh]`; aturan `.nsfw` dan hasil AI tetap berlaku sama seperti ilustrasi biasa.
 - **Hasil buatan AI disembunyikan secara bawaan**, baik di pencarian maupun lewat link. Bila ingin ditampilkan, ubah `pengaturan.ini` bagian `[gambar]`: `pixiv_tampilkan_ai = ya`, lalu restart bot. Link artwork AI ditolak selama setelan ini `tidak`.
 - **`.nsfw on/off`** (tanpa argumen = status) mengatur konten dewasa untuk Pixiv, `.sauce`, `.danbooru`, `.gelbooru`, `.kodenuklir`:
   - Di **chat pribadi**, owner mengatur **bawaan bot** (dipakai chat pribadi dan grup yang belum diatur sendiri).
@@ -676,6 +677,7 @@ Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.m
 | `.nsfw` ditolak di grup | Hanya **admin grup atau owner** yang bisa mengubah `.nsfw` di grup. Di chat pribadi hanya owner (mengubah bawaan bot). `.nsfw` tanpa argumen menampilkan status |
 | `.pixiv` tidak menampilkan hasil R-18 walau `.nsfw` aktif | Isi env `PIXIV_COOKIE` di `start.bat`/`start.sh`. Saat `.nsfw` aktif hasil Pixiv memang campuran acak SFW dan R-18 |
 | `.pixiv` tidak menampilkan ilustrasi AI | Bawaan hasil AI disembunyikan. Set `pixiv_tampilkan_ai = ya` di `[gambar]` `pengaturan.ini` lalu restart |
+| `.pixiv` ugoira gagal / tidak bisa diputar | Pastikan `ffmpeg` ada di PATH dan ukuran di bawah `video_maks_mb`. Lihat log `🎞️ Ugoira` / `⚠️ .pixiv link ugoira` |
 | `.bungkam` tidak menghapus pesan orangnya | Bot harus menjadi **admin grup**. Cek juga `.listbungkam` (orangnya harus ada di daftar) dan pastikan bot sudah `.aktif` di grup itu. Admin grup tidak pernah dihapus pesannya |
 | `.antispam` hanya memperingatkan, tidak mengeluarkan | Bot harus menjadi **admin grup** (bila bukan, bot memberi tahu sekali per 5 menit). Pelaku baru dikeluarkan pada pelanggaran spam ke-`antispam_kick_pesan` (bawaan 5; pelanggaran pertama = pesan spam ke-4 dengan bawaan), dan admin grup/owner tidak pernah dihitung. Pesan berisi link di grup `.antilink` dihapus lebih dulu dan tidak ikut dihitung |
 | `.antispam` tidak bereaksi sama sekali | Admin grup harus mengetik `.antispam on` di grup itu (bawaan nonaktif), dan bot harus `.aktif` di grup. Pesan harus **identik** (huruf besar/kecil dan spasi berlebih diabaikan) dan lebih dari `antispam_batas_sama` kali dalam `antispam_jendela_detik` detik |

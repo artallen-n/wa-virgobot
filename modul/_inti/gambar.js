@@ -1,6 +1,9 @@
 // modul/_inti/gambar.js — mesin pencarian gambar, Pixiv, dan Pinterest.
 // Di-require langsung oleh virgobot.js (bukan modul perintah). core.X = fungsi/variabel milik file lain, dibaca saat dipakai.
 
+const path = require('path')
+const zlib = require('zlib')
+
 module.exports = (core) => {
 const { PIXIV_COOKIE, execFileP, fs, loadConf, log, rand } = core
 // ===== Pencarian gambar =====
@@ -264,7 +267,10 @@ async function tryPixivPage(query, page, mode, { tampilkanAi = false } = {}) {
   // aiType 2 = ilustrasi hasil AI generated; dibuang kecuali pixiv_tampilkan_ai = ya
   const noAi = tampilkanAi ? valid : valid.filter((i) => i.aiType !== 2)
   if (!tampilkanAi && valid.length !== noAi.length) log(`🤖 Dibuang ${valid.length - noAi.length} hasil AI di halaman ${page}`)
-  const items = noAi.map((i) => ({ id: String(i.id), title: i.title || '', xRestrict: i.xRestrict || 0 }))
+  const items = noAi.map((i) => ({
+    id: String(i.id), title: i.title || '', xRestrict: i.xRestrict || 0,
+    illustType: Number(i.illustType) || 0,
+  }))
   // Diagnostik (tanpa nilai cookie): sebaran xRestrict hasil API untuk mode ini
   const r18n = items.filter((i) => i.xRestrict > 0).length
   log(`🔎 Pixiv API p${page} mode=${mode} cookie=${PIXIV_COOKIE ? 'ada' : 'kosong'} login=${loginStat}: mentah ${valid.length}, ${tampilkanAi ? 'semua' : 'non-AI'} ${items.length}, R-18 ${r18n}, SFW ${items.length - r18n}`)
@@ -379,6 +385,155 @@ async function fetchPixivImage(id) {
   return fetchImageBuffer(pageUrl, 'https://www.pixiv.net/')
 }
 
+// ===== Ugoira Pixiv (animasi) =====
+// Baca entri zip ugoira tanpa pustaka luar: hanya metode simpan (0) dan deflate (8).
+function readZipEntries(buf, maxTotal) {
+  if (!Buffer.isBuffer(buf) || buf.length < 22) throw new Error('zip ugoira tidak valid')
+  const min = Math.max(0, buf.length - 65557)
+  let eocd = -1
+  for (let i = buf.length - 22; i >= min; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break }
+  }
+  if (eocd < 0) throw new Error('zip ugoira tidak valid')
+  const total = buf.readUInt16LE(eocd + 10)
+  const cdSize = buf.readUInt32LE(eocd + 12)
+  const cdOff = buf.readUInt32LE(eocd + 16)
+  if (total > 10000) throw new Error('zip ugoira berisi terlalu banyak berkas')
+  if (cdOff + cdSize > buf.length) throw new Error('zip ugoira rusak')
+  const entries = []
+  let p = cdOff
+  let totalOut = 0
+  for (let i = 0; i < total; i++) {
+    if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) throw new Error('zip ugoira rusak')
+    const flags = buf.readUInt16LE(p + 8)
+    const method = buf.readUInt16LE(p + 10)
+    const compSize = buf.readUInt32LE(p + 20)
+    const uncompSize = buf.readUInt32LE(p + 24)
+    const nameLen = buf.readUInt16LE(p + 28)
+    const extraLen = buf.readUInt16LE(p + 30)
+    const commentLen = buf.readUInt16LE(p + 32)
+    const localOff = buf.readUInt32LE(p + 42)
+    if (p + 46 + nameLen + extraLen + commentLen > buf.length) throw new Error('zip ugoira rusak')
+    const name = buf.slice(p + 46, p + 46 + nameLen).toString('utf8').replace(/\\/g, '/')
+    p += 46 + nameLen + extraLen + commentLen
+    if (!name || name.endsWith('/')) continue
+    if (flags & 1) throw new Error('zip ugoira terenkripsi')
+    if (compSize === 0xFFFFFFFF || uncompSize === 0xFFFFFFFF || localOff === 0xFFFFFFFF) throw new Error('zip64 ugoira tidak didukung')
+    if (totalOut + uncompSize > maxTotal) throw new Error('video ugoira terlalu besar')
+    if (localOff + 30 > buf.length || buf.readUInt32LE(localOff) !== 0x04034b50) throw new Error('zip ugoira rusak')
+    const dataStart = localOff + 30 + buf.readUInt16LE(localOff + 26) + buf.readUInt16LE(localOff + 28)
+    if (dataStart + compSize > buf.length) throw new Error('zip ugoira rusak')
+    const raw = buf.slice(dataStart, dataStart + compSize)
+    let data
+    if (method === 0) data = Buffer.from(raw)
+    else if (method === 8) {
+      try { data = zlib.inflateRawSync(raw, { maxOutputLength: Math.max(1, maxTotal - totalOut) }) }
+      catch { throw new Error('gagal membuka frame ugoira') }
+    } else throw new Error('kompresi zip ugoira tidak didukung')
+    if (data.length > maxTotal - totalOut) throw new Error('video ugoira terlalu besar')
+    totalOut += data.length
+    entries.push({ name, data })
+  }
+  return entries
+}
+
+async function fetchPixivUgoiraMeta(id) {
+  const res = await core.withTimeout(fetch(`https://www.pixiv.net/ajax/illust/${id}/ugoira_meta`, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0', Accept: 'application/json',
+      Referer: `https://www.pixiv.net/artworks/${id}`,
+      ...(PIXIV_COOKIE ? { Cookie: PIXIV_COOKIE } : {}),
+    },
+  }), 20000, 'Metadata ugoira Pixiv')
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const json = await res.json()
+  if (json?.error || !json?.body) throw new Error('metadata ugoira tidak tersedia')
+  const zipUrl = String(json.body.originalSrc || json.body.src || '')
+  if (!/^https:\/\/(?:[\w.-]+\.)?pximg\.net\//i.test(zipUrl)) throw new Error('URL ugoira tidak valid')
+  const frames = (Array.isArray(json.body.frames) ? json.body.frames : [])
+    .map((f) => ({ file: String(f?.file || ''), delay: Math.max(10, Math.min(10000, Math.round(Number(f?.delay) || 100))) }))
+    .filter((f) => f.file)
+  return { zipUrl, frames, mime: String(json.body.mime_type || 'image/jpeg') }
+}
+
+// Unduh zip ugoira, ekstrak frame, lalu rakit jadi MP4 H.264 (30 fps) di outFile.
+async function fetchPixivUgoira(id, outFile) {
+  const meta = await fetchPixivUgoiraMeta(id)
+  const maxBytes = core.MAX_VIDEO_MB * 1024 * 1024
+  const res = await core.withTimeout(fetch(meta.zipUrl, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0',
+      Referer: `https://www.pixiv.net/artworks/${id}`,
+      ...(PIXIV_COOKIE ? { Cookie: PIXIV_COOKIE } : {}),
+    },
+  }), core.DL_TIMEOUT_MS, 'Unduh ugoira Pixiv')
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const len = Number(res.headers.get('content-length') || 0)
+  if (len > maxBytes) { try { await res.body?.cancel() } catch {}; throw new Error('video ugoira terlalu besar') }
+  const zip = Buffer.from(await res.arrayBuffer())
+  if (zip.length > maxBytes) throw new Error('video ugoira terlalu besar')
+  const entries = readZipEntries(zip, maxBytes)
+  const byName = new Map()
+  const byBase = new Map()
+  for (const e of entries) {
+    const full = e.name.toLowerCase()
+    const base = full.split('/').pop()
+    byName.set(full, e)
+    if (!byBase.has(base)) byBase.set(base, e)
+  }
+  let frames
+  if (meta.frames.length) {
+    frames = meta.frames.map((f) => {
+      const full = f.file.replace(/\\/g, '/').toLowerCase()
+      return { delay: f.delay, entry: byName.get(full) || byBase.get(full.split('/').pop()) }
+    }).filter((f) => f.entry)
+  } else {
+    frames = entries
+      .filter((e) => /\.(jpe?g|png|webp|gif)$/i.test(e.name))
+      .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
+      .map((entry) => ({ entry, delay: 100 }))
+  }
+  if (!frames.length) throw new Error('frame ugoira tidak ditemukan')
+  if (meta.frames.length && frames.length < meta.frames.length) log(`⚠️ Ugoira ${id}: ${meta.frames.length - frames.length} frame tidak ada di zip, dilewati`)
+
+  const FPS = 30
+  const counts = frames.map((f) => Math.max(1, Math.round((f.delay * FPS) / 1000)))
+  const totalFrames = counts.reduce((a, b) => a + b, 0)
+  if (totalFrames > 3000) throw new Error('durasi ugoira terlalu panjang')
+  const extMime = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }
+  const extFile = (frames[0].entry.name.match(/\.(jpe?g|png|webp|gif)$/i) || [])[1]
+  const ext = extMime[meta.mime.toLowerCase()] || (extFile ? extFile.toLowerCase().replace('jpeg', 'jpg') : 'jpg')
+  const durationMs = frames.reduce((a, f) => a + f.delay, 0)
+  const workDir = `${outFile}.frames`
+  try {
+    fs.mkdirSync(workDir, { recursive: true })
+    let n = 0
+    for (let i = 0; i < frames.length; i++) {
+      for (let k = 0; k < counts[i]; k++) {
+        fs.writeFileSync(path.join(workDir, `frame_${String(n).padStart(6, '0')}.${ext}`), frames[i].entry.data)
+        n++
+      }
+    }
+    const pattern = path.resolve(workDir, `frame_%06d.${ext}`).replace(/\\/g, '/')
+    await execFileP('ffmpeg', [
+      '-y', '-hide_banner', '-loglevel', 'error',
+      '-framerate', String(FPS), '-start_number', '0', '-i', pattern,
+      '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p',
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
+      '-movflags', '+faststart', '-an', outFile,
+    ], { timeout: core.FFMPEG_TIMEOUT_MS })
+    if (!fs.existsSync(outFile) || fs.statSync(outFile).size < 1024) throw new Error('video ugoira kosong atau rusak')
+    if (fs.statSync(outFile).size > maxBytes) throw new Error('video ugoira terlalu besar')
+    log(`🎞️ Ugoira ${id}: ${frames.length} frame (${durationMs} ms) jadi video`)
+    return { frames: frames.length, durationMs }
+  } catch (e) {
+    fs.rmSync(outFile, { force: true })
+    throw e
+  } finally {
+    fs.rmSync(workDir, { recursive: true, force: true })
+  }
+}
+
 
 // ===== Helper tautan Pixiv dan Pinterest =====
 function isPixivHost(url) {
@@ -407,11 +562,13 @@ async function fetchPixivLinkMetadata(id) {
   const json = await res.json()
   if (json?.error || !json?.body) throw new Error('metadata tidak tersedia')
   const aiType = Number(json.body.illustAiType ?? json.body.aiType ?? 0)
+  const illustType = Number(json.body.illustType)
   return {
     xRestrict: Number(json.body.xRestrict),
     pageCount: Math.max(1, Number(json.body.pageCount) || 1),
     title: String(json.body.title || ''),
     isAi: aiType === 2,
+    isUgoira: illustType === 2 || String(json.body.type || '').toLowerCase() === 'ugoira',
   }
 }
 // Daftar domain Pinterest sah (termasuk domain regional); subdomain (jp., id., br., dst.) diterima lewat endsWith
@@ -607,5 +764,5 @@ async function downloadPinterestPinImage(url, pinUrl, prefix) {
   } finally { fs.rmSync(file, { force: true }) }
 }
 
-return { fetchImageBuffer, downloadPinimg, pinRemember, pinterestSearch, pixivSearch, fetchPixivImage, isPixivHost, extractPixivId, fetchPixivLinkMetadata, PINTEREST_HOSTS, isPinterestHost, pinterestPinId, resolvePinterestShortLink, fetchPinterestPinPage, downloadPinterestPinImage, normalizePinterestPinUrl, downloadPinterestVideoDirect, extractPinVideoUrl }
+return { fetchImageBuffer, downloadPinimg, pinRemember, pinterestSearch, pixivSearch, fetchPixivImage, fetchPixivUgoira, fetchPixivUgoiraMeta, isPixivHost, extractPixivId, fetchPixivLinkMetadata, PINTEREST_HOSTS, isPinterestHost, pinterestPinId, resolvePinterestShortLink, fetchPinterestPinPage, downloadPinterestPinImage, normalizePinterestPinUrl, downloadPinterestVideoDirect, extractPinVideoUrl }
 }

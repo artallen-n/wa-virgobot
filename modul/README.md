@@ -15,7 +15,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `stiker/` | .s .sd .sa .sad .smix .smixd .sbs* .sc* .smeme .smemed .swm .setpack .setauthor .setlimitsa .setfps .setsmix | direct |
 | `konversi/` | .toimg .togif .tovid .tomp3 .pudin .burikin | direct |
 | `unduh/` | .dl .dla .play .spotify .nndsearch .sauce .del .fb .ig .yt .tt .x .nnd (+ `kit.js`: balasan angka/pilihan) | direct |
-| `gambar/` | .pin .pixiv .nsfw | direct |
+| `gambar/` | .pin .pixiv .nsfw (termasuk ugoira Pixiv → video) | direct |
 | `booru/` | .danbooru .gelbooru (pencarian booru; API key env `DANBOORU_*`/`GELBOORU_*`; hasil dewasa wajib `.nsfw on`; tag kecuali `booru_exclude_tag`; bisa juga unduh gambar/video/GIF dari link post, aturan `.nsfw` sama) | direct |
 | `nhentai/` | .kodenuklir (alias `.nhentai`; gallery nhentai jadi PDF; wajib `.nsfw on` + env `NHENTAI_API_KEY`) | direct |
 | `hd/` | .hd (perbesar gambar anime sesuai `hd_skala`, bawaan 2x; waifu2x/Real-CUGAN lokal → API cadangan; wajib `.daftar`, jatah `limit_hd_harian`, bisa dimatikan `limit_harian_aktif`) | direct |

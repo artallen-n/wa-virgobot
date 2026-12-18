@@ -126,6 +126,30 @@ module.exports = (api) => {
     })
   }
 
+  // .pixiv — kirim ugoira (animasi) sebagai video MP4 berulang.
+  async function kirimPixivUgoira(mctx, id, title) {
+    const { from, jid, msg, send } = mctx
+    const { MAX_VIDEO_MB, cleanTmp, ensureWhatsAppVideo, fetchPixivUgoira, recordResult, uid } = core
+    const prefix = `pixiv_ugoira_${uid()}`
+    const outFile = `tmp/${prefix}.mp4`
+    try {
+      await fetchPixivUgoira(id, outFile)
+      await ensureWhatsAppVideo(outFile, `.pixiv ugoira ${id}`)
+      const size = fs.statSync(outFile).size
+      if (size > MAX_VIDEO_MB * 1024 * 1024) throw new Error('video ugoira terlalu besar')
+      const caption = `🎨 ${title || '(tanpa judul)'} (ugoira)\nhttps://www.pixiv.net/artworks/${id}`
+      const hasil = await send({
+        video: fs.readFileSync(outFile),
+        mimetype: 'video/mp4',
+        gifPlayback: true,
+        caption,
+      }, { quoted: msg })
+      recordResult(hasil, jid, from)
+    } finally {
+      cleanTmp(prefix)
+    }
+  }
+
   // .pixiv
   async function cmd_pixiv(mctx) {
     const { arg, from, jid, m, msg, react, reply, send, submit } = mctx
@@ -134,7 +158,7 @@ module.exports = (api) => {
     if (inputUrl && (!isAllowedUrl(inputUrl, ['pixiv.net']) || !isPixivHost(inputUrl))) return reply('❌ Link ini bukan dari Pixiv.')
     const pixivId = inputUrl ? extractPixivId(inputUrl) : null
     if (inputUrl && !pixivId) return reply('❌ Link Pixiv tidak valid.')
-    if (!inputUrl && !arg) return reply('Gunakan: *.pixiv <kata kunci>*\nLink ilustrasi Pixiv juga didukung.')
+    if (!inputUrl && !arg) return reply('Gunakan: *.pixiv <kata kunci>*\nLink ilustrasi/ugoira Pixiv juga didukung.')
     const nsfwOn = nsfwAktif(jid)
     const tampilkanAi = (((PENGATURAN && PENGATURAN.v) || {}).pixiv_tampilkan_ai) === true
     return submit(async () => {
@@ -156,6 +180,18 @@ module.exports = (api) => {
           }
           if (restrict > 0 && !PIXIV_COOKIE) {
             await reply('❌ Konten R-18 butuh PIXIV_COOKIE yang terisi di start.bat/start.sh.')
+            return
+          }
+          if (metadata?.isUgoira) {
+            try {
+              await kirimPixivUgoira(mctx, pixivId, metadata.title)
+              log(`✅ .pixiv link ugoira selesai: ${pixivId}`)
+            } catch (e) {
+              log(`⚠️ .pixiv link ugoira ${pixivId} gagal: ${String(e.message).split('\n')[0]}`)
+              await reply(/terlalu besar/i.test(e.message)
+                ? `❌ Animasi ugoira terlalu besar (maks ${core.MAX_VIDEO_MB} MB).`
+                : '❌ Animasi ugoira tidak bisa dibuka.')
+            }
             return
           }
           let buf
@@ -182,6 +218,11 @@ module.exports = (api) => {
         let sent = 0
         for (const r of results) {
           try {
+            if (r.illustType === 2) {
+              await kirimPixivUgoira(mctx, r.id, r.title)
+              sent++
+              continue
+            }
             const buf = await fetchPixivImage(r.id)
             const hasil = await send({ image: buf, caption: `🎨 ${r.title || '(tanpa judul)'}\nhttps://www.pixiv.net/artworks/${r.id}` }, { quoted: msg })
             recordResult(hasil, jid, from)
@@ -211,7 +252,7 @@ module.exports = (api) => {
     menuOrder: 5,
     menus: {
       carigambar: `▸ *.pin <kata kunci/link>* — 1 gambar Pinterest (link pin video juga bisa)
-▸ *.pixiv <kata kunci/link>* — 1 ilustrasi Pixiv (saat *.nsfw* aktif: campuran SFW/NSFW acak; hasil AI disembunyikan kecuali pixiv_tampilkan_ai = ya di pengaturan.ini)`,
+▸ *.pixiv <kata kunci/link>* — 1 ilustrasi Pixiv (ugoira/animasi dikirim sebagai video; saat *.nsfw* aktif: campuran SFW/NSFW acak; hasil AI disembunyikan kecuali pixiv_tampilkan_ai = ya di pengaturan.ini)`,
       pengaturan: `▸ *.nsfw on/off* — konten dewasa Pixiv, .sauce, .danbooru, .gelbooru, .kodenuklir (chat pribadi: owner; di grup: admin grup atau owner)`,
     },
     direct: true,
