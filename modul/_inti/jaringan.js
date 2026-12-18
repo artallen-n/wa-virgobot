@@ -1,5 +1,5 @@
 // modul/_inti/jaringan.js — pengambilan HTTP yang tetap jalan saat DNS diblokir ISP (DoH).
-// Helper murni (bukan pola (core) =>): di-require langsung oleh modul booru dan nhentai.
+// Helper murni (bukan pola (core) =>): di-require langsung oleh modul booru, nhentai, alkitab, dan alquran.
 // Cara kerja: host di-resolve lewat DNS-over-HTTPS (dns.google dan cloudflare-dns.com paralel, yang tercepat dipakai),
 // lalu disambung langsung ke IP hasil DoH dengan SNI/header Host asli. Kalau DoH gagal, fetch bawaan dipakai sebagai cadangan.
 // Semua percobaan dalam satu panggilan fetchAman berbagi satu batas waktu (`timeoutMs`): sisa waktu dibagi rata ke IP
@@ -87,6 +87,9 @@ function mintaSekali(urlStr, o, ip) {
     let habis = false
     let alasanHabis = 'melewati batas waktu'
     let idleTimer = null
+    const body = o.body == null ? null : (Buffer.isBuffer(o.body) ? o.body : Buffer.from(String(o.body)))
+    const headers = { ...(o.headers || {}) }
+    if (body && !Object.keys(headers).some((k) => k.toLowerCase() === 'content-length')) headers['Content-Length'] = body.length
     const akhiri = (err, val) => {
       if (selesai) return
       selesai = true
@@ -114,7 +117,7 @@ function mintaSekali(urlStr, o, ip) {
     pasangIdle()
     req = lib.request(u, {
       method: (o.method || 'GET').toUpperCase(),
-      headers: { ...(o.headers || {}) },
+      headers,
       agent: o.keepAlive ? agentUntuk(lib === https, u, ip) : false,
       lookup: (hostname, opts, cb) => {
         const family = net.isIP(ip) || 4
@@ -145,7 +148,7 @@ function mintaSekali(urlStr, o, ip) {
       res.on('aborted', () => akhiri(habis ? new Error(alasanHabis) : new Error('koneksi terputus')))
     })
     req.on('error', (e) => akhiri(habis ? new Error(alasanHabis) : e))
-    req.end()
+    req.end(body || undefined)
   })
 }
 
@@ -167,13 +170,15 @@ function bungkus(status, headers, buf) {
   }
 }
 
-// Ambil URL (GET, ikuti redirect) dan kembalikan objek mirip Response: { ok, status, headers.get, json, text, buffer, arrayBuffer }.
-// o: { headers, timeoutMs, maxBytes, maxRedirects, keepAlive }
+// Ambil URL (ikuti redirect) dan kembalikan objek mirip Response: { ok, status, headers.get, json, text, buffer, arrayBuffer }.
+// o: { method, headers, body, timeoutMs, maxBytes, maxRedirects, keepAlive, idleMs } — `body` (string/Buffer) untuk permintaan POST.
 async function fetchAman(urlStr, o = {}) {
   const timeoutMs = Number(o.timeoutMs) > 0 ? Number(o.timeoutMs) : 25000
   const maxByte = Number(o.maxBytes) > 0 ? Number(o.maxBytes) : 0
   const maxRedirect = Number.isFinite(Number(o.maxRedirects)) ? Number(o.maxRedirects) : 5
   const headers = { ...(o.headers || {}) }
+  let metode = (o.method || 'GET').toUpperCase()
+  let body = o.body
   const keepAlive = !!o.keepAlive
   const batasAkhir = Date.now() + timeoutMs
   // Sisihkan sebagian waktu untuk jalur cadangan fetch biasa (kalau DoH gagal/timeout).
@@ -205,7 +210,7 @@ async function fetchAman(urlStr, o = {}) {
         const jatah = Math.max(1, Math.floor(kiri / (ips.length - idx)))
         const ip = ips[idx]
         try {
-          hasil = await mintaSekali(now, { method: o.method || 'GET', headers, timeoutMs: jatah, maxBytes: maxByte, keepAlive, idleMs: o.idleMs }, ip)
+          hasil = await mintaSekali(now, { method: metode, headers, body, timeoutMs: jatah, maxBytes: maxByte, keepAlive, idleMs: o.idleMs }, ip)
           break
         } catch (e) {
           ipGalat.push(`${ip}: ${teksGalat(e)}`)
@@ -218,6 +223,12 @@ async function fetchAman(urlStr, o = {}) {
         const tujuan = new URL(String(lokasi), now)
         if (tujuan.host !== u.host) {
           for (const k of Object.keys(headers)) if (/^(authorization|cookie)$/i.test(k)) delete headers[k]
+        }
+        // 303 (atau 301/302 untuk POST) -> lanjutkan sebagai GET tanpa body.
+        if (hasil.status === 303 || ((hasil.status === 301 || hasil.status === 302) && metode !== 'GET' && metode !== 'HEAD')) {
+          metode = 'GET'
+          body = undefined
+          for (const k of Object.keys(headers)) if (/^content-(type|length)$/i.test(k)) delete headers[k]
         }
         now = tujuan.toString()
         continue
@@ -247,6 +258,7 @@ async function fetchAman(urlStr, o = {}) {
     const res = await fetch(String(urlStr), {
       method: (o.method || 'GET').toUpperCase(),
       headers: o.headers,
+      ...(o.body != null ? { body: o.body } : {}),
       redirect: 'follow',
       signal: ctrl.signal,
     })

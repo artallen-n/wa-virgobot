@@ -4,7 +4,7 @@
 
 Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` diabaikan loader. Modul yang rusak hanya dilewati (`❌ Modul X gagal dimuat`), bot tidak crash.
 
-## Modul fitur (55)
+## Modul fitur (56)
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
@@ -65,6 +65,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `cpns/` | .cpns (soal pilihan ganda CPNS: campuran, `.cpns twk`/`tiu`/`tkp`; jawab huruf A–E; bank soal di `soal-*.js`) | non-direct |
 | `doa/` | .doa | non-direct |
 | `alkitab/` | .alkitab (alias `.bible`; Alkitab Terjemahan Baru lewat API bolls.life: baca pasal/ayat/rentang, cari, ayat harian, acak, daftar kitab, bantuan; tanpa data/pengaturan/.daftar/wallet) | direct |
+| `alquran/` | .alquran (alias `.quran`; Al-Qur'an Terjemahan Kemenag lewat API equran.id: baca surah/ayat/rentang, cari, tafsir, ayat harian, acak, daftar surah, info surah, bantuan; tanpa data/pengaturan/.daftar/wallet) | direct |
 | `announcement/` | .announcement .addbc .delbc .listbc | non-direct |
 | `utilitas/` | .roll .choose .calc .time .hash .base64 (murni: tanpa data/pengaturan/.daftar/wallet) | direct |
 | `_contoh/` | template fitur baru (tidak dimuat) | — |
@@ -114,5 +115,6 @@ Folder berawalan `_` tidak dimuat loader perintah. `virgobot.js` me-require file
 | `daftargrup.js` | daftar grup terakhir per chat untuk `daftargrup` dan `announcement` (helper murni) |
 | `cariprogram.js` | pencari program lokal (waifu2x, rembg) untuk `hd` dan `rembg` (helper murni) |
 | `kuisbank.js` | mesin kuis bank soal generik untuk `tebakastronomi`, `tebakanatomi`, `tebakpribahasa`, `tebakhewan`, `tebaktouhou` (helper murni, di-require langsung) |
+| `jaringan.js` | HTTP tahan blokir DNS via DoH (GET/POST ber-body, cadangan `fetch`) untuk `booru`, `nhentai`, `alkitab`, `alquran` (helper murni, di-require langsung) |
 
 Variabel `let` yang dipakai lintas file (`running`, `qrLib`, `jsQrLib`, `afkData`) diakses lewat getter (`infraInti.running`, dst.), bukan salinan, supaya nilainya selalu terbaru.

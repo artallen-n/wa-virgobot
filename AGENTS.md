@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **55 modul fitur**, **104 kunci `pengaturan.ini`** (84 angka + 20 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.500 baris, versi menu `1.5.34 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **56 modul fitur**, **104 kunci `pengaturan.ini`** (84 angka + 20 teks) + **26 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.500 baris, versi menu `1.5.35 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -88,7 +88,7 @@ wa-virgobot/
 │  │  ├─ alias.js         SEMUA alias perintah + kategori .menu (§9.16)
 │  │  ├─ datafumo.js      SATU sumber data fumo (nama, tier, stat awal, serangan); dipakai gacha & rpg (§6.3, §9.17)
 │  │  ├─ limitharian.js   jatah harian .ai/.hd/.rembg/.translate (helper murni, §6.3, §9.13)
-│  ├─ <fitur>/index.js    55 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js; siapakahaku/, tebakastronomi/, tebakanatomi/, tebakpribahasa/, tebakhewan/, tebaktouhou/ punya soal.js; hiburan/ punya taruhanfc.js + koinanim.js; rpg/ punya data-fumo.js, data-item.js, data-map.js, data-yokai.js)
+│  ├─ <fitur>/index.js    56 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; cpns/ punya soal-*.js; siapakahaku/, tebakastronomi/, tebakanatomi/, tebakpribahasa/, tebakhewan/, tebaktouhou/ punya soal.js; hiburan/ punya taruhanfc.js + koinanim.js; rpg/ punya data-fumo.js, data-item.js, data-map.js, data-yokai.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
 │  └─ README.md           ringkasan singkat folder modul
 ├─ menu.png  sambutmember.png  qris.png  meme.ttf   aset opsional (versi .jpg/.jpeg pribadi diabaikan git)
@@ -174,7 +174,7 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (tabel di `_inti/alia
 
 ---
 
-## 5. Daftar modul (55)
+## 5. Daftar modul (56)
 
 `direct` = dilayani `handle()` langkah 8. Selain itu lewat `playerCommand`.
 
@@ -227,6 +227,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `cpns/` (+`soal-twk/tiu/tkp.js`) | .cpns | game | non-direct; `api.quiz` + `api.level`; kuis pilihan ganda TWK/TIU/TKP, jawab huruf A–E; bank soal di `soal-*.js`; §9.13 |
 | `doa/` | .doa | hiburan | non-direct; placebo, tanpa RNG |
 | `alkitab/` | .alkitab | lainnya | direct; Alkitab Terjemahan Baru (TB) via API bolls.life; baca pasal/ayat/rentang, `cari <kata>`, `harian` (tanggal WIB), `acak`, `daftar [kata]`, `bantuan`; tanpa wallet/`.daftar`/data file/kunci pengaturan; permintaan diantrekan + ulang saat 429/5xx, cache kitab & pasal di memori, lewat `_inti/jaringan.js` (DoH); §9.13 |
+| `alquran/` | .alquran (alias `.quran`) | lainnya | direct; Al-Qur'an Terjemahan Kemenag RI via API equran.id v2; baca surah/ayat/rentang/daftar ayat, `cari <kata>` (pencarian semantik `POST /api/vector`), `tafsir <surah> <ayat>` (maks 5 ayat), `harian` (tanggal WIB, 66 referensi), `acak`, `daftar [kata]` (114 surah), `info <surah>`, `bantuan`; tanpa wallet/`.daftar`/data file/kunci pengaturan; pesan dipotong per `CHUNK_MAKS` (surah penuh maks 5 pesan, tafsir maks 8 pesan), blok panjang dipecah rapi; permintaan diantrekan + ulang saat 429/5xx, cache daftar/surah/tafsir/cari di memori; lewat `_inti/jaringan.js` (DoH, POST ber-body); §9.13 |
 | `announcement/` | .announcement .addbc .delbc .listbc | pengaturan | non-direct; teks polos ke grup aktif yang ada di list bc (owner asli); §9.13 |
 | `utilitas/` | .roll .choose .calc .time .hash .base64 | hiburan, lainnya | direct; murni (tanpa data, tanpa kunci `pengaturan.ini`, tanpa `.daftar`/wallet); pakai `api.core`; `.calc` = penghitung rekursif tanpa `eval`; `.base64 decode` menolak hasil berisi link bila `.antilink` aktif; §9.13 |
 | `_contoh/` | — | — | template fitur baru (tidak dimuat) |
@@ -250,7 +251,7 @@ Sepuluh file **bukan** pola `(core) =>`. Semuanya helper murni (`module.exports 
 - `datanegara.js` — data 197 negara; dipakai modul `tebakbendera` dan `tebaknegara`.
 - `kuisbank.js` — mesin kuis tebak dari bank soal teks (tampilan soal/petunjuk disuplai pemanggil); dipakai modul `tebakastronomi`, `tebakanatomi`, `tebakpribahasa`, `tebakhewan`, `tebaktouhou`.
 - `kuistebak.js` — mesin kuis tebak nama; dipakai modul `tebaknegara` dan `tebakprovinsi` (`norm`/`samarkan` juga oleh `tebakbendera`).
-- `jaringan.js` — pengambilan HTTP via DoH (resolve host ke `dns.google`/`cloudflare-dns.com`, sambung langsung ke IP hasil DoH, cadangan `fetch` biasa); opsi `keepAlive` dan `idleMs` (putus koneksi tanpa kemajuan); dipakai modul `booru` dan `nhentai` supaya tetap jalan saat DNS domain diblokir ISP (mis. `fetch failed`/`ECONNREFUSED`).
+- `jaringan.js` — pengambilan HTTP via DoH (resolve host ke `dns.google`/`cloudflare-dns.com`, sambung langsung ke IP hasil DoH, cadangan `fetch` biasa); opsi `keepAlive` dan `idleMs` (putus koneksi tanpa kemajuan), serta `method`/`body` untuk POST (Content-Type dari pemanggil, Content-Length dihitung otomatis; redirect 303/POST 301/302 lanjut sebagai GET tanpa body); dipakai modul `booru`, `nhentai`, `alkitab`, dan `alquran` supaya tetap jalan saat DNS domain diblokir ISP (mis. `fetch failed`/`ECONNREFUSED`).
 
 Semuanya tidak membaca pengaturan sendiri; nilainya dikirim pemanggil dari `pengaturan.ini`. `limitharian.js` juga tidak membuka `fs`: penyimpanan `limit_harian.json` lewat `makeJsonStore` yang dikirim pemanggil.
 
@@ -303,7 +304,7 @@ Kenapa penting:
 | `datanegara.js` | data negara (helper murni) | array `{ flag, name, names, region, capital, clue }` |
 | `kuisbank.js` | mesin kuis bank soal generik (helper murni) | `buatKuisBank`, `bacaBank`, `norm`; §9.13 |
 | `kuistebak.js` | mesin kuis tebak nama (helper murni) | `buatKuisTebak`, `norm`, `samarkan`; §9.13 |
-| `jaringan.js` | HTTP tahan blokir DNS via DoH (helper murni) | `fetchAman`, `resolveDoH`; hasil mirip `Response` (`ok`, `status`, `headers.get`, `json`, `text`, `buffer`, `arrayBuffer`), cache IP 10 menit, DoH paralel, satu deadline bersama dibagi ke tiap IP, `keepAlive` dan `idleMs` opsional (putus koneksi tanpa kemajuan, termasuk saat membaca badan respons lewat `fetch` cadangan); §9.13 |
+| `jaringan.js` | HTTP tahan blokir DNS via DoH (helper murni) | `fetchAman`, `resolveDoH`; hasil mirip `Response` (`ok`, `status`, `headers.get`, `json`, `text`, `buffer`, `arrayBuffer`), cache IP 10 menit, DoH paralel, satu deadline bersama dibagi ke tiap IP, `keepAlive` dan `idleMs` opsional (putus koneksi tanpa kemajuan, termasuk saat membaca badan respons lewat `fetch` cadangan), `method` dan `body` opsional untuk POST (Content-Length otomatis bila tidak diset; 303/301/302 mengubah POST jadi GET tanpa body dan membuang `content-type`/`content-length`); §9.13 |
 
 \* = `let` yang diakses lewat getter (§6.2 butir 3).
 
@@ -326,7 +327,7 @@ grup.js   ◄─ keamanan (isAdminP, getMeta), afk, kick/hidetag, sambutan
 apicadangan.js + cariprogram.js ◄─ hd, rembg, ai (langsung, bukan lewat core)
 limitharian.js ◄─ ai, hd, rembg, translate (jatah harian; langsung, bukan lewat core)  ·  limit_harian.json
 datafumo.js ◄─ gacha, rpg/data-fumo.js (data fumo; langsung, bukan lewat core)
-datanegara.js ◄─ tebakbendera, tebaknegara  ·  kuisbank.js ◄─ tebakastronomi, tebakanatomi, tebakpribahasa, tebakhewan, tebaktouhou (langsung, bukan lewat core)  ·  kuistebak.js ◄─ tebaknegara, tebakprovinsi, tebakbendera (langsung, bukan lewat core)  ·  jaringan.js ◄─ booru, nhentai, alkitab (langsung, bukan lewat core)
+datanegara.js ◄─ tebakbendera, tebaknegara  ·  kuisbank.js ◄─ tebakastronomi, tebakanatomi, tebakpribahasa, tebakhewan, tebaktouhou (langsung, bukan lewat core)  ·  kuistebak.js ◄─ tebaknegara, tebakprovinsi, tebakbendera (langsung, bukan lewat core)  ·  jaringan.js ◄─ booru, nhentai, alkitab, alquran (langsung, bukan lewat core)
 daftargrup.js ◄─ daftargrup, announcement (nomor `.aktif`/`.nonaktif`/`.addbc`/`.delbc`; langsung, bukan lewat core)
 keamanan.js (`bungkamGuard`/`antilinkGuard`/`antispamGuard`) ◄─ virgobot.js `handle()` (grup aktif, langkah 4; `antispamGuard` juga di chat pribadi)  ·  keamanan.js (whitelist) ◄─ virgobot.js `handle()` (gerbang chat pribadi)  ·  suit (expose `dmPick`) ◄─ virgobot.js `handle()`
 virgobot.js `nsfwAktif(jid)` ──► gambar (`.pixiv`, `.nsfw`), booru, nhentai, unduh/kit (`.sauce`), sistem (`.info`) lewat `core.nsfwAktif` (§9.13)
@@ -504,6 +505,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | `.roll .choose .calc .time .hash .base64` tidak merespons / hasil aneh | `utilitas/index.js` (`HANDLERS`, `run`). `.calc` menolak angka bergaya ribuan (`1.000`) dan perkalian implisit (`2(3+4)`) dengan sengaja; `.time` memakai `Intl` (zona tetap, bukan jam mesin); `.base64 decode` menolak data biner dan, di grup `.antilink`, hasil berisi link; §9.13 |
 | `.cpns` tidak menanggapi huruf jawaban / soal aneh / log `⚠️ cpns: … dilewati` | `cpns/index.js` (`onText`, `parseBank`, `layout`); soal di `cpns/soal-twk.js`/`soal-tiu.js`/`soal-tkp.js` (format di kepala berkas; lima pilihan + baris `=<huruf>`, pemisah `###`); orang yang sudah salah tidak bisa menjawab lagi di soal itu; hanya grup; §9.13 |
 | `.alkitab` gagal / "Sumber Alkitab sedang sibuk" / ayat tidak ditemukan | `alkitab/index.js`; API bolls.life lewat `_inti/jaringan.js` (DoH); HTTP 429 terjadi bila permintaan terlalu rapat → permintaan diantrekan (`JEDA_API_MS` 500 ms) + diulang hingga 3× (menghormati `Retry-After` maks 5 dtk); daftar kitab 24 jam & pasal 60 menit di-cache di memori; detail galat di log `❌ .alkitab gagal`; §9.13 |
+| `.alquran` gagal / "Sumber Al-Qur'an sedang sibuk" / surah atau ayat tidak ditemukan | `alquran/index.js`; API equran.id v2 (`/surat`, `/surat/{nomor}`, `/tafsir/{nomor}`) + `POST /api/vector` untuk `.alquran cari` lewat `_inti/jaringan.js` (DoH, POST ber-body); antrean `JEDA_API_MS` 350 ms + ulang hingga 3× untuk 429/5xx/timeout (vector API membatasi 30 permintaan/menit); cache daftar 24 jam, surah 60 menit (maks 30), tafsir 60 menit (maks 5), cari 10 menit (maks 20); nama surah lewat `normSurah` + alias resmi/umum (nomor 1–114); detail galat di log `❌ .alquran gagal`; §9.13 |
 | `.level`, XP | `level/index.js` (`onAny`) + `user.json` |
 | `.inves`, `.cekkoin`, `.fx` | `inves/index.js`, `fx/index.js` + `inves.json`, `fx.json` |
 | Harga inves aneh / koin hilang | `inves/index.js`: `stepFactor`, `migrate` (sekali saat dimuat; log `koin dimigrasi ke model v2`), field `v: 2` |
@@ -535,7 +537,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 
 ### 8.3 Pola log
 
-`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`, `⚠️ env <NAMA> ...`) · `🧩 Modul dimuat` (**harus 55 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 203) · `🔎 Pixiv API p…` · `🤖 Dibuang N hasil AI …` · `🎲 Pixiv campuran: N SFW, M R-18` · `🔞 NSFW grup diaktifkan/dimatikan` · `🛡️ NSFW bawaan bot diaktifkan/dimatikan` · `🖼️ .danbooru/.gelbooru …` · `✅ .danbooru/.gelbooru #id terkirim` · `🔞 .kodenuklir <kode> untuk …` · `✅ .kodenuklir <kode> (N hlm, X MB) terkirim` · `📩 .cmd dari …` · `🏛️ .bansos …` · `😘 iseng …` / `😘 .iseng on/off di …` · `⚠️ iseng: GIF … gagal` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🗑️ .deluser <key> (<nama>) oleh …` · `♻️ .resetall oleh …: N pemain, M data judol dihapus` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `📋 … ditolak: antrean penuh` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `🚨 .antispam: peringatan` / `🚪 .antispam: … dikeluarkan` / `🚫 .antispam: … diblokir karena spam di chat pribadi` / `🚨 .antispam ${on/off} di …` / `🚨 .antispam chat pribadi ${on/off} oleh …` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `🎁 .daily … streak … (+N XP)` · `⭐ level up …` · `⚠️ limaribu.mp4 tidak terkirim` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ .alkitab gagal` · `❌ … gagal` galat perintah.
+`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`, `⚠️ env <NAMA> ...`) · `🧩 Modul dimuat` (**harus 56 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 204) · `🔎 Pixiv API p…` · `🤖 Dibuang N hasil AI …` · `🎲 Pixiv campuran: N SFW, M R-18` · `🔞 NSFW grup diaktifkan/dimatikan` · `🛡️ NSFW bawaan bot diaktifkan/dimatikan` · `🖼️ .danbooru/.gelbooru …` · `✅ .danbooru/.gelbooru #id terkirim` · `🔞 .kodenuklir <kode> untuk …` · `✅ .kodenuklir <kode> (N hlm, X MB) terkirim` · `📩 .cmd dari …` · `🏛️ .bansos …` · `😘 iseng …` / `😘 .iseng on/off di …` · `⚠️ iseng: GIF … gagal` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🗑️ .deluser <key> (<nama>) oleh …` · `♻️ .resetall oleh …: N pemain, M data judol dihapus` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `🚫 …blacklist` · `📋 Antrean ke-N` · `📋 … ditolak: antrean penuh` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `🚨 .antispam: peringatan` / `🚪 .antispam: … dikeluarkan` / `🚫 .antispam: … diblokir karena spam di chat pribadi` / `🚨 .antispam ${on/off} di …` / `🚨 .antispam chat pribadi ${on/off} oleh …` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `🎁 .daily … streak … (+N XP)` · `⭐ level up …` · `⚠️ limaribu.mp4 tidak terkirim` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ .alkitab gagal` · `❌ .alquran gagal` · `❌ … gagal` galat perintah.
 
 ---
 
@@ -572,7 +574,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
    PowerShell: `Get-ChildItem modul -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }`
 2. Tidak ada identifier tak terdefinisi (khususnya `X` yang seharusnya `core.X`). Di **modul fitur**, `fs`/pustaka Node lain di-`require` langsung; `modApi.core` tidak membuka `fs` (§8.2).
-3. Jalankan bot: log menunjukkan **55 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
+3. Jalankan bot: log menunjukkan **56 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
 4. Coba perintah yang disentuh di WhatsApp, termasuk jalur galat dan jalur grup vs pribadi.
 5. Bila menyentuh `pengaturan.contoh.ini` atau `DEFS`: pastikan peringatan `⚠️ pengaturan.ini ...` tidak muncul pada file contoh bersih.
 
@@ -582,7 +584,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
 Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 
-- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.34-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
+- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.35-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
 - **Versi menu**: diambil dari `BOT_VERSION` di `virgobot.js` (dipakai `buildMenu`, `buildMenuFull`, dan `.info`), bukan dari `package.json`; angkanya harus disamakan manual di tiga tempat (§1 butir 14).
 - **Menu `.ragnamok`** bertuliskan "Spam nomor orang dengan stiker jomok" padahal perintahnya hanya membalas penolakan bercanda. Sengaja dibiarkan (§1 butir 2).
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.

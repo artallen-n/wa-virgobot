@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.34%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.35%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -54,7 +54,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.antispam` `.bungkam` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link (perintah ber-link seperti `.dl`/`.pixiv`/`.danbooru`/`.gelbooru` tetap jalan; link dari member biasa dihapus), anti-spam (peringatan lalu kick di grup; di chat pribadi oleh owner: peringatan lalu blokir kontak), bungkam (hapus semua pesan seseorang), sakelar fitur iseng, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.setppbot` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, ganti foto profil bot, siaran ke grup pilihan |
-| 📖 **Lainnya** | `.ping` `.info` `.alkitab` `.translate` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` `.sourcecode` | Kesehatan bot & batas aktif, Alkitab Terjemahan Baru (`.alkitab <kitab> <pasal>[:<ayat>]`, `.alkitab cari <kata>`, `.alkitab harian`, `.alkitab acak`, `.alkitab daftar`; sumber bolls.life), penerjemah (AI atau biasa), hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS, tautan source code bot |
+| 📖 **Lainnya** | `.ping` `.info` `.alkitab` `.alquran` `.translate` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` `.sourcecode` | Kesehatan bot & batas aktif, Alkitab Terjemahan Baru (`.alkitab <kitab> <pasal>[:<ayat>]`, `.alkitab cari <kata>`, `.alkitab harian`, `.alkitab acak`, `.alkitab daftar`; sumber bolls.life), Al-Qur'an Terjemahan Kemenag (`.alquran <surah>[:<ayat>]`, `.alquran cari <kata>`, `.alquran tafsir <surah> <ayat>`, `.alquran harian`, `.alquran acak`, `.alquran daftar`, `.alquran info <surah>`; sumber equran.id), penerjemah (AI atau biasa), hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS, tautan source code bot |
 
 **Sorotan teknis**
 
@@ -387,6 +387,30 @@ Bot bertanya dulu: balas pesannya dengan **1 = translate AI** atau **2 = transla
 - Nama kitab bisa disingkat (`Yoh`, `Mzm`, `1Kor`, `Why`, ...) atau memakai nomor kitab 1–66 (`.alkitab 43 3:16` = Yohanes 3:16). Kitab satu pasal seperti `Yudas 3` dibaca sebagai `Yudas 1:3`.
 - Tanpa `.daftar`, tanpa wallet, tanpa data pemain. Permintaan ke bolls.life diantrekan dan dicoba ulang otomatis bila sumber sedang membatasi permintaan (429).
 
+### Al-Qur'an `.alquran` (alias `.quran`)
+
+```text
+.alquran 1
+.alquran 2:255
+.alquran 2:255-257
+.alquran Yasin:1
+.alquran cari sabar
+.alquran tafsir 2 255
+.alquran harian
+.alquran acak
+.alquran daftar
+.alquran daftar sapi
+.alquran info 2
+```
+
+- Sumber: [equran.id](https://equran.id). Teks Arab, transliterasi Latin, terjemahan **Kemenag RI**, dan tafsir.
+- `.alquran <surah>` membaca surah penuh (surah panjang dikirim bertahap, maksimal 5 pesan; lanjutannya lewat perintah yang disebut di akhir pesan). `.alquran <surah>:<ayat>` membaca ayat/rentang/daftar ayat; `.alquran <surah> <ayat>` juga diterima.
+- `.alquran cari <kata>` mencari ayat yang relevan (kata kunci minimal 3 huruf, hingga 8 hasil). `.alquran tafsir <surah> <ayat>` menampilkan tafsir (maksimal 5 ayat sekali). `.alquran info <surah>` menampilkan deskripsi surah.
+- `.alquran harian` = ayat pilihan yang sama untuk semua orang pada tanggal itu (WIB), berganti tiap hari. `.alquran acak` = satu ayat acak.
+- `.alquran daftar` menampilkan 114 surah; tambahkan kata untuk menyaring nama, arti, atau tempat turun.
+- Nama surah bisa memakai nomor 1–114 atau nama (termasuk singkatan umum seperti `Yasin`, `Al-Ikhlas`, `Al-Baqarah`, `Taubah`).
+- Tanpa `.daftar`, tanpa wallet, tanpa data pemain. Permintaan ke equran.id diantrekan dan dicoba ulang otomatis bila sumber sedang membatasi permintaan.
+
 ---
 
 ## Konfigurasi
@@ -603,7 +627,7 @@ wa-virgobot/
 ├─ package-lock.json      kunci versi dependensi
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    55 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    56 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 
