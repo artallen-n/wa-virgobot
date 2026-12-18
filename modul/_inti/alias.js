@@ -139,6 +139,7 @@ const PERINTAH = {
   '.tebakanatomi': ['.anatomi', '.tubuh'],
   '.tebakpribahasa': ['.pribahasa', '.peribahasa'],
   '.tebakhewan': ['.hewan', '.fauna'],
+  '.tebaktouhou': ['.tebaktohok'],
   '.math': ['.mtk', '.hitung'],
   '.family100': ['.family', '.f100'],
   '.deretangka': ['.deret'],

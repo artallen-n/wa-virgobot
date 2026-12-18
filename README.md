@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.32%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.33%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -50,7 +50,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🖼️ **Cari gambar** | `.pin` `.pixiv` `.danbooru` `.gelbooru` `.kodenuklir` `.sauce` | Pinterest, Pixiv (saat `.nsfw` aktif: campuran SFW/NSFW acak; hasil AI disembunyikan kecuali `pixiv_tampilkan_ai = ya`), Danbooru & Gelbooru (cari tag atau unduh gambar/video/GIF dari link post; API key di `start.bat`), gallery nhentai jadi PDF (`.kodenuklir`/`.nhentai`), dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe). Konten dewasa memakai `.nsfw` per grup (admin grup/owner) atau bawaan bot (owner) |
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
 | 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, bansos mingguan, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
-| 🎮 **Game** | `.balap` `.gacha` `.rpg` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakhewan` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo (alias `.gachafumo`), Fumo RPG (detail stat tiap fumo lewat `.rpg stat`, tim manual/auto, item auto, katalog item bernomor `.rpg store` / `.rpg beli` (alias `.rpg store buy` untuk `.rpg store beli`), item pakai non-tempur bisa untuk banyak fumo sekaligus (`.rpg pakai <item> <fumo...>` / `all` = fumo di tim, termasuk item stamina `Nazrin's Energy Cheese`), upgrade item per salinan pakai Kristal Youkai, upgrade level & bintang dengan biaya/XP beda per rarity—Biasa < Rare < Legendaris, hadiah XP petualangan berskala level fumo/RPG, bonus naik level RPG berskala level, tukar RPG Coin, petualangan lawan yokai, adu PvP antar pemain), blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk latihan soal CPNS: TWK, TIU, TKP) |
+| 🎮 **Game** | `.balap` `.gacha` `.rpg` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakhewan` `.tebaktouhou` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo (alias `.gachafumo`), Fumo RPG (detail stat tiap fumo lewat `.rpg stat`, tim manual/auto, item auto, katalog item bernomor `.rpg store` / `.rpg beli` (alias `.rpg store buy` untuk `.rpg store beli`), item pakai non-tempur bisa untuk banyak fumo sekaligus (`.rpg pakai <item> <fumo...>` / `all` = fumo di tim, termasuk item stamina `Nazrin's Energy Cheese`), upgrade item per salinan pakai Kristal Youkai, upgrade level & bintang dengan biaya/XP beda per rarity—Biasa < Rare < Legendaris, hadiah XP petualangan berskala level fumo/RPG, bonus naik level RPG berskala level, tukar RPG Coin, petualangan lawan yokai, adu PvP antar pemain), blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk kuis Touhou Project dan latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.antispam` `.bungkam` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link (perintah ber-link seperti `.dl`/`.pixiv`/`.danbooru`/`.gelbooru` tetap jalan; link dari member biasa dihapus), anti-spam (peringatan lalu kick di grup; di chat pribadi oleh owner: peringatan lalu blokir kontak), bungkam (hapus semua pesan seseorang), sakelar fitur iseng, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.setppbot` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, ganti foto profil bot, siaran ke grup pilihan |
@@ -279,6 +279,14 @@ Kuis tebak hewan dengan **300 soal** dari empat level yang **dicampur** dalam sa
 - Waktu 60 detik, petunjuk tambahan (jenis nama yang diterima, jumlah huruf, huruf awal) di detik ke-30. Tambahkan `nyerah` untuk mengakhiri soal dan membuka jawabannya (soal level Ekstrem menampilkan keterangan nama umum di jawaban).
 - Hadiah, batas per jam, dan aturan satu-kuis-per-grup sama seperti `.tebakastronomi` dan kuis lain. Alias perintah: `.hewan`, `.fauna`.
 
+### Kuis `.tebaktouhou`
+
+Kuis seputar **Touhou Project** dengan **100 soal** dari lima level yang **dicampur** dalam satu perintah: Dasar (20), Sejarah game (20), Menengah (20), Lanjut (20), dan Old fandom & PC-98 (20). Level tampil di soal. Hanya di grup yang sudah `.aktif`.
+
+- Ketik `.tebaktouhou` (alias `.tebaktohok`) lalu jawab langsung di chat tanpa perintah. Huruf besar/kecil, spasi, dan tanda baca tidak berpengaruh; jawaban menerima nama lengkap, nama pendek, maupun alias yang lazim (mis. `Reimu`, `EoSD`, `Ran Yakumo`).
+- Waktu 60 detik, petunjuk tambahan (topik level, jumlah huruf, huruf awal) di detik ke-30. Tambahkan `nyerah` untuk mengakhiri soal dan membuka jawabannya.
+- Hadiah, batas per jam, dan aturan satu-kuis-per-grup sama seperti `.tebakhewan` dan kuis lain.
+
 ### Kuis `.siapakahaku`
 
 Kuis "Siapakah aku?" berisi 300 soal (tokoh, hewan, benda, profesi, tempat, dan lainnya). Hanya di grup yang sudah `.aktif`.
@@ -304,6 +312,7 @@ Bank soal tetap, diambil acak dan tidak berulang sebelum habis (kecuali `.family
 | `.tebakanatomi` | 171 soal |
 | `.tebakpribahasa` | 101 pribahasa |
 | `.tebakhewan` | 300 soal (Mudah 100, Jago 100, Sulit 50, Ekstrem 50) |
+| `.tebaktouhou` | 100 soal (Dasar 20, Sejarah game 20, Menengah 20, Lanjut 20, Old fandom & PC-98 20) |
 | `.siapakahaku` | 300 soal |
 | `.cpns` | 110 soal (TWK 30, TIU 35, TKP 45) |
 | `.family100` | 74 survei, tiap survei berisi beberapa jawaban |
@@ -573,7 +582,7 @@ wa-virgobot/
 ├─ package-lock.json      kunci versi dependensi
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    53 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    54 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 

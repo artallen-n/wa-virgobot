@@ -4,7 +4,7 @@
 
 Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` diabaikan loader. Modul yang rusak hanya dilewati (`❌ Modul X gagal dimuat`), bot tidak crash.
 
-## Modul fitur (53)
+## Modul fitur (54)
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
@@ -58,6 +58,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `tebakanatomi/` | .tebakanatomi (171 soal di `soal.js`; mesin `_inti/kuisbank.js`) | non-direct |
 | `tebakpribahasa/` | .tebakpribahasa (lengkapi pribahasa, 101 soal di `soal.js`; mesin `_inti/kuisbank.js`) | non-direct |
 | `tebakhewan/` | .tebakhewan (300 soal tebak hewan 4 level dicampur di `soal.js`; mesin `_inti/kuisbank.js`) | non-direct |
+| `tebaktouhou/` | .tebaktouhou (alias `.tebaktohok`; 100 soal Touhou Project 5 level dicampur di `soal.js`; mesin `_inti/kuisbank.js`) | non-direct |
 | `math/` | .math | non-direct |
 | `family100/` | .family100 | non-direct |
 | `deretangka/` | .deretangka (deret angka TIU CPNS) | non-direct |
@@ -111,6 +112,6 @@ Folder berawalan `_` tidak dimuat loader perintah. `virgobot.js` me-require file
 | `apicadangan.js` | klien API cadangan untuk `hd`, `rembg`, `ai` (helper murni, di-require langsung oleh modulnya) |
 | `daftargrup.js` | daftar grup terakhir per chat untuk `daftargrup` dan `announcement` (helper murni) |
 | `cariprogram.js` | pencari program lokal (waifu2x, rembg) untuk `hd` dan `rembg` (helper murni) |
-| `kuisbank.js` | mesin kuis bank soal generik untuk `tebakastronomi`, `tebakanatomi`, `tebakpribahasa` (helper murni, di-require langsung) |
+| `kuisbank.js` | mesin kuis bank soal generik untuk `tebakastronomi`, `tebakanatomi`, `tebakpribahasa`, `tebakhewan`, `tebaktouhou` (helper murni, di-require langsung) |
 
 Variabel `let` yang dipakai lintas file (`running`, `qrLib`, `jsQrLib`, `afkData`) diakses lewat getter (`infraInti.running`, dst.), bukan salinan, supaya nilainya selalu terbaru.
