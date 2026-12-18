@@ -4,7 +4,7 @@
 
 Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` diabaikan loader. Modul yang rusak hanya dilewati (`❌ Modul X gagal dimuat`), bot tidak crash.
 
-## Modul fitur (54)
+## Modul fitur (55)
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
@@ -64,6 +64,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `deretangka/` | .deretangka (deret angka TIU CPNS) | non-direct |
 | `cpns/` | .cpns (soal pilihan ganda CPNS: campuran, `.cpns twk`/`tiu`/`tkp`; jawab huruf A–E; bank soal di `soal-*.js`) | non-direct |
 | `doa/` | .doa | non-direct |
+| `alkitab/` | .alkitab (alias `.bible`; Alkitab Terjemahan Baru lewat API bolls.life: baca pasal/ayat/rentang, cari, ayat harian, acak, daftar kitab, bantuan; tanpa data/pengaturan/.daftar/wallet) | direct |
 | `announcement/` | .announcement .addbc .delbc .listbc | non-direct |
 | `utilitas/` | .roll .choose .calc .time .hash .base64 (murni: tanpa data/pengaturan/.daftar/wallet) | direct |
 | `_contoh/` | template fitur baru (tidak dimuat) | — |

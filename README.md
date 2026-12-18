@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.33%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.34%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -54,7 +54,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.antispam` `.bungkam` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link (perintah ber-link seperti `.dl`/`.pixiv`/`.danbooru`/`.gelbooru` tetap jalan; link dari member biasa dihapus), anti-spam (peringatan lalu kick di grup; di chat pribadi oleh owner: peringatan lalu blokir kontak), bungkam (hapus semua pesan seseorang), sakelar fitur iseng, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.setppbot` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, ganti foto profil bot, siaran ke grup pilihan |
-| 📖 **Lainnya** | `.ping` `.info` `.translate` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` `.sourcecode` | Kesehatan bot & batas aktif, penerjemah (AI atau biasa), hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS, tautan source code bot |
+| 📖 **Lainnya** | `.ping` `.info` `.alkitab` `.translate` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` `.sourcecode` | Kesehatan bot & batas aktif, Alkitab Terjemahan Baru (`.alkitab <kitab> <pasal>[:<ayat>]`, `.alkitab cari <kata>`, `.alkitab harian`, `.alkitab acak`, `.alkitab daftar`; sumber bolls.life), penerjemah (AI atau biasa), hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS, tautan source code bot |
 
 **Sorotan teknis**
 
@@ -366,6 +366,27 @@ Bot bertanya dulu: balas pesannya dengan **1 = translate AI** atau **2 = transla
 - Translate biasa memakai Google Translate (endpoint tidak resmi, tanpa kunci), cadangannya MyMemory untuk teks pendek. **Teksnya dikirim ke layanan tersebut.**
 - Bahasa: Indonesia, Inggris, Melayu, Jawa, Sunda, Jepang, Korea, Mandarin, Thailand, Vietnam, Filipina, Hindi, Arab, Turki, Rusia, Jerman, Prancis, Spanyol, Portugis, Italia, Belanda (nama atau kode `id`, `en`, `ja`, ...). Bahasa asal boleh `auto`.
 
+### Alkitab `.alkitab` (alias `.bible`)
+
+```text
+.alkitab Yohanes 3
+.alkitab Yohanes 3:16
+.alkitab Mazmur 23:1-6
+.alkitab Roma 8:28,31
+.alkitab cari kasih
+.alkitab harian
+.alkitab acak
+.alkitab daftar
+.alkitab daftar yoh
+```
+
+- Sumber: [bolls.life](https://bolls.life). Terjemahan yang tersedia: **TB (Terjemahan Baru)**.
+- `.alkitab <kitab> <pasal>` membaca satu pasal penuh (pasal panjang seperti Mazmur 119 dikirim bertahap); `.alkitab <kitab> <pasal>:<ayat>` membaca ayat/rentang/daftar ayat; `.alkitab <kitab>` menampilkan jumlah pasal kitab.
+- `.alkitab cari <kata>` mencari ayat (kata kunci minimal 3 huruf, menampilkan 8 hasil pertama). `.alkitab harian` = ayat pilihan yang sama untuk semua orang pada tanggal itu (WIB), berganti tiap hari. `.alkitab acak` = satu ayat acak.
+- `.alkitab daftar` menampilkan 66 kitab (Perjanjian Lama & Perjanjian Baru); tambahkan kata untuk menyaring nama kitab.
+- Nama kitab bisa disingkat (`Yoh`, `Mzm`, `1Kor`, `Why`, ...) atau memakai nomor kitab 1–66 (`.alkitab 43 3:16` = Yohanes 3:16). Kitab satu pasal seperti `Yudas 3` dibaca sebagai `Yudas 1:3`.
+- Tanpa `.daftar`, tanpa wallet, tanpa data pemain. Permintaan ke bolls.life diantrekan dan dicoba ulang otomatis bila sumber sedang membatasi permintaan (429).
+
 ---
 
 ## Konfigurasi
@@ -582,7 +603,7 @@ wa-virgobot/
 ├─ package-lock.json      kunci versi dependensi
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    54 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    55 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 

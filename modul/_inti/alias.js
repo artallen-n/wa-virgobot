@@ -165,6 +165,7 @@ const PERINTAH = {
   '.calc': ['.kalkulator'],
   '.time': ['.waktu'],
   '.translate': ['.tr', '.terjemah', '.terjemahkan'],
+  '.alkitab': ['.bible'],
   '.base64': ['.b64'],
   '.ping': ['.p'],
   '.info': ['.botinfo'],
