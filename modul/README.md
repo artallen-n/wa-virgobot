@@ -24,7 +24,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `crop/` | .crop (potong gambar ke rasio bebas) | direct |
 | `alat/` | .qr .qrscan | direct |
 | `grup/` | .listadmin .infogc .getppgc .setgambarsm .hidetag .kick .setppgc .setnamagc .setdeskripsigc .sambutmember .getpp .tambahkegrup | direct |
-| `daftargrup/` | .listgrup (+ `.aktif`/`.nonaktif <nomor>` dari chat pribadi; owner asli) | direct |
+| `daftargrup/` | .listgrup (+ `.aktif`/`.nonaktif`/`.keluardarigrup <nomor>` dari chat pribadi; owner asli) | direct |
 | `keamanan/` | .antitlp .antilink .antispam .bungkam .unbungkam .listbungkam .privatebot .testowner .blacklist .unblacklist .listblacklist .whitelist .unwhitelist .listwhitelist | direct |
 | `afk/` | .afk (pengecekan AFK saat pesan masuk ada di `_inti/afk.js`) | direct |
 | `sistem/` | .ping .info .dlplatformcepat .setppbot (owner; ganti foto profil bot) | direct |

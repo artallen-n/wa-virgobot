@@ -78,7 +78,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.41 alpha'
+const BOT_VERSION = '1.5.42 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -998,15 +998,15 @@ function abortAllGames(why = 'reset semua data') {
 
 
 // Grup yang di-.nonaktif tidak dibaca lagi, jadi permainan di situ tidak bisa dilanjutkan. Modul game bertaruhan
-// menyediakan abortGroup(jid) untuk membatalkan + mengembalikan taruhan (dipanggil dari kedua jalur .nonaktif).
-function abortGroupGames(jid) {
+// menyediakan abortGroup(jid) untuk membatalkan + mengembalikan taruhan (dipanggil dari kedua jalur .nonaktif dan .keluardarigrup).
+function abortGroupGames(jid, alasan = 'grup dinonaktifkan') {
   let total = 0
   for (const mod of MODS) {
     if (typeof mod.abortGroup !== 'function') continue
     try { total += Number(mod.abortGroup(jid)) || 0 }
     catch (e) { log(`⚠️ Modul ${mod.name} (abortGroup): ${String(e.message).split('\n')[0]}`) }
   }
-  if (total) log(`🛑 ${total} permainan dibatalkan karena grup dinonaktifkan: ${jid}`)
+  if (total) log(`🛑 ${total} permainan dibatalkan karena ${alasan}: ${jid}`)
   return total
 }
 
