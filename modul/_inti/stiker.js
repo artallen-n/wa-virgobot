@@ -528,10 +528,10 @@ function buildLadder(fpsFocus, fixedFps, srcFps) {
   return L
 }
 
-async function encodeStage(input, output, duration, st, vfMaker) {
+async function encodeStage(input, output, duration, st, vfMaker, decodeArgs = []) {
   const vf = [`fps=${st.fps}`, st.dn ? 'hqdn3d=4:3:6:4.5' : '', vfMaker(st.size)].filter(Boolean).join(',')
   await execFileP('ffmpeg', [
-    '-y', '-i', input, '-t', duration.toFixed(2), '-vf', vf,
+    '-y', ...decodeArgs, '-i', input, '-t', duration.toFixed(2), '-vf', vf,
     '-c:v', st.enc === 'anim' ? 'libwebp_anim' : 'libwebp', '-lossless', '0', '-q:v', String(st.q),
     '-compression_level', '2', '-loop', '0', '-an', output,
   ])
@@ -540,20 +540,21 @@ async function encodeStage(input, output, duration, st, vfMaker) {
 
 const stageDesc = (st) => `tahap ${st.t}/10: ${st.size}px, fps ${st.fps}, kualitas ${st.q}${st.dn ? ', denoise' : ''}${st.enc === 'anim' ? ', libwebp_anim' : ''}`
 
-// opts: { vfMaker, fpsFocus, fps (fitur fokus-fps), durHint (saran .setlimitsa saat gagal) }
+// opts: { vfMaker, fpsFocus, fps (fitur fokus-fps), durHint (saran .setlimitsa saat gagal), decodeArgs (argumen decoder ffmpeg sebelum -i), noAnim (lewati tahap libwebp_anim) }
 async function compressSticker(input, output, duration, srcFps, opts = {}) {
   const vfMaker = opts.vfMaker || makeVF
   const fpsFocus = !!opts.fpsFocus
   const fixedFps = fpsFocus ? (opts.fps || loadConf().fps) : 0
   const maxBytes = webpMaxBytes()
+  const decodeArgs = Array.isArray(opts.decodeArgs) ? opts.decodeArgs : []
   // Cache hasil kompresi (sebelum EXIF pack/author): video sama + pengaturan sama = hasil sama
   let cKey = null
   try {
-    cKey = core.cacheKey('stiker', await core.fileSha256(input), duration.toFixed(2), fpsFocus, fixedFps, srcFps, vfMaker.name || 'vf', maxBytes)
+    cKey = core.cacheKey('stiker', await core.fileSha256(input), duration.toFixed(2), fpsFocus, fixedFps, srcFps, vfMaker.name || 'vf', maxBytes, ...(decodeArgs.length ? [decodeArgs.join(' ')] : []))
     if (core.cacheLookup(cKey, output, 'hasil stiker')) return
   } catch (e) { log(`⚠️ Cache stiker dilewati: ${e.message}`); cKey = null }
   let ladder = buildLadder(fpsFocus, fixedFps, srcFps)
-  if (!(await hasAnimEncoder())) ladder = ladder.filter((s) => s.enc !== 'anim')
+  if (opts.noAnim || !(await hasAnimEncoder())) ladder = ladder.filter((s) => s.enc !== 'anim')
 
   const tries = new Map() // indeks tahap -> { bytes, file }
   const fileOf = (i) => `${output}.t${i}.webp`
@@ -568,7 +569,7 @@ async function compressSticker(input, output, duration, srcFps, opts = {}) {
     if (duration * pfps * 512 * 512 * 4 > 250e6) return // jaga ruang disk tmp
     const t0 = Date.now()
     try {
-      await execFileP('ffmpeg', ['-y', '-v', 'error', '-i', input, '-t', duration.toFixed(2), '-vf', `fps=${pfps},${vfMaker(512)}`, '-c:v', 'qtrle', '-pix_fmt', 'argb', '-an', proxyF],
+      await execFileP('ffmpeg', ['-y', '-v', 'error', ...decodeArgs, '-i', input, '-t', duration.toFixed(2), '-vf', `fps=${pfps},${vfMaker(512)}`, '-c:v', 'qtrle', '-pix_fmt', 'argb', '-an', proxyF],
         { timeout: cmdTimeout(FFMPEG_TIMEOUT_MS), killSignal: 'SIGKILL' })
       src = proxyF
       log(`⚡ Sumber berat: salinan 512 px dibuat ${secs(t0)} detik, tahap berikutnya lebih cepat`)
@@ -579,7 +580,7 @@ async function compressSticker(input, output, duration, srcFps, opts = {}) {
     const st = ladder[i]
     const t0 = Date.now()
     const file = fileOf(i)
-    const bytes = await encodeStage(src, file, duration, st, vfMaker)
+    const bytes = await encodeStage(src, file, duration, st, vfMaker, decodeArgs)
     const r = { bytes, file, ok: bytes <= maxBytes, ms: Date.now() - t0 }
     tries.set(i, r)
     log(`⏱️ ${stageDesc(st)}: ${secs(t0)} detik, ${(bytes / 1000).toFixed(0)} KB (batas ${(maxBytes / 1000).toFixed(0)} KB)${r.ok ? '' : ' → terlalu besar'}`)
@@ -600,7 +601,7 @@ async function compressSticker(input, output, duration, srcFps, opts = {}) {
         if (fpsFocus) {
           throw new Error(
             `video ${dur} dtk pada ${fixedFps} fps tidak muat di 990 KB walau resolusi sudah diturunkan sampai ${small.size} px. ` +
-            `Turunkan fps (.setfps)${opts.durHint ? ' atau pendekkan durasi (.setlimitsa)' : ''}.`
+            `Turunkan fps (${opts.fpsCmd || '.setfps'})${opts.durHint ? ' atau pendekkan durasi (.setlimitsa)' : ''}.`
           )
         }
         throw new Error(
@@ -639,6 +640,15 @@ async function makeSbsaWebp(input, output, duration, srcFps, vf = SBS_VF, vfMake
 // Fitur fokus-fps: fps tetap sesuai .setfps (default 20), tidak pernah diturunkan otomatis
 async function makeSadWebp(input, output, duration, srcFps, vfMaker = makeVF, durHint = false) {
   await compressSticker(input, output, duration, srcFps, { vfMaker, fpsFocus: true, fps: loadConf().fps, durHint })
+}
+
+// .tg (stiker Telegram): fps tetap dari .tgsetfps (1-30), WebM VP9 Telegram di-decode lewat libvpx-vp9 agar alpha terbaca,
+// dan tahap libwebp_anim dilewati supaya hasil animasi tetap banyak frame (libwebp penuh sudah menghasilkan WebP animasi).
+async function makeTgWebp(input, output, duration, srcFps, fps) {
+  const fixedFps = Math.max(1, Math.min(30, Math.round(Number(fps) || 20)))
+  await compressSticker(input, output, duration, srcFps, {
+    vfMaker: makeVF, fpsFocus: true, fps: fixedFps, decodeArgs: ['-c:v', 'libvpx-vp9'], noAnim: true, fpsCmd: '.tgsetfps',
+  })
 }
 
 // ===== Stiker suara =====
@@ -967,5 +977,5 @@ async function pudinFilter(inF, prefix) {
   return `scale=96:${even(H / 5)},setsar=1,scale=${W}:${H}:flags=neighbor,setsar=1`
 }
 
-return { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, buildSoundSticker, readSoundSha, relayExistingSound, relaySound, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter }
+return { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, makeTgWebp, buildSoundSticker, readSoundSha, relayExistingSound, relaySound, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter }
 }

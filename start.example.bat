@@ -46,5 +46,7 @@ set "GELBOORU_USER_ID="
 set "GELBOORU_API_KEY="
 rem  .kodenuklir / .nhentai (API key nhentai)
 set "NHENTAI_API_KEY="
+rem  .tg (token bot Telegram dari @BotFather)
+set "TELEGRAM_BOT_TOKEN="
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0batas-ram.ps1"
 pause

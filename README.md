@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.36%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.38%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -42,7 +42,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 
 | Kategori | Perintah utama | Keterangan |
 |---|---|---|
-| 🎨 **Stiker** | `.s` `.sd` `.sa` `.sad` `.smix` `.sbs` `.sc` `.smeme` `.swm` | Gambar/video/GIF jadi stiker (statis, animasi, **bersuara**), mode 1:1 melar/potong tengah, meme bertulisan, ganti nama pack, campur audio sendiri (`.smix`) |
+| 🎨 **Stiker** | `.s` `.sd` `.sa` `.sad` `.smix` `.sbs` `.sc` `.smeme` `.swm` `.tg` `.tgzip` | Gambar/video/GIF jadi stiker (statis, animasi, **bersuara**), mode 1:1 melar/potong tengah, meme bertulisan, ganti nama pack, campur audio sendiri (`.smix`), serta stiker Telegram (`.tg`: ubah batch stiker statis/animasi Telegram jadi stiker WhatsApp; `.tgzip`: unduh seluruh pack asli jadi ZIP) |
 | 🤡 **Efek & konversi** | `.pudin` `.burikin` `.toimg` `.togif` `.tovid` `.tomp3` | Efek lucu foto/video (`.burikin [1-3]` = video makin burik makin besar levelnya, tanpa angka = level 1; audio nyaring/pecah gaya HP jadul), ubah stiker kembali jadi gambar/GIF/video, video jadi MP3 |
 | 📥 **Unduh** | `.dl` `.dla` `.ig` `.tt` `.fb` `.yt` `.x` `.nnd` | Video dari Instagram, TikTok, Facebook, YouTube, X/Twitter, Niconico, Pinterest; audio MP3 |
 | 🎵 **Musik** | `.play` `.spotify` | Cari dan kirim lagu dari judul/link |
@@ -53,7 +53,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🎮 **Game** | `.balap` `.gacha` `.rpg` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakhewan` `.tebaktouhou` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo (alias `.gachafumo`), Fumo RPG (detail stat tiap fumo lewat `.rpg stat`, tim manual/auto, item auto, katalog item bernomor `.rpg store` / `.rpg beli` (alias `.rpg store buy` untuk `.rpg store beli`), item pakai non-tempur bisa untuk banyak fumo sekaligus (`.rpg pakai <item> <fumo...>` / `all` = fumo di tim, termasuk item stamina `Nazrin's Energy Cheese`), upgrade item per salinan pakai Kristal Youkai, upgrade level & bintang dengan biaya/XP beda per rarity—Biasa < Rare < Legendaris, hadiah XP petualangan berskala level fumo/RPG, bonus naik level RPG berskala level, tukar RPG Coin, petualangan lawan yokai, adu PvP antar pemain), blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk kuis Touhou Project dan latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.antispam` `.bungkam` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link (perintah ber-link seperti `.dl`/`.pixiv`/`.danbooru`/`.gelbooru` tetap jalan; link dari member biasa dihapus), anti-spam (peringatan lalu kick di grup; di chat pribadi oleh owner: peringatan lalu blokir kontak), bungkam (hapus semua pesan seseorang), sakelar fitur iseng, sambutan anggota baru |
-| ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.setppbot` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, ganti foto profil bot, siaran ke grup pilihan |
+| ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.tgsetfps` `.setppbot` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, ganti foto profil bot, siaran ke grup pilihan, fps animasi `.tg` |
 | 📖 **Lainnya** | `.ping` `.info` `.alkitab` `.alquran` `.translate` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` `.sourcecode` | Kesehatan bot & batas aktif, Alkitab Terjemahan Baru (`.alkitab <kitab> <pasal>[:<ayat>]`, `.alkitab cari <kata>`, `.alkitab harian`, `.alkitab acak`, `.alkitab daftar`; sumber bolls.life), Al-Qur'an Terjemahan Kemenag (`.alquran <surah>[:<ayat>]`, `.alquran cari <kata>`, `.alquran tafsir <surah> <ayat>`, `.alquran harian`, `.alquran acak`, `.alquran daftar`, `.alquran info <surah>`; sumber equran.id), penerjemah (AI atau biasa), hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS, tautan source code bot |
 
 **Sorotan teknis**
@@ -177,6 +177,28 @@ Sesi login disimpan di folder `auth/`. **Jangan di-commit atau dibagikan.** Siap
 - **Satu tantangan per orang** pada satu waktu (gratis dan bertaruh dihitung sama), jadi seseorang tidak bisa ditantang atau menantang dua kali sekaligus. Ini tetap berlaku bila peringatan bansos sempat menunda tantangan bertaruh: setelah kamu menyetujuinya, semua pengecekan diulang dan tantangan ditolak bila saat itu kamu atau lawanmu sudah punya tantangan lain.
 - Lawan juga bisa dipilih dengan membalas pesannya (`.fc 5000`) atau menulis nomornya (`.fc 628xxx 5000`), khusus mode bertaruh. Membalas pesan dengan `.fc` saja tetap lempar koin biasa.
 - Hasil koin sudah ditentukan lebih dulu, lalu bot menampilkan animasi koin berputar singkat sebelum hasil final muncul (berlaku untuk `.fc` biasa dan `.fc terima`).
+
+### Stiker Telegram `.tg` dan `.tgzip` (alias `.tgzip`: `.tgz` `.tgdl`; `.tgfps` untuk `.tgsetfps`)
+
+Ubah pack stiker Telegram jadi stiker WhatsApp (`.tg`), atau unduh isi aslinya sebagai ZIP (`.tgzip`, alias `.tgz` `.tgdl`). Isi dulu env `TELEGRAM_BOT_TOKEN` (token bot dari @BotFather) di `start.bat`/`start.sh`, lalu restart bot.
+
+| Ketik | Yang terjadi |
+|---|---|
+| `.tg https://t.me/addstickers/NamaPack` | Ubah batch **1** (stiker ke-1 s.d. ke-30) jadi stiker WhatsApp dengan nama pack & author global dari `.setpack`/`.setauthor` |
+| `.tg NamaPack 1 default` | Ubah batch 1, nama pack ikut judul pack Telegram (author tetap dari `.setauthor`) |
+| `.tg NamaPack 2 Lucu\|Budi` | Ubah batch 2 (stiker ke-31 s.d. ke-60) dengan nama pack/author khusus |
+| `.tg NamaPack 4` | Ubah batch 4 (stiker ke-91 s.d. ke-120, untuk pack berisi 120 stiker) |
+| `.tgzip https://t.me/addstickers/NamaPack` | Unduh **semua** stiker asli pack (`.webp` statis, `.webm` animasi, `.tgs` Lottie) sebagai satu file ZIP, tanpa diubah |
+
+- Argumen pertama `.tg`/`.tgzip` boleh link `t.me/addstickers/<nama>`, `https://telegram.me/addstickers/<nama>`, atau slug pack saja.
+- `.tg` **selalu** mengubah ke stiker WhatsApp (tanpa argumen batch = batch 1); untuk unduh ZIP pakai perintah terpisah `.tgzip <link|nama pack>`.
+- Batch berukuran 30 stiker dan mencakup semua stiker pack: batch 1 = 1-30, batch 2 = 31-60, batch 3 = 61-90, dst. (mis. pack 120 stiker = 4 batch). Nomor batch boleh diletakkan di awal atau akhir argumen nama pack.
+- Penamaan EXIF: tanpa argumen nama = pakai nama pack & author global (`config.json`, diatur lewat `.setpack`/`.setauthor`); `default` = nama pack mengikuti judul pack Telegram (author tetap global); `<pack>\|<author>` = nama pack dan author khusus (keduanya wajib diisi).
+- Setelah proses batch selesai, bot mengirim pesan ringkasan (jumlah terkirim/gagal/dilewati) dan petunjuk batch berikutnya bila masih ada.
+- Stiker statis dan animasi didukung; **transparansi dipertahankan**, dan setiap frame animasi WebP diberi bit *no-blend* supaya tidak ada bekas frame lama (ghosting). Ukuran akhir mengikuti batas stiker bot (990 KB).
+- FPS animasi hasil `.tg` diatur owner lewat `.tgsetfps <1-30>` (bawaan 20, disimpan di `config.json: tgFps`; terpisah dari `.setfps` yang batasnya 20).
+- **`.tgs` (Lottie)** belum bisa dirender jadi stiker WhatsApp; saat konversi file `.tgs` dilewati dan dilaporkan di ringkasan batch (di `.tgzip` file aslinya tetap ikut).
+- Link Telegram di `.tg`/`.tgzip` tidak dihapus `.antilink`.
 
 ### Bansos mingguan `.bansos`
 
@@ -431,6 +453,7 @@ Ada tiga tempat pengaturan, masing-masing untuk hal yang berbeda.
 | `DANBOORU_USERNAME` `DANBOORU_API_KEY` | – | Username + API key akun Danbooru untuk `.danbooru` |
 | `GELBOORU_USER_ID` `GELBOORU_API_KEY` | – | User ID + API key akun Gelbooru untuk `.gelbooru` |
 | `NHENTAI_API_KEY` | – | API key nhentai untuk `.kodenuklir` (alias `.nhentai`) |
+| `TELEGRAM_BOT_TOKEN` | – | Token bot Telegram dari @BotFather untuk `.tg`/`.tgzip` (ubah/unduh pack stiker Telegram) |
 | `GDL_COOKIES` | – | Jalur `cookies.txt` untuk gallery-dl. **Tanpa ini `cookies.txt` diabaikan** |
 | `DEBUG=1` | – | Log lebih rinci |
 | `RESET_AUTH=1` | – | ⚠️ Saat bot dihentikan, logout lalu **hapus sesi login** (`auth/` dan `auth_backup/`). Kamu harus login ulang. Pakai hanya bila sengaja ingin mereset |
@@ -444,7 +467,7 @@ Ada tiga tempat pengaturan, masing-masing untuk hal yang berbeda.
 
 ### 2. `pengaturan.ini` (batas dan opsi bot)
 
-Semua angka batas dan opsi non-API bot diatur di satu file. Saat pertama kali bot jalan, file ini dibuat otomatis dari `pengaturan.contoh.ini`. Kunci API/rahasia (`HD_API_*`, `REMBG_API_*`, `AI_API_*`, `FX_API`, `FX_API_KEY`, `DANBOORU_*`, `GELBOORU_*`, `NHENTAI_API_KEY`) diatur lewat env di `start.bat`/`start.sh`, bukan di sini.
+Semua angka batas dan opsi non-API bot diatur di satu file. Saat pertama kali bot jalan, file ini dibuat otomatis dari `pengaturan.contoh.ini`. Kunci API/rahasia (`HD_API_*`, `REMBG_API_*`, `AI_API_*`, `FX_API`, `FX_API_KEY`, `DANBOORU_*`, `GELBOORU_*`, `NHENTAI_API_KEY`, `TELEGRAM_BOT_TOKEN`) diatur lewat env di `start.bat`/`start.sh`, bukan di sini.
 
 ```ini
 nama_bot = VirgoBot        # nama bot di menu, .info, .donasi (kosong = VirgoBot)
@@ -505,7 +528,7 @@ set "FX_API=yahoo"
 
 ### 3. `config.json` (lewat perintah WhatsApp)
 
-Dibuat otomatis saat pengaturan pertama diubah lewat perintah. Pengaturan seperti grup aktif, blacklist, whitelist, daftar orang yang dibungkam, grup yang memakai anti-link/anti-spam, sakelar anti-spam chat pribadi (`antiSpamPribadi`), sakelar NSFW per grup (`nsfwGroups`) dan bawaan bot (`nsfwPixiv`), nama pack stiker, batas durasi stiker bersuara, dan fps diubah **lewat perintah** (`.setpack`, `.setlimitsa`, `.setfps`, `.antilink`, `.antispam`, `.bungkam`, `.nsfw`, ...), jadi tidak perlu diedit manual.
+Dibuat otomatis saat pengaturan pertama diubah lewat perintah. Pengaturan seperti grup aktif, blacklist, whitelist, daftar orang yang dibungkam, grup yang memakai anti-link/anti-spam, sakelar anti-spam chat pribadi (`antiSpamPribadi`), sakelar NSFW per grup (`nsfwGroups`) dan bawaan bot (`nsfwPixiv`), nama pack stiker, batas durasi stiker bersuara, fps stiker, dan fps animasi Telegram (`tgFps`) diubah **lewat perintah** (`.setpack`, `.setlimitsa`, `.setfps`, `.tgsetfps`, `.antilink`, `.antispam`, `.bungkam`, `.nsfw`, ...), jadi tidak perlu diedit manual.
 
 ### 4. Gambar donasi (`.donasi`)
 
@@ -628,7 +651,7 @@ wa-virgobot/
 ├─ package-lock.json      kunci versi dependensi
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    56 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    57 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 

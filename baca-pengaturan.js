@@ -197,6 +197,8 @@ const DEFS_ENV = [
   ['gelbooru_api_key', 'GELBOORU_API_KEY', '', 'teks', null, true],
   // .kodenuklir / .nhentai (API key nhentai)
   ['nhentai_api_key', 'NHENTAI_API_KEY', '', 'teks', null, true],
+  // .tg (token bot Telegram dari @BotFather)
+  ['telegram_bot_token', 'TELEGRAM_BOT_TOKEN', '', 'teks', null, true],
 ]
 // Kunci lama di pengaturan.ini yang sudah dipindah ke env: diabaikan tanpa peringatan "tidak dikenal".
 const DIPINDAH_KE_ENV = new Set(DEFS_ENV.map((d) => d[0]))

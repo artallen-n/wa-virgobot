@@ -46,5 +46,7 @@ export GELBOORU_USER_ID=''
 export GELBOORU_API_KEY=''
 # .kodenuklir / .nhentai (API key nhentai)
 export NHENTAI_API_KEY=''
+# .tg (token bot Telegram dari @BotFather)
+export TELEGRAM_BOT_TOKEN=''
 
 exec node virgobot.js

@@ -171,6 +171,9 @@ const PERINTAH = {
   '.ping': ['.p'],
   '.info': ['.botinfo'],
   '.announcement': ['.bc', '.broadcast', '.pengumuman'],
+  '.tg': ['.telegram', '.tgsticker', '.tgstiker'],
+  '.tgzip': ['.tgz', '.tgdl'],
+  '.tgsetfps': ['.tgfps'],
 }
 
 // ===== Alias kategori .menu =====

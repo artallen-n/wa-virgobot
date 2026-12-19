@@ -78,7 +78,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.36 alpha'
+const BOT_VERSION = '1.5.38 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -114,6 +114,10 @@ const LIMIT_SA_DEFAULT = 10
 const FPS_MIN = 1
 const FPS_MAX = 20
 const FPS_DEFAULT = 20
+// FPS khusus animasi .tg (stiker Telegram) lewat .tgsetfps; batasnya 1-30, terpisah dari FPS stiker lain.
+const TG_FPS_MIN = 1
+const TG_FPS_MAX = 30
+const TG_FPS_DEFAULT = 20
 const SA_USE_SIDECAR = process.env.SA_SIDECAR !== '0'
 const SA_KEEP = process.env.SA_KEEP === '1'
 
@@ -298,7 +302,7 @@ const slotModeOf = (c) => (SLOT_MODES.includes(c?.slotMode) ? c.slotMode : c?.sl
 const loadConf = () => {
   let data = {}
   try { data = JSON.parse(fs.readFileSync(CONF, 'utf8')) } catch {}
-  const c = { pack: 'Stiker Bot', author: 'Bot', groups: [], nsfwPixiv: false, nsfwGroups: {}, blacklist: [], privateBot: false, limitSa: LIMIT_SA_DEFAULT, fps: FPS_DEFAULT, slotNormal: false, slotRtp: 95, ...data }
+  const c = { pack: 'Stiker Bot', author: 'Bot', groups: [], nsfwPixiv: false, nsfwGroups: {}, blacklist: [], privateBot: false, limitSa: LIMIT_SA_DEFAULT, fps: FPS_DEFAULT, tgFps: TG_FPS_DEFAULT, slotNormal: false, slotRtp: 95, ...data }
   if (!Array.isArray(c.groups)) c.groups = []
   if (!Array.isArray(c.blacklist)) c.blacklist = []
   if (typeof c.nsfwPixiv !== 'boolean') c.nsfwPixiv = false
@@ -309,6 +313,7 @@ const loadConf = () => {
   if (!Number.isFinite(c.slotRtp) || c.slotRtp < 0 || c.slotRtp > 321) c.slotRtp = 95 // RTP mode 'rtp' (.settingslot rtp), persen 0-321 (>= ~320,5 = semua spin menang)
   if (!Number.isInteger(c.limitSa) || c.limitSa < LIMIT_SA_MIN || c.limitSa > LIMIT_SA_MAX) c.limitSa = LIMIT_SA_DEFAULT
   if (!Number.isInteger(c.fps) || c.fps < FPS_MIN || c.fps > FPS_MAX) c.fps = FPS_DEFAULT
+  if (!Number.isInteger(c.tgFps) || c.tgFps < TG_FPS_MIN || c.tgFps > TG_FPS_MAX) c.tgFps = TG_FPS_DEFAULT
   return c
 }
 const saveConf = (c) => fs.writeFileSync(CONF, JSON.stringify(c, null, 2))
@@ -509,7 +514,7 @@ const { fmtUptime, cpuUsage, fmtGB, ramLimitInfo, BAILEYS_VERSION, botCpuUsage, 
 const infraInti = require('./modul/_inti/infra')(intiCore)
 const { withTimeout, canNotify, shuffle, sentCache, cacheSent, msgRetryCounterCache, refreshSessions, cleanTmp, clearTmp, cleanOldTmp, tmpBytes, ensureDiskRoom, testOwnerSet, ownerAliasSet, testAliasSet, learnAliases, protectedReason, isTestOwnerJids, addTestOwners, collectTestOwnerIds, queue, activeUsers, runQueue, cacheKey, cacheLookup, cacheStore, cacheSweep, cacheInfo, normUrlKey, fileSha256, bufSha, cachedProduce } = infraInti
 const { antilinkGuard, bungkamGuard, antispamGuard, antiTeleponOnCall, setBlacklist, isBlacklisted, normNum, collectTargets, incomingStickers, rememberIncomingSticker, hasLink, whitelist } = require('./modul/_inti/keamanan')(intiCore)
-const { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, buildSoundSticker, readSoundSha, relayExistingSound, relaySound, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter } = require('./modul/_inti/stiker')(intiCore)
+const { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, makeTgWebp, buildSoundSticker, readSoundSha, relayExistingSound, relaySound, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter } = require('./modul/_inti/stiker')(intiCore)
 const { isAllowedUrl, findUrl, listUrlMsg, ytdlpWhy, downloadVideo, ensureWhatsAppVideo, downloadAudio, extractAudio, MAX_PHOTO_MB, tryGalleryFallback, PLAY_WAIT_MS, PLAY_MAX_MIN, playPending, trunc, fmtDur, isYoutubeUrl, clearPlay, fetchSongCover, searchSongsYtm, downloadMusic, ytErrorText, mimeExt, unwrapDoc, resolveMedia, PLATFORMS, DL_WAIT_MS, dlPending, dlAsking, isPlatformUrl, hasDlPending, platformErrorText, fmtWait, oneLine, NND_SEARCH_WAIT_MS, nndSearchPending, clearNndSearch, searchNiconico, SAUCE_WAIT_MS, saucePending, sauceAsking, hasSaucePending, sauceCooldownLeft, sauceCooldownMark, scrubSecret, sauceBuildUpload, traceMoeSearch, traceMoeCaption, sauceNaoSearch, sauceNaoCaption, isSpotifyUrl, spotifyResolve, spotifyPick, delRecords, recordResult } = require('./modul/_inti/unduh')(intiCore)
 const { fetchImageBuffer, downloadPinimg, pinRemember, pinterestSearch, pixivSearch, fetchPixivImage, fetchPixivUgoira, isPixivHost, extractPixivId, fetchPixivLinkMetadata, PINTEREST_HOSTS, isPinterestHost, pinterestPinId, resolvePinterestShortLink, fetchPinterestPinPage, downloadPinterestPinImage, normalizePinterestPinUrl, downloadPinterestVideoDirect } = require('./modul/_inti/gambar')(intiCore)
 const { GROUP_ONLY_TEXT, GROUP_CMDS, participantNums, findParticipant, isAdminP, senderIds, botIds, getMeta, rawArg, getWelcome, welcomeMembers } = require('./modul/_inti/grup')(intiCore)
@@ -684,6 +689,9 @@ modApi.core = {
   get FPS_DEFAULT() { return FPS_DEFAULT },
   get FPS_MAX() { return FPS_MAX },
   get FPS_MIN() { return FPS_MIN },
+  get TG_FPS_DEFAULT() { return TG_FPS_DEFAULT },
+  get TG_FPS_MAX() { return TG_FPS_MAX },
+  get TG_FPS_MIN() { return TG_FPS_MIN },
   get GROUP_ONLY_TEXT() { return GROUP_ONLY_TEXT },
   get IMG_SEARCH_COUNT() { return IMG_SEARCH_COUNT },
   get JOB_GAP_MS() { return JOB_GAP_MS },
@@ -800,6 +808,7 @@ modApi.core = {
   get makeOgg() { return makeOgg },
   get makeSadWebp() { return makeSadWebp },
   get makeSbsaWebp() { return makeSbsaWebp },
+  get makeTgWebp() { return makeTgWebp },
   get makeVF() { return makeVF },
   get makeVFCrop() { return makeVFCrop },
   get makeVFSbs() { return makeVFSbs },
