@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.39%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.40%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -54,7 +54,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.antispam` `.bungkam` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link (perintah ber-link seperti `.dl`/`.pixiv`/`.danbooru`/`.gelbooru` tetap jalan; link dari member biasa dihapus), anti-spam (peringatan lalu kick di grup; di chat pribadi oleh owner: peringatan lalu blokir kontak), bungkam (hapus semua pesan seseorang), sakelar fitur iseng, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.tgsetfps` `.setppbot` `.bc` `.listbc` | Aktifkan bot per grup, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, ganti foto profil bot, siaran ke grup pilihan, fps animasi `.tg` |
-| 📖 **Lainnya** | `.ping` `.info` `.alkitab` `.alquran` `.translate` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` `.sourcecode` | Kesehatan bot & batas aktif, Alkitab Terjemahan Baru (`.alkitab <kitab> <pasal>[:<ayat>]`, `.alkitab cari <kata>`, `.alkitab harian`, `.alkitab acak`, `.alkitab daftar`; sumber bolls.life), Al-Qur'an Terjemahan Kemenag (`.alquran <surah>[:<ayat>]`, `.alquran cari <kata>`, `.alquran tafsir <surah> <ayat>`, `.alquran harian`, `.alquran acak`, `.alquran daftar`, `.alquran info <surah>`; sumber equran.id), penerjemah (AI atau biasa), hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS, tautan source code bot |
+| 📖 **Lainnya** | `.ping` `.info` `.alkitab` `.alquran` `.translate` `.perbaiki` `.del` `.time` `.calc` `.hash` `.base64` `.kontakowner` `.donasi` `.sourcecode` | Kesehatan bot & batas aktif, Alkitab Terjemahan Baru (`.alkitab <kitab> <pasal>[:<ayat>]`, `.alkitab cari <kata>`, `.alkitab harian`, `.alkitab acak`, `.alkitab daftar`; sumber bolls.life), Al-Qur'an Terjemahan Kemenag (`.alquran <surah>[:<ayat>]`, `.alquran cari <kata>`, `.alquran tafsir <surah> <ayat>`, `.alquran harian`, `.alquran acak`, `.alquran daftar`, `.alquran info <surah>`; sumber equran.id), penerjemah (AI atau biasa), perbaiki tata bahasa & ejaan dengan AI, hapus pesan hasil bot, tanggal & jam, kalkulator, hash teks, Base64, kontak owner, dukungan donasi lewat QRIS, tautan source code bot |
 
 **Sorotan teknis**
 
@@ -389,6 +389,17 @@ Bot bertanya dulu: balas pesannya dengan **1 = translate AI** atau **2 = transla
 - Translate biasa memakai Google Translate (endpoint tidak resmi, tanpa kunci), cadangannya MyMemory untuk teks pendek. **Teksnya dikirim ke layanan tersebut.**
 - Bahasa: Indonesia, Inggris, Melayu, Jawa, Sunda, Jepang, Korea, Mandarin, Thailand, Vietnam, Filipina, Hindi, Arab, Turki, Rusia, Jerman, Prancis, Spanyol, Portugis, Italia, Belanda (nama atau kode `id`, `en`, `ja`, ...). Bahasa asal boleh `auto`.
 
+### Perbaiki teks `.perbaiki` (alias `.grammar` `.gramatikal` `.koreksi`)
+
+```text
+.perbaiki aku pergi ke pasar kemarin dan membeli apel
+.perbaiki                                  (sambil reply pesan yang mau diperbaiki)
+```
+
+- AI memperbaiki **tata bahasa, ejaan, tanda baca, dan pilihan kata**. Bahasa dideteksi otomatis dan **tidak diterjemahkan** (teks Inggris tetap Inggris, teks Indonesia tetap Indonesia).
+- **Wajib `.daftar`** dan dibatasi jatah harian `limit_perbaiki_harian` (bawaan 5 kali/hari, terpisah dari `.ai` dan `.translate`; `0` = ditutup untuk member). Owner tanpa batas. Jatah hanya terpakai bila AI benar-benar menjawab; AI gagal atau sedang sibuk = jatah tidak berkurang.
+- Panjang teks maksimal `perbaiki_maks_karakter` (bawaan 1500, rentang 100-4000). Memakai model `.ai` (`.aimodel`) dan API cadangan yang sama; bila AI belum disiapkan (tanpa Ollama dan API cadangan kosong) bot membalas `❌ AI belum disiapkan`.
+
 ### Alkitab `.alkitab` (alias `.bible`)
 
 ```text
@@ -475,12 +486,14 @@ video_maks_mb = 100        # ukuran maksimal video unduhan
 antrean_maks = 20          # panjang antrean
 proses_bersamaan_maks = 5  # proses berjalan bersamaan
 tmp_maks_gb = 2            # batas folder sementara
-limit_harian_aktif = ya    # ya/tidak: pakai jatah harian .ai .hd .rembg atau tidak
+limit_harian_aktif = ya    # ya/tidak: pakai jatah harian .ai .hd .rembg .translate .perbaiki atau tidak
 limit_ai_harian = 5        # jatah .ai per hari untuk member
 limit_hd_harian = 5        # jatah .hd per hari untuk member
 limit_rembg_harian = 5     # jatah .rembg per hari untuk member
 limit_translate_ai_harian = 5  # jatah translate AI per hari untuk member (.translate)
 translate_maks_karakter = 1500 # panjang teks maksimal .translate
+limit_perbaiki_harian = 5  # jatah .perbaiki per hari untuk member
+perbaiki_maks_karakter = 1500 # panjang teks maksimal .perbaiki
 ai_maks_karakter = 600     # panjang maksimal pertanyaan .ai (karakter, 1-4000)
 ram_maks_gb = 4            # batas RAM (Windows, lewat batas-ram.ps1)
 cpu_maks_persen = 33       # batas CPU (Windows, lewat batas-ram.ps1)
@@ -577,7 +590,7 @@ Untuk `.hd`, `.rembg`, dan `.ai` aturannya: **lokal dulu, API cadangan kedua.** 
 
 Ketiganya **wajib `.daftar`** dan dibatasi jatah harian untuk member (`[limit]`: `limit_ai_harian`, `limit_hd_harian`, `limit_rembg_harian`; bawaan 5 kali/hari, `0` = ditutup untuk member). Owner tanpa batas. Jatah reset otomatis pukul 00.00 menurut jam komputer bot, dan **tidak berkurang** bila prosesnya gagal.
 
-Kalau tidak mau memakai jatah sama sekali, set `limit_harian_aktif = tidak` di bagian `[limit]`: `.ai`, `.hd`, dan `.rembg` jadi bebas untuk semua member tanpa hitungan (`limit_harian.json` tidak dipakai). Bawaannya `ya`.
+Kalau tidak mau memakai jatah sama sekali, set `limit_harian_aktif = tidak` di bagian `[limit]`: `.ai`, `.hd`, `.rembg`, `.translate` (AI), dan `.perbaiki` jadi bebas untuk semua member tanpa hitungan (`limit_harian.json` tidak dipakai). Bawaannya `ya`.
 
 ### `.hd` — perbesar gambar anime
 
@@ -651,7 +664,7 @@ wa-virgobot/
 ├─ package-lock.json      kunci versi dependensi
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    57 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    58 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 
@@ -688,9 +701,10 @@ Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.m
 | Sesi login hilang/rusak | Bot mati dulu, lalu `node restore-auth.js` |
 | `.hd` / `.rembg` bilang belum tersedia | Program lokal belum terpasang **dan** API cadangan belum diisi. Lihat [Gambar lokal & API cadangan](#gambar-lokal--api-cadangan) |
 | `.ai` / `.hd` / `.rembg` bilang jatah habis | Member dibatasi `limit_ai_harian` / `limit_hd_harian` / `limit_rembg_harian` (bagian `[limit]`, bawaan 5/hari) dan reset pukul 00.00 jam komputer bot. `0` = ditutup untuk member. Owner tanpa batas |
-| Ingin member bebas memakai `.ai` / `.hd` / `.rembg` tanpa jatah | Set `limit_harian_aktif = tidak` di bagian `[limit]` lalu restart. Semua orang bebas, `limit_harian.json` tidak dipakai, dan `.info` menampilkan `DIMATIKAN` |
+| `.perbaiki` bilang jatah habis atau AI belum disiapkan | Member dibatasi `limit_perbaiki_harian` (bagian `[limit]`, bawaan 5/hari, reset 00.00 jam komputer bot; `0` = ditutup, owner tanpa batas) dan wajib `.daftar`. `❌ AI belum disiapkan` = Ollama tidak terpasang dan API cadangan kosong (sama seperti `.ai`) |
+| Ingin member bebas memakai `.ai` / `.hd` / `.rembg` / `.translate` (AI) / `.perbaiki` tanpa jatah | Set `limit_harian_aktif = tidak` di bagian `[limit]` lalu restart. Semua orang bebas, `limit_harian.json` tidak dipakai, dan `.info` menampilkan `DIMATIKAN` |
 | Jatah reset jam 07.00, bukan 00.00 | Jam komputer bot memakai UTC (umum di server Linux). Set `TZ=Asia/Jakarta` sebelum menjalankan bot, atau ubah zona waktu sistem |
-| `.ai` / `.hd` / `.rembg` minta `.daftar` | Disengaja: ketiganya memakai akun pemain sebagai kunci jatah harian |
+| `.ai` / `.hd` / `.rembg` / `.perbaiki` minta `.daftar` | Disengaja: keempatnya memakai akun pemain sebagai kunci jatah harian |
 | Streak `.daily` kembali ke 1 padahal rajin klaim | Klaim terakhir lebih dari 48 jam sejak klaim sebelumnya. Klaim berikutnya 24 jam setelah klaim terakhir dan sebelum 48 jam agar streak lanjut |
 | `.bansos` bilang belum waktunya padahal saldo tidak bertambah | Jeda klaim `bansos_cooldown_hari` (bawaan 7 hari). Diingat di `dataplayerjudol.json`, jadi restart bot tidak mereset jeda. Nominal diumumkan dan yang masuk diatur di bagian `[bansos]` |
 | `.kiss` / `.pat` / `.colek` bilang belum aktif | Admin grup atau owner harus mengetik `.iseng on` di grup itu (disimpan di `config.json`) |
