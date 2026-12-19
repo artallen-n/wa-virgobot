@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **58 modul fitur**, **106 kunci `pengaturan.ini`** (86 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.580 baris, versi menu `1.5.44 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **58 modul fitur**, **106 kunci `pengaturan.ini`** (86 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.580 baris, versi menu `1.5.45 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -200,7 +200,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `sistem/` | .ping .info .dlplatformcepat .setppbot | lainnya, pengaturan | direct; angka dari `_inti/sistem.js`. `.ping` (1×/10 dtk per pengguna) & `.info` untuk semua orang; `.dlplatformcepat` dan `.setppbot` owner. `.setppbot` (alias `.setbotpp`) = ganti foto profil bot dari gambar kirim/reply, dipotong persegi dari tengah (jimp) lalu `sock.updateProfilePicture`; §9.13 |
 | `hiburan/` | .fc .rawr .kontakowner .donasi .sourcecode .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | hiburan, lainnya, rahasia | direct; `.ragnamok` jangan diubah (§1); `.donasi` gambar `qris.jpg`/`qris.png`; `.sourcecode` tautan repo; `.fc` = lempar koin biasa (tanpa `.daftar`); `.fc @user` = tantangan gratis (tanpa `.daftar`); `.fc @user <taruhan>` = bertaruh (kedua pemain `.daftar`); dua mode tantangan sama-sama perlu `.fc terima/tolak` (`taruhanfc.js`, `api.wager`, `abortPrivate` + `abortGroup` + `abortUser` + `abortAll`); animasi koin `.fc` lewat `koinanim.js` (§9.13); §9.7, §9.13, §9.15 |
 | `iseng/` | .kiss .pat .colek .iseng | hiburan, grup | direct; hanya grup; `.iseng on/off` = admin grup/owner, disimpan di `config.json: isengGroups` (bawaan nonaktif per grup); GIF dari pihak ketiga (nekos.best → waifu.pics) atau lokal `aset/gif/<aksi>/` sesuai `iseng_gif_sumber`, sumber lain jadi cadangan; target bisa reply pesan bot dengan `.<aksi> back` (memori, `iseng_back_menit`); tanpa `.daftar`; §9.13 |
-| `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman | tersembunyi (`.menu status`, owner) | direct; `status.json`; §9.8 |
+| `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman | tersembunyi (`.menu status`, owner) | direct; `status.json`; lihat, **reaksi emoji** (Baileys 7.2.4, `bereaksi()`), dan unduh status kontak; §9.8, §9.13 |
 | `ai/` | .ai .aimodel .aiprompt .aitemp | hiburan, pengaturan | non-direct; Ollama → API; wajib `.daftar` (pemain sudahmati tetap boleh); limit `limit_ai_harian`, panjang pertanyaan `ai_maks_karakter` (bawaan 600), **tanpa wallet**; `ai_config.json`; bisa lihat foto/stiker/video (satu frame); §9.9 |
 | `translate/` (+`bahasa.js`) | .translate | lainnya | non-direct; pilihan AI/biasa lewat `gameAsk` (`translate` di `balasan.js`); AI lewat `api.ai.teks` (expose modul `ai`); jatah `limit_translate_ai_harian`; biasa = Google → MyMemory; §9.13 |
 | `perbaiki/` | .perbaiki | lainnya | non-direct; perbaiki tata bahasa, ejaan, dan tanda baca dengan AI (`api.ai.teks`; bahasa dideteksi otomatis, tidak diterjemahkan); wajib `.daftar`; jatah `limit_perbaiki_harian`; panjang teks `perbaiki_maks_karakter`; tanpa `.daftar` ditolak `NEED_DAFTAR`; jatah dikembalikan bila AI gagal/sibuk; §9.13 |
@@ -488,7 +488,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | `.del` tidak menghapus / galat | `unduh/index.js` `cmd_del`; pesan orang lain butuh bot admin grup; log `🗑️ .del oleh` / `❌ .del:`; §9.5 |
 | `.crop` gagal | `crop/index.js` (`parseRatio`, `cropFilter`); `ffmpeg` di PATH; hanya gambar, rasio 1:5 s.d. 5:1 |
 | Alias tidak jalan / `⚠️ Alias ...` | tabel `PERINTAH` di `modul/_inti/alias.js`; §9.16 |
-| Fitur status tidak jalan | `status/index.js` (`onStatus`, `proses`, `phoneOf`); `.menu status`; log `👁️ Status dilihat` / `📥 Status … dikirim` / `⚠️ Gagal …`; §9.8 |
+| Fitur status tidak jalan | `status/index.js` (`onStatus`, `proses`, `phoneOf`); `.menu status`; log `👁️ Status dilihat` / `❤️ Status direaksi` / `📥 Status … dikirim` / `⚠️ Gagal …` (reaksi: `⚠️ Gagal bereaksi ke status`); §9.8 |
 | `.slot`, `.tobat`, bansos | `judi/index.js` + `_inti/slot.js`, `taruhan.js`, `balasan.js` |
 | `.settingslot` tidak dibalas / mode tidak berubah | harus owner (non-owner sengaja diabaikan); `slotMode`/`slotRtp` di `config.json`; `cmdSettingSlot` |
 | `.slot` tidak membalas saat beruntun | normal: `slotBusy` + cooldown `SLOT_COOLDOWN_MS` |

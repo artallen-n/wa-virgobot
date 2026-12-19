@@ -6,8 +6,10 @@
 // Alur status masuk: virgobot.js (messages.upsert, status@broadcast) -> api.status.onStatus(sock, msg) -> antrean serial -> proses().
 // Data: status.json (pengaturan + hitungan). Jeda mode aman bisa diubah di pengaturan.ini (status_aman_*).
 //
-// REAKSI STATUS DIHAPUS: reaksi ke status lewat Baileys 7 terbukti tidak berfungsi (lihat issue Baileys #2790/#2794).
-// .statusreact dan .statusemoji tetap ada di menu tetapi hanya membalas "belum bisa digunakan". Setelan react lama di status.json diabaikan.
+// REAKSI STATUS (aktif lagi sejak Baileys 7.2.4): sock.sendMessage('status@broadcast', { react: { text, key } }) dengan key.participant = pemilik
+// status. Baileys 7.2.4 mengenalinya sebagai status reaction dan mengirimnya langsung ke pemilik status + perangkat sendiri (bukan lewat
+// sender-key broadcast seperti 7.0.2, penyebab reaksi dulu tidak sampai; lihat issue Baileys #2790/#2794). Setelan disimpan di status.json
+// dengan nama kunci baru (reaksi, emojiReaksi) supaya sisa setelan react versi lama tidak ikut aktif.
 const path = require('path')
 const { downloadMediaMessage } = require('@whiskeysockets/baileys')
 
@@ -20,7 +22,10 @@ module.exports = (api) => {
   const QUEUE_MAX = 200            // status menunggu diproses; lebihnya dibuang (status kadaluarsa 24 jam)
   const SEEN_MAX = 3000            // id status yang sudah pernah diproses (anti dobel)
   const DL_TIMEOUT_MS = 2 * 60 * 1000
-  const REACT_NA = '⚠️ Fitur reaksi status masih belum bisa digunakan untuk saat ini.'
+  const REACT_TIMEOUT_MS = 30 * 1000
+  const EMOJI_MAX = 10             // paling banyak emoji yang boleh didaftarkan lewat .statusemoji
+  const EMOJI_BAWAAN = ['❤️']
+  const EMOJI_ACAK = ['😂', '😮', '😍', '👏', '🔥', '🎉', '💯', '💚'] // dipakai bila .statusemoji random
 
   // ===== Data (status.json) =====
   const store = api.makeJsonStore(path.join(core.ROOT_DIR, 'status.json'), 'status.json')
@@ -32,12 +37,18 @@ module.exports = (api) => {
     if (S) return S
     const r = store.read()
     const st = r.stat && typeof r.stat === 'object' ? r.stat : {}
-    // Hanya setelan yang masih dipakai yang disimpan; react/emoji/direaksi/reactLog dari versi lama dibuang.
+    // Kunci reaksi memakai nama baru (reaksi/emojiReaksi): react/emoji/reactLog dari versi lama tidak dibaca dan hilang saat disimpan.
+    // emojiReaksi kosong ([]) = acak dari EMOJI_ACAK; tidak ada/rusak = EMOJI_BAWAAN.
+    const emo = Array.isArray(r.emojiReaksi)
+      ? r.emojiReaksi.filter((e) => typeof e === 'string' && e && e.length <= 16).slice(0, EMOJI_MAX)
+      : EMOJI_BAWAAN.slice()
     S = {
       view: r.view === true,
       dl: r.dl === true,
       aman: r.aman === true,
-      stat: { dilihat: posInt(st.dilihat), diunduh: posInt(st.diunduh) },
+      reaksi: r.reaksi === true,
+      emojiReaksi: emo,
+      stat: { dilihat: posInt(st.dilihat), diunduh: posInt(st.diunduh), direaksi: posInt(st.direaksi) },
     }
     return S
   }
@@ -84,6 +95,26 @@ module.exports = (api) => {
   const tsMs = (msg) => { const t = Number(msg.messageTimestamp); return Number.isFinite(t) && t > 0 ? t * 1000 : 0 }
   const waktuWib = (ms) => new Date(ms || Date.now()).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }).replace('.', ':')
 
+  // ===== Emoji reaksi =====
+  // Mengurai argumen .statusemoji menjadi daftar emoji (spasi/koma/tanpa pemisah boleh). null = ada yang bukan emoji.
+  // Emoji satu karakter yang butuh variation selector (mis. ❤) dilengkapi U+FE0F supaya tampil sebagai emoji.
+  const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' })
+  function parseEmoji(raw) {
+    const list = []
+    for (const { segment: g } of segmenter.segment(raw)) {
+      if (/^[\s,;|]+$/u.test(g)) continue
+      if (!/\p{Extended_Pictographic}/u.test(g) && !/^\p{Regional_Indicator}{2}$/u.test(g)) return null
+      const e = [...g].length === 1 && /\p{Emoji}/u.test(g) && !/\p{Emoji_Presentation}/u.test(g) ? g + '\uFE0F' : g
+      if (!list.includes(e)) list.push(e)
+    }
+    return list
+  }
+  const emojiText = (s) => (s.emojiReaksi.length ? s.emojiReaksi.join(' ') : `acak (${EMOJI_ACAK.join(' ')})`)
+  function pilihEmoji(s) {
+    const pool = s.emojiReaksi.length ? s.emojiReaksi : EMOJI_ACAK
+    return pool[Math.floor(Math.random() * pool.length)]
+  }
+
   // ===== Nomor telepon pengirim status =====
   // Status dari kontak sering datang dengan participant berformat LID (xxxx@lid) tanpa participantAlt, jadi nomornya harus dicari
   // lewat pemetaan LID -> nomor milik Baileys. Urutan: (1) participantAlt / participant yang sudah berupa nomor, (2) lidMapping.getPNForLID,
@@ -122,6 +153,20 @@ module.exports = (api) => {
     const s = load(); s.stat.dilihat++; save()
   }
 
+  // Mengirim reaksi emoji ke satu status. key.participant (pemilik status) wajib: Baileys memakainya sebagai tujuan reaksi.
+  // Mengembalikan emoji yang dipakai. Galat naik ke pemanggil (proses() yang mencatatnya ke log).
+  async function bereaksi(sock, key) {
+    const s = load()
+    const emoji = pilihEmoji(s)
+    const kunci = { remoteJid: STATUS_JID, id: key.id, fromMe: false, participant: key.participant }
+    await Promise.race([
+      sock.sendMessage(STATUS_JID, { react: { text: emoji, key: kunci } }, { statusJidList: [key.participant] }),
+      sleep(REACT_TIMEOUT_MS).then(() => { throw new Error('kirim reaksi melewati batas waktu') }),
+    ])
+    s.stat.direaksi++; save()
+    return emoji
+  }
+
   // true = terkirim, false = dilewati (mis. kebesaran)
   async function unduh(sock, msg, info, pn) {
     const c = cfg()
@@ -157,7 +202,8 @@ module.exports = (api) => {
     const t = tsMs(msg)
     if (t && Date.now() - t > DAY) return // status sudah kadaluarsa
     const doDl = s.dl && (info.kind === 'image' || info.kind === 'video')
-    if (!s.view && !doDl) return
+    const doReact = s.reaksi
+    if (!s.view && !doDl && !doReact) return
     const pn = await phoneOf(sock, key)
     const who = pn || num(key.participant)
 
@@ -165,6 +211,13 @@ module.exports = (api) => {
       await sleep(jedaAman(s, c))
       try { await lihat(sock, key); log(`👁️ Status dilihat: ${who}${s.aman ? ' (aman)' : ''}`) }
       catch (e) { log(`⚠️ Gagal melihat status ${who}: ${String(e.message).split('\n')[0]}`) }
+    }
+
+    if (doReact && s.reaksi) {
+      // Sudah menunggu di langkah lihat: cukup jeda singkat ala manusia. Tanpa langkah lihat: pakai jeda biasa/mode aman.
+      await sleep(s.view ? rand(1000, 3000) : jedaAman(s, c))
+      try { const e = await bereaksi(sock, key); log(`❤️ Status direaksi ${e}: ${who}${s.aman ? ' (aman)' : ''}`) }
+      catch (e) { log(`⚠️ Gagal bereaksi ke status ${who}: ${String(e.message).split('\n')[0]}`) }
     }
 
     if (doDl && s.dl) {
@@ -192,7 +245,7 @@ module.exports = (api) => {
   // Dipanggil virgobot.js untuk setiap pesan status@broadcast.
   function onStatus(sock, msg) {
     const s = load()
-    if (!s.view && !s.dl) return // semua nonaktif = tidak ada kerja
+    if (!s.view && !s.dl && !s.reaksi) return // semua nonaktif = tidak ada kerja
     const key = msg && msg.key
     if (!key || key.fromMe || key.remoteJid !== STATUS_JID || !key.participant || !msg.message) return
     const mine = [sock.user?.id, sock.user?.lid].filter(Boolean).map(num)
@@ -208,7 +261,7 @@ module.exports = (api) => {
   }
 
   // ===== Perintah =====
-  const FLAG = { '.statusview': 'view', '.statusdl': 'dl', '.statusaman': 'aman' }
+  const FLAG = { '.statusview': 'view', '.statusreact': 'reaksi', '.statusdl': 'dl', '.statusaman': 'aman' }
   const DENY = '❌ Khusus owner asli atau nomor bot. Owner sementara tidak bisa mengatur fitur status.'
 
   async function cmd_toggle(mctx) {
@@ -225,6 +278,9 @@ module.exports = (api) => {
     const c = cfg()
     const msgs = {
       view: want ? '✅ Auto-lihat status aktif. Status kontak akan dilihat otomatis.' : '✅ Auto-lihat status dinonaktifkan.',
+      reaksi: want
+        ? `✅ Auto-reaksi status aktif. Status baru dari kontak akan direaksi dengan: ${emojiText(s)}\nGanti emoji: *.statusemoji <emoji…|random>*`
+        : '✅ Auto-reaksi status dinonaktifkan.',
       dl: want ? '✅ Auto-unduh status aktif. Foto & video status kontak dikirim ke nomor bot ini.' : '✅ Auto-unduh status dinonaktifkan.',
       aman: want
         ? `✅ Mode aman aktif: jeda ${c.jedaMin}-${c.jedaMax} detik sebelum melihat status.`
@@ -233,16 +289,32 @@ module.exports = (api) => {
     return reply(msgs[f])
   }
 
-  // .statusreact dan .statusemoji: fitur reaksi belum bisa dipakai. Owner dapat jawaban itu; non-owner tetap tidak dibalas.
-  async function cmd_reaksi(mctx) {
-    if (!mctx.isOwner) return
-    return mctx.reply(REACT_NA)
+  // .statusemoji <emoji…|random>: tanpa argumen = lihat setelan. Beberapa emoji = dipilih acak tiap status.
+  async function cmd_emoji(mctx) {
+    const { arg, isOwner, realOwner, from, reply } = mctx
+    if (!isOwner) return // fitur tersembunyi: non-owner tidak dibalas
+    const s = load(); const v = arg.trim()
+    const info = `Auto-reaksi: ${onOff(s.reaksi)} (*.statusreact on/off*)`
+    if (!v) {
+      return reply(`Emoji reaksi status: *${emojiText(s)}*\nGunakan: *.statusemoji <emoji…>* (beberapa emoji = dipilih acak tiap status) atau *.statusemoji random*\n${info}`)
+    }
+    if (!realOwner) return reply(DENY)
+    let list
+    if (v.toLowerCase() === 'random') list = []
+    else {
+      list = parseEmoji(v)
+      if (!list || !list.length) return reply('❌ Hanya emoji yang boleh. Contoh: *.statusemoji 🔥* atau *.statusemoji ❤️ 😍 👏* atau *.statusemoji random*')
+      if (list.length > EMOJI_MAX) return reply(`❌ Maksimal ${EMOJI_MAX} emoji.`)
+    }
+    s.emojiReaksi = list; saveNow()
+    log(`📡 .statusemoji ${list.length ? list.join(' ') : 'random'} oleh ${from}`)
+    return reply(`✅ Emoji reaksi status: *${emojiText(s)}*${list.length > 1 ? '\n(dipilih acak tiap status)' : ''}\n${info}`)
   }
 
   const HANDLERS = {
     '.statusview': cmd_toggle,
-    '.statusreact': cmd_reaksi,
-    '.statusemoji': cmd_reaksi,
+    '.statusreact': cmd_toggle,
+    '.statusemoji': cmd_emoji,
     '.statusdl': cmd_toggle,
     '.statusaman': cmd_toggle,
   }
@@ -253,8 +325,9 @@ module.exports = (api) => {
   function menuStatus() {
     const s = load(); const c = cfg()
     return `▸ *.statusview on/off* — lihat status kontak otomatis: ${onOff(s.view)}
-▸ *.statusreact on/off* — reaksi status otomatis: ⛔ belum tersedia
-▸ *.statusemoji <emoji…|random>* — emoji reaksi: ⛔ belum tersedia
+▸ *.statusreact on/off* — reaksi status otomatis: ${onOff(s.reaksi)}
+▸ *.statusemoji <emoji…|random>* — emoji reaksi: ${emojiText(s)}
+   beberapa emoji = dipilih acak tiap status
 ▸ *.statusdl on/off* — unduh foto/video status, kirim ke nomor bot: ${onOff(s.dl)}
 ▸ *.statusaman on/off* — mode aman: ${onOff(s.aman)}
    jeda ${c.jedaMin}-${c.jedaMax} dtk sebelum melihat status
@@ -265,6 +338,7 @@ module.exports = (api) => {
 📊 *ANTRIAN*
 ${THIN}
 👁️ Status dilihat: *${fmtN(s.stat.dilihat)}*
+❤️ Status direaksi: *${fmtN(s.stat.direaksi)}*
 📥 Unduhan terkirim ke nomor bot: *${fmtN(s.stat.diunduh)}*
 ⏳ Menunggu diproses: *${queue.length + (working ? 1 : 0)}*`
   }
