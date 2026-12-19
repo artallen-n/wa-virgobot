@@ -30,7 +30,7 @@ const PERINTAH = {
   '.setsmix': ['.smixmode'],
   '.toimg': ['.toimage', '.tofoto'],
   '.togif': ['.gif'],
-  '.tovid': ['.mp4'],
+  '.tovid': ['.mp4', '.tomp4'],
   '.tomp3': ['.mp3'],
   '.pudin': ['.puding'],
   '.burikin': ['.lowres'],

@@ -611,6 +611,11 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
   - **Dokumen & versi:** `README.md` (badge, tabel fitur Lainnya, bagian `.perbaiki`, contoh `pengaturan.ini`, struktur proyek 57 → 58, troubleshooting), `modul/README.md` (58 modul + baris `perbaiki/`), `AGENTS.md` (kepala 58 modul / 106 kunci = 86 angka + 20 teks, §0, §2, §5, §6.3, §6.4, §7.1, §8.1, §8.3 alias 213, §12 jumlah 106), `CATATAN-FITUR.md` (entri ini). Versi 1.5.39 alpha → **1.5.40 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).
   - **Verifikasi:** `node --check` `virgobot.js`, `baca-pengaturan.js`, dan seluruh `modul/**/*.js` lulus; `DEFS` 86 + `DEFS_TEKS` 20 = 106 kunci, `DEFS_ENV` 27, `PENGATURAN.v` 133 entri, contoh bersih tanpa peringatan; alias 213 tanpa `masalah`; uji modul dengan `api` tiruan (bantuan/kosong, belum `.daftar`, AI belum tersedia, sukses + footer sisa jatah, AI sibuk/gagal jatah kembali, jatah habis, teks terlalu panjang, reply + buang footer) lulus. **Belum diuji langsung di WhatsApp dengan AI nyata.**
 
+- **Alias `.tomp4` untuk `.tovid` (1.5.41 alpha):**
+  - **`modul/_inti/alias.js`:** `.tovid` kini punya alias `.mp4` dan `.tomp4`; `.tomp4` diterjemahkan ke `.tovid` sebelum routing sehingga memakai seluruh alur `cmd_tovid` tanpa perubahan modul. Alias 213 → 214.
+  - **Dokumen & versi:** `AGENTS.md` (kepala versi 1.5.41 alpha, §8.3 alias 214, §11 versi paket) dan `CATATAN-FITUR.md` (entri ini); versi 1.5.40 alpha → **1.5.41 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).
+  - **Verifikasi:** `node --check` `virgobot.js`, `baca-pengaturan.js`, dan seluruh `modul/**/*.js` lulus; alias 214 tanpa `masalah`; terjemahan `.tomp4` dan `.mp4` sama-sama menuju `.tovid`.
+
 ## 9.14 Whitelist chat pribadi (`.whitelist`)
 
 - **Tujuan:** saat aktif, chat pribadi hanya diproses untuk owner dan nomor terdaftar. Nomor lain **didiamkan** (tanpa balasan) dan hanya dicatat `🔐 Whitelist: chat pribadi dari … diabaikan`, paling banyak 1×/60 dtk per pengirim (`canNotify`). **Grup tidak terpengaruh**: akses grup tetap diatur `.aktif`/`.nonaktif`.
