@@ -1,6 +1,6 @@
 {
   "name": "wa-virgobot",
-  "version": "1.5.42-alpha",
+  "version": "1.5.44-alpha",
   "description": "Bot WhatsApp serba bisa berbahasa Indonesia: stiker, unduh media, alat gambar, ekonomi & game, sampai AI.",
   "main": "virgobot.js",
   "license": "MIT",
@@ -29,13 +29,15 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@whiskeysockets/baileys": "7.0.2",
+    "@whiskeysockets/baileys": "7.2.4",
     "jimp": "^1.7.0",
     "jsqr": "^1.4.0",
     "node-webpmux": "^3.2.1",
     "pino": "^10.4.0",
+    "protobufjs": "7.6.6",
     "qrcode": "^1.5.4",
     "qrcode-terminal": "^0.12.0",
+    "sharp": "0.35.6",
     "ytmusic-api": "^6.0.0"
   }
 }

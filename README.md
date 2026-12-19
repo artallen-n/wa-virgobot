@@ -5,8 +5,8 @@
 **Bot WhatsApp serba bisa berbahasa Indonesia: stiker, unduh media, alat gambar, ekonomi & game, sampai AI.**
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
-![Baileys](https://img.shields.io/badge/Baileys-7.0.2-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.42%20alpha-orange)
+![Baileys](https://img.shields.io/badge/Baileys-7.2.4-25D366?logo=whatsapp&logoColor=white)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.44%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -181,11 +181,11 @@ Sesi login disimpan di folder `auth/`. **Jangan di-commit atau dibagikan.** Siap
 
 ### Stiker Telegram `.tg` dan `.tgzip` (alias `.tgzip`: `.tgz` `.tgdl`; `.tgfps` untuk `.tgsetfps`)
 
-Ubah pack stiker Telegram jadi stiker WhatsApp (`.tg`), atau unduh isi aslinya sebagai ZIP (`.tgzip`, alias `.tgz` `.tgdl`). Isi dulu env `TELEGRAM_BOT_TOKEN` (token bot dari @BotFather) di `start.bat`/`start.sh`, lalu restart bot.
+Ubah pack stiker Telegram jadi **sticker pack WhatsApp** (`.tg`, satu pack per batch), atau unduh isi aslinya sebagai ZIP (`.tgzip`, alias `.tgz` `.tgdl`). Isi dulu env `TELEGRAM_BOT_TOKEN` (token bot dari @BotFather) di `start.bat`/`start.sh`, lalu restart bot.
 
 | Ketik | Yang terjadi |
 |---|---|
-| `.tg https://t.me/addstickers/NamaPack` | Ubah batch **1** (stiker ke-1 s.d. ke-30) jadi stiker WhatsApp dengan nama pack & author global dari `.setpack`/`.setauthor` |
+| `.tg https://t.me/addstickers/NamaPack` | Ubah batch **1** (stiker ke-1 s.d. ke-30) jadi 1 sticker pack WhatsApp dengan nama pack & author global dari `.setpack`/`.setauthor` |
 | `.tg NamaPack 1 default` | Ubah batch 1, nama pack ikut judul pack Telegram (author tetap dari `.setauthor`) |
 | `.tg NamaPack 2 Lucu\|Budi` | Ubah batch 2 (stiker ke-31 s.d. ke-60) dengan nama pack/author khusus |
 | `.tg NamaPack 4` | Ubah batch 4 (stiker ke-91 s.d. ke-120, untuk pack berisi 120 stiker) |
@@ -195,7 +195,8 @@ Ubah pack stiker Telegram jadi stiker WhatsApp (`.tg`), atau unduh isi aslinya s
 - `.tg` **selalu** mengubah ke stiker WhatsApp (tanpa argumen batch = batch 1); untuk unduh ZIP pakai perintah terpisah `.tgzip <link|nama pack>`.
 - Batch berukuran 30 stiker dan mencakup semua stiker pack: batch 1 = 1-30, batch 2 = 31-60, batch 3 = 61-90, dst. (mis. pack 120 stiker = 4 batch). Nomor batch boleh diletakkan di awal atau akhir argumen nama pack.
 - Penamaan EXIF: tanpa argumen nama = pakai nama pack & author global (`config.json`, diatur lewat `.setpack`/`.setauthor`); `default` = nama pack mengikuti judul pack Telegram (author tetap global); `<pack>\|<author>` = nama pack dan author khusus (keduanya wajib diisi).
-- Setelah proses batch selesai, bot mengirim pesan ringkasan (jumlah terkirim/gagal/dilewati) dan petunjuk batch berikutnya bila masih ada.
+- Hasil tiap batch dikirim sebagai **satu sticker pack** (pesan pack yang bisa dibuka lalu disimpan), bukan stiker satu per satu. Butuh Baileys 7.2+ dan `sharp` (keduanya sudah ada di `package.json`; jalankan `npm install` setelah pembaruan). Gambar yang persis sama dalam satu batch dilewati (Baileys menolak pack berisi stiker kembar). Bila pengiriman pack gagal, bot otomatis kembali mengirim stiker satu per satu dan ringkasan menyebutnya.
+- Setelah proses batch selesai, bot mengirim pesan ringkasan (jumlah terkirim/gagal/dilewati/kembar) dan petunjuk batch berikutnya bila masih ada.
 - Stiker statis dan animasi didukung; **transparansi dipertahankan**, dan setiap frame animasi WebP diberi bit *no-blend* supaya tidak ada bekas frame lama (ghosting). Ukuran akhir mengikuti batas stiker bot (990 KB).
 - FPS animasi hasil `.tg` diatur owner lewat `.tgsetfps <1-30>` (bawaan 20, disimpan di `config.json: tgFps`; terpisah dari `.setfps` yang batasnya 20).
 - **`.tgs` (Lottie)** belum bisa dirender jadi stiker WhatsApp; saat konversi file `.tgs` dilewati dan dilaporkan di ringkasan batch (di `.tgzip` file aslinya tetap ikut).

@@ -13,7 +13,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | Folder | Perintah | Jenis |
 |---|---|---|
 | `stiker/` | .s .sd .sa .sad .smix .smixd .sbs* .sc* .smeme .smemed .swm .setpack .setauthor .setlimitsa .setfps .setsmix | direct |
-| `tg/` (+`args.js` `telegram.js` `zip.js`) | .tg (ubah batch stiker statis/animasi Telegram jadi stiker WhatsApp; batch 30-an mencakup semua stiker, tanpa argumen nama = pack global `.setpack`/`.setauthor`, `default` = judul pack Telegram) .tgzip (unduh semua stiker asli pack jadi ZIP) .tgsetfps (owner; fps animasi `.tg` 1-30, bawaan 20) | direct |
+| `tg/` (+`args.js` `telegram.js` `zip.js`) | .tg (ubah batch stiker statis/animasi Telegram jadi 1 sticker pack WhatsApp per batch; batch 30-an mencakup semua stiker, tanpa argumen nama = pack global `.setpack`/`.setauthor`, `default` = judul pack Telegram) .tgzip (unduh semua stiker asli pack jadi ZIP) .tgsetfps (owner; fps animasi `.tg` 1-30, bawaan 20) | direct |
 | `konversi/` | .toimg .togif .tovid .tomp3 .pudin .burikin | direct |
 | `unduh/` | .dl .dla .play .spotify .nndsearch .sauce .del .fb .ig .yt .tt .x .nnd (+ `kit.js`: balasan angka/pilihan) | direct |
 | `gambar/` | .pin .pixiv .nsfw (termasuk ugoira Pixiv → video) | direct |

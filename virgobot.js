@@ -78,7 +78,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.42 alpha'
+const BOT_VERSION = '1.5.44 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -1457,7 +1457,7 @@ async function start() {
   // Lihat THIRD_PARTY_NOTICES.md.
   const origSend = sock.sendMessage.bind(sock)
   sock.sendMessage = async (jid, content, opts) => {
-    const hasMedia = !!(content && (content.sticker || content.image || content.video || content.audio || content.document))
+    const hasMedia = !!(content && (content.sticker || content.image || content.video || content.audio || content.document || content.stickerPack))
     if (hasMedia) await refreshSessions(sock, jid)
     const sent = await origSend(jid, content, opts)
     if (sent && sent.key && sent.key.id && sent.message) cacheSent(sent.key.id, sent.message)

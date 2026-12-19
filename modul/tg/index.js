@@ -2,6 +2,7 @@
 // "direct": konteks lengkap (sock, msg, m, jid, isGroup, isOwner, from, text, first, arg, cmd, send, reply, react, submit, cutNotice).
 // Token bot Telegram dari env TELEGRAM_BOT_TOKEN (core.PENGATURAN.v.telegram_bot_token); tidak pernah dicetak.
 const fs = require('fs')
+const crypto = require('crypto')
 const { aliasTeks } = require('../_inti/alias')
 const { USAGE_TG, USAGE_TGZIP, USAGE_TGFPS, batchRange, jumlahBatch, parseTgArg, parseZipArg } = require('./args')
 const { buatZip } = require('./zip')
@@ -148,7 +149,8 @@ module.exports = (api) => {
     })
   }
 
-  // Mode konversi: batch ke-n (30 stiker per batch, mencakup semua stiker pack) -> stiker WhatsApp.
+  // Mode konversi: batch ke-n (30 stiker per batch, mencakup semua stiker pack) -> satu sticker pack WhatsApp
+  // (Baileys >= 7.2: `stickerPack`). Bila pengiriman pack gagal, jatuh ke kirim satu per satu seperti dulu.
   function cmd_konversi(mctx, token, parsed) {
     const { from, msg, reply, react, send, submit } = mctx
     const { FINAL_MAX_BYTES, S_MAX_SECONDS, addExif, cleanTmp, loadConf, log, makeTgWebp, probeDuration, probeFps, secs, toStickerImage, uid } = core
@@ -159,6 +161,10 @@ module.exports = (api) => {
       let terkirim = 0
       let gagal = 0
       let dilewati = 0
+      let kembar = 0
+      let mode = 'pack'
+      let meta = null
+      const kumpul = [] // hasil konversi siap kirim: { buf, emoji, nomor }
       let set = null
       try {
         const conf = loadConf()
@@ -180,7 +186,7 @@ module.exports = (api) => {
         // Penamaan EXIF: tanpa argumen nama = global (.setpack/.setauthor); default = judul pack Telegram + author global; custom = <pack>|<author>.
         const packGlobal = String(conf.pack || '').trim().slice(0, 40) || 'Stiker Bot'
         const authorGlobal = String(conf.author || '').trim().slice(0, 40) || 'Bot'
-        const meta = parsed.naming === 'custom'
+        meta = parsed.naming === 'custom'
           ? { pack: parsed.pack, author: parsed.author }
           : parsed.naming === 'default'
             ? { pack: judulPack(set), author: authorGlobal }
@@ -195,7 +201,8 @@ module.exports = (api) => {
             log(`⚠️ .tg ${set.name} #${nomor}: .tgs (Lottie) belum didukung, dilewati`)
             continue
           }
-          const inF = `tmp/${p}.${ext}`
+          // Akhiran _src: stiker statis Telegram berekstensi .webp, sama dengan output; tanpa ini ffmpeg membaca dan menulis file yang sama lalu gagal.
+          const inF = `tmp/${p}_src.${ext}`
           const outF = `tmp/${p}.webp`
           try {
             const f = await klien.filePath(st.file_id)
@@ -216,10 +223,8 @@ module.exports = (api) => {
             await addExif(outF, meta.pack, meta.author, emojiStiker(st))
             const finalBytes = fs.statSync(outF).size
             if (finalBytes > FINAL_MAX_BYTES) throw new Error(`ukuran akhir ${(finalBytes / 1000).toFixed(0)} KB melebihi 990 KB`)
-            await send({ sticker: fs.readFileSync(outF) }, terkirim === 0 ? { quoted: msg } : {})
-            terkirim++
-            if (terkirim % 5 === 0) log(`📨 .tg ${set.name}: ${terkirim} stiker terkirim...`)
-            await jeda(JEDA_KIRIM_MS)
+            kumpul.push({ buf: fs.readFileSync(outF), emoji: emojiStiker(st), nomor })
+            if (kumpul.length % 5 === 0) log(`🔄 .tg ${set.name}: ${kumpul.length} stiker selesai dikonversi...`)
           } catch (e) {
             gagal++
             log(`❌ .tg ${set.name} #${nomor} gagal: ${String(e.message).split('\n')[0]}`)
@@ -228,13 +233,57 @@ module.exports = (api) => {
           }
         }
 
+        // Kirim hasil batch sebagai satu sticker pack. Gambar kembar dibuang karena Baileys menolak pack berisi stiker identik.
+        if (kumpul.length) {
+          const unik = []
+          const sudah = new Set()
+          for (const k of kumpul) {
+            const h = crypto.createHash('sha256').update(k.buf).digest('hex')
+            if (sudah.has(h)) {
+              kembar++
+              log(`⚠️ .tg ${set.name} #${k.nomor}: gambar sama dengan stiker sebelumnya, dilewati`)
+              continue
+            }
+            sudah.add(h)
+            unik.push(k)
+          }
+          try {
+            log(`📦 .tg ${set.name}: mengirim pack \"${meta.pack}\" (${unik.length} stiker)`)
+            await send({
+              stickerPack: {
+                name: meta.pack,
+                publisher: meta.author,
+                cover: unik[0].buf,
+                stickers: unik.map((k) => ({ data: k.buf, emojis: [k.emoji] })),
+              },
+            }, { quoted: msg })
+            terkirim = unik.length
+            log(`📨 .tg ${set.name}: pack terkirim (${unik.length} stiker)`)
+          } catch (e) {
+            mode = 'satuan'
+            log(`⚠️ .tg ${set.name}: pack gagal (${String(e.message).split('\n')[0]}), kirim satu per satu`)
+            for (const k of unik) {
+              try {
+                await send({ sticker: k.buf }, terkirim === 0 ? { quoted: msg } : {})
+                terkirim++
+                await jeda(JEDA_KIRIM_MS)
+              } catch (e2) {
+                gagal++
+                log(`❌ .tg ${set.name} #${k.nomor} gagal kirim: ${String(e2.message).split('\n')[0]}`)
+              }
+            }
+          }
+        }
+
         // Selalu ada pesan informasi setelah proses batch selesai.
         const labelBatch = `Batch ${parsed.batch}/${totalBatch}`
         if (terkirim > 0) {
-          const rinci = [`✅ ${terkirim} terkirim`]
+          const rinci = [mode === 'pack' ? `✅ ${terkirim} stiker dalam 1 pack` : `✅ ${terkirim} terkirim satu per satu (pack gagal terkirim)`]
           if (gagal) rinci.push(`❌ ${gagal} gagal`)
           if (dilewati) rinci.push(`⚠️ ${dilewati} .tgs (Lottie) dilewati`)
+          if (kembar) rinci.push(`🔁 ${kembar} kembar dilewati`)
           let teks = `✅ ${labelBatch} *${set.title}* selesai: ${rinci.join(', ')}.`
+          if (mode === 'pack') teks += `\nPack: *${meta.pack}* — buka pesan pack di atas lalu simpan.`
           if (parsed.batch < totalBatch) {
             const argNama = parsed.naming === 'default' ? ' default' : parsed.naming === 'custom' ? ` ${parsed.pack}|${parsed.author}` : ''
             teks += `\nLanjut: *.tg ${set.name} ${parsed.batch + 1}${argNama}*`
@@ -245,7 +294,7 @@ module.exports = (api) => {
         } else {
           await reply(`❌ ${labelBatch} *${set.title}* gagal: ${gagal} stiker tidak bisa dikonversi.`).catch(() => {})
         }
-        log(`✅ .tg ${set.name} batch ${parsed.batch}: ${terkirim} terkirim, ${gagal} gagal, ${dilewati} dilewati (${secs(Date.now() - t0)} dtk)`)
+        log(`✅ .tg ${set.name} batch ${parsed.batch}: ${terkirim} terkirim (${mode}), ${gagal} gagal, ${dilewati} dilewati, ${kembar} kembar (${secs(Date.now() - t0)} dtk)`)
       } catch (e) {
         const alasan = String(e.message).split('\n')[0]
         log(`❌ .tg ${parsed.source} gagal: ${alasan}`)
@@ -288,8 +337,8 @@ module.exports = (api) => {
     name: 'tg',
     menuOrder: 11,
     menus: {
-      stiker: (cf) => `▸ *.tg <link|nama pack> [batch] [default|<pack>|<author>]*${alias('.tg')} — ubah pack stiker Telegram jadi stiker WhatsApp (statis/animasi, fps ${cf.tgFps})
-   Batch 1 = stiker 1-30, 2 = 31-60, dst. sesuai jumlah stiker (bawaan 1; mis. 120 stiker = 4 batch)
+      stiker: (cf) => `▸ *.tg <link|nama pack> [batch] [default|<pack>|<author>]*${alias('.tg')} — ubah pack stiker Telegram jadi sticker pack WhatsApp (statis/animasi, fps ${cf.tgFps})
+   Batch 1 = stiker 1-30, 2 = 31-60, dst. sesuai jumlah stiker (bawaan 1; mis. 120 stiker = 4 batch); tiap batch dikirim sebagai 1 sticker pack
    Tanpa argumen nama: nama pack & author ikut *.setpack*/*.setauthor* (global)
    *default* = nama pack ikut judul pack Telegram (author tetap dari *.setauthor*); atau *<pack>|<author>*
    Contoh: *.tg NamaPack* (batch 1) · *.tg NamaPack 2 default* · *.tg NamaPack 1 Lucu|Budi*
