@@ -165,6 +165,44 @@ function isAnimatedWebp(buf) {
     buf.slice(12, 16).toString() === 'VP8X' && (buf[20] & 0x02) !== 0
 }
 
+// Set bit no-blend (0x02) di flags ANMF untuk frame WebP animasi yang menutupi seluruh kanvas.
+// Encoder ffmpeg/libwebp menulis frame penuh dengan mode blend aktif; decoder yang menghormati blend
+// mempertahankan piksel frame lama di area transparan frame baru -> meninggalkan jejak (ghosting).
+// Frame penuh dengan no-blend mengganti seluruh kanvas (termasuk mengosongkan piksel transparan).
+// Ukuran file tidak berubah. Mengembalikan jumlah frame ANMF yang ditemukan.
+function patchNoBlendWebp(file) {
+  try {
+    const buf = fs.readFileSync(file)
+    if (buf.length < 12 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WEBP') return 0
+    let width = 0, height = 0, frames = 0, changed = 0
+    let p = 12
+    while (p + 8 <= buf.length) {
+      const type = buf.toString('ascii', p, p + 4)
+      const size = buf.readUInt32LE(p + 4)
+      if (p + 8 + size > buf.length) break
+      const d = p + 8
+      if (type === 'VP8X' && size >= 10) {
+        width = buf.readUIntLE(d + 4, 3) + 1
+        height = buf.readUIntLE(d + 7, 3) + 1
+      } else if (type === 'ANMF' && size >= 16) {
+        frames++
+        const x = buf.readUIntLE(d, 3) * 2
+        const y = buf.readUIntLE(d + 3, 3) * 2
+        const w = buf.readUIntLE(d + 6, 3) + 1
+        const h = buf.readUIntLE(d + 9, 3) + 1
+        const full = width > 0 && height > 0 && x === 0 && y === 0 && w === width && h === height
+        if (full && (buf[d + 15] & 0x02) === 0) { buf[d + 15] |= 0x02; changed++ }
+      }
+      p += 8 + size + (size & 1)
+    }
+    if (changed) fs.writeFileSync(file, buf)
+    return frames
+  } catch (e) {
+    log(`⚠️ Patch no-blend WebP gagal: ${String(e.message).split('\n')[0]}`)
+    return 0
+  }
+}
+
 // node-webpmux 3.x: getFrameData() wajib didahului Image.initLib() (sekali saja)
 let webpmuxLibReady = null
 function initWebpmuxLib() {
@@ -551,7 +589,10 @@ async function compressSticker(input, output, duration, srcFps, opts = {}) {
   let cKey = null
   try {
     cKey = core.cacheKey('stiker', await core.fileSha256(input), duration.toFixed(2), fpsFocus, fixedFps, srcFps, vfMaker.name || 'vf', maxBytes, ...(decodeArgs.length ? [decodeArgs.join(' ')] : []))
-    if (core.cacheLookup(cKey, output, 'hasil stiker')) return
+    if (core.cacheLookup(cKey, output, 'hasil stiker')) {
+      patchNoBlendWebp(output) // cache lama bisa belum punya bit no-blend
+      return
+    }
   } catch (e) { log(`⚠️ Cache stiker dilewati: ${e.message}`); cKey = null }
   let ladder = buildLadder(fpsFocus, fixedFps, srcFps)
   if (opts.noAnim || !(await hasAnimEncoder())) ladder = ladder.filter((s) => s.enc !== 'anim')
@@ -619,6 +660,7 @@ async function compressSticker(input, output, duration, srcFps, opts = {}) {
     }
     const chosen = tries.get(best)
     fs.copyFileSync(chosen.file, output)
+    patchNoBlendWebp(output)
     log(`✅ ${stageDesc(ladder[best])}, ${(chosen.bytes / 1000).toFixed(0)} KB dipakai`)
     if (cKey) core.cacheStore(cKey, output, 'hasil stiker')
   } finally { cleanup() }
