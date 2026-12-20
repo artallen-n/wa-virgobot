@@ -7,6 +7,7 @@ const { aliasTeks } = require('../_inti/alias')
 const { USAGE_TG, USAGE_TGZIP, USAGE_TGFPS, batchRange, jumlahBatch, parseTgArg, parseZipArg } = require('./args')
 const { buatZip } = require('./zip')
 const { buatKlien } = require('./telegram')
+const { siapkanWebm } = require('./webm')
 
 const JEDA_KIRIM_MS = 400 // jeda antar stiker terkirim supaya tidak membanjiri WhatsApp
 const PARALEL_UNDUH_ZIP = 3
@@ -209,11 +210,9 @@ module.exports = (api) => {
             const asli = await klien.unduh(f.file_path)
             fs.writeFileSync(inF, asli)
             if (st.is_video || ext === 'webm') {
-              const rawDur = await probeDuration(inF)
-              const srcFps = await probeFps(inF)
-              const duration = Math.min(S_MAX_SECONDS, rawDur)
-              if (!(duration >= 0.1)) throw new Error('durasi video tidak terbaca')
-              await makeTgWebp(inF, outF, duration, srcFps, fps)
+              const w = await siapkanWebm(core, inF, p, S_MAX_SECONDS)
+              log(`🎞️ .tg ${set.name} #${nomor}: ${w.frames} frame, ${w.duration.toFixed(2)} dtk${w.diam ? ' (video 1-2 frame, dijadikan loop 1 dtk)' : ''}`)
+              await makeTgWebp(w.input, outF, w.duration, w.srcFps, w.fps || fps)
               const frames = patchNoBlend(outF)
               if (frames === 0) log(`⚠️ .tg ${set.name} #${nomor}: hasil tidak punya frame animasi`)
             } else {
