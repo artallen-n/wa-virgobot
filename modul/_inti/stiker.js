@@ -854,34 +854,74 @@ async function relaySound(sock, jid, content) {
 // ===== Helper .smeme =====
 // Font: taruh file .ttf bernama meme.ttf di folder bot (sejajar dengan botwa.js)
 const MEME_FONT = './meme.ttf'
+// Tata letak teks: ukuran font lebih kecil dan baris dipecah berdasarkan lebar asli (bukan jumlah huruf),
+// supaya lebih banyak kata muat dalam satu baris sebelum turun ke bawah.
+const MEME_UKURAN_MAKS = 0.095
+const MEME_LEBAR_MAKS = 0.94
+const MEME_BARIS_MAKS = 4
+const MEME_TINGGI_MAKS = 0.3
+const MEME_UKURAN_MIN = 12
+const MEME_SPASI = 0.235
+const MEME_HURUF_CADANGAN = 46
 
-function wrapMeme(text, maxChars) {
+function memeBorderW(size) {
+  return Math.max(2, Math.round(size * 0.08))
+}
+
+// Perkiraan lebar kata pada ukuran font 100 (dipakai bila pengukuran ffmpeg gagal)
+function memeWordFallback(word) {
+  return Math.max(1, word.length) * MEME_HURUF_CADANGAN
+}
+
+function memeWrapWidth(text, size, maxWidth, wordWidths) {
   const words = text.split(/\s+/).filter(Boolean)
+  const spasi = size * MEME_SPASI
+  const lebar = (w) => ((wordWidths.get(w) || memeWordFallback(w)) * size) / 100
   const lines = []
   let cur = ''
-  for (let w of words) {
+  let curW = 0
+  const add = (w, ww) => {
+    if (!cur) { cur = w; curW = ww }
+    else if (curW + spasi + ww <= maxWidth) { cur += ' ' + w; curW += spasi + ww }
+    else { lines.push(cur); cur = w; curW = ww }
+  }
+  for (const raw of words) {
+    const ww = lebar(raw)
+    if (ww <= maxWidth) { add(raw, ww); continue }
+    // Kata terlalu panjang: pecah jadi beberapa potongan tanpa menyisipkan spasi
+    const perChar = ww / raw.length
+    const maxChars = Math.max(1, Math.floor(maxWidth / perChar))
+    let w = raw
     while (w.length > maxChars) {
-      if (cur) { lines.push(cur); cur = '' }
-      lines.push(w.slice(0, maxChars)); w = w.slice(maxChars)
+      if (cur) { lines.push(cur); cur = ''; curW = 0 }
+      lines.push(w.slice(0, maxChars))
+      w = w.slice(maxChars)
     }
-    if (!cur) cur = w
-    else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w
-    else { lines.push(cur); cur = w }
+    if (w) add(w, perChar * w.length)
   }
   if (cur) lines.push(cur)
   return lines
 }
 
-// Perkiraan awal: ukuran font + pemotongan baris (nanti dikoreksi dengan ukuran asli)
-function memeLayout(text, W, H) {
-  const limitH = H * 0.3
-  for (let size = Math.round(W * 0.12); size >= 12; size -= 2) {
-    const maxChars = Math.max(1, Math.floor((W * 0.92) / (size * 0.62)))
-    const lines = wrapMeme(text, maxChars)
-    if (lines.length <= 4 && lines.length * size * 1.25 <= limitH) return { size, lines }
+function memePlan(blocks, W, H, maxSize, wordWidths) {
+  const limitH = H * MEME_TINGGI_MAKS
+  for (let size = maxSize; size >= MEME_UKURAN_MIN; size--) {
+    const maxWidth = W * MEME_LEBAR_MAKS - memeBorderW(size) * 2
+    const planned = []
+    let ok = true
+    for (const b of blocks) {
+      const lines = memeWrapWidth(b.text, size, maxWidth, wordWidths)
+      if (lines.length > MEME_BARIS_MAKS || lines.length * size * 1.25 > limitH) { ok = false; break }
+      planned.push({ ...b, lines })
+    }
+    if (ok) return { size, blocks: planned }
   }
-  const maxChars = Math.max(1, Math.floor((W * 0.92) / (12 * 0.62)))
-  return { size: 12, lines: wrapMeme(text, maxChars).slice(0, 4) }
+  const size = MEME_UKURAN_MIN
+  const maxWidth = W * MEME_LEBAR_MAKS - memeBorderW(size) * 2
+  return {
+    size,
+    blocks: blocks.map((b) => ({ ...b, lines: memeWrapWidth(b.text, size, maxWidth, wordWidths).slice(0, MEME_BARIS_MAKS) })),
+  }
 }
 
 // drawtext biasa memusatkan kotak teks, tapi baris di dalamnya rata kiri. Supaya tiap baris rata tengah:
@@ -914,20 +954,31 @@ function memeDrawFilters(block, size, bw, margin, native) {
   })
 }
 
-// Ukur lebar teks sebenarnya (px, di ukuran font 100) lewat ffmpeg. null kalau gagal.
+// Ukur lebar teks sebenarnya (px, di ukuran font 100) lewat ffmpeg (filter bbox).
+// cropdetect tidak dipakai karena kadang melaporkan tinggi negatif untuk teks pendek.
 async function measureMemeWidth(textFile, lineCount) {
   try {
     const rows = lineCount * 150 + 80
     const { stderr } = await execFileP('ffmpeg', [
-      '-hide_banner', '-f', 'lavfi', '-i', `color=c=black:s=4000x${rows}:r=10:d=1`,
-      '-vf', `drawtext=fontfile=${MEME_FONT}:textfile=${textFile}:expansion=none:fontsize=100:fontcolor=white:x=40:y=40,cropdetect=limit=0.1:round=1:reset=0`,
-      '-f', 'null', '-',
+      '-hide_banner', '-f', 'lavfi', '-i', `color=c=black:s=8000x${rows}:r=10:d=1`,
+      '-vf', `drawtext=fontfile=${MEME_FONT}:textfile=${textFile}:expansion=none:fontsize=100:fontcolor=white:x=40:y=40,bbox=min_val=20`,
+      '-frames:v', '1', '-f', 'null', '-',
     ], { maxBuffer: 4 * 1024 * 1024 })
-    const all = [...String(stderr).matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)]
+    const all = [...String(stderr).matchAll(/x1:\d+ x2:\d+ y1:\d+ y2:\d+ w:(\d+) h:\d+/g)]
     if (!all.length) return null
     const w = Number(all[all.length - 1][1])
     return w > 0 ? w : null
   } catch { return null }
+}
+
+function memeMaxSizeForWidth(wRef, W) {
+  const avail = W * MEME_LEBAR_MAKS
+  let sz = Math.floor(avail / (wRef / 100 + 0.16))
+  while (sz > 10) {
+    if ((wRef / 100) * sz + memeBorderW(sz) * 2 <= avail) break
+    sz--
+  }
+  return Math.max(10, sz)
 }
 
 function memeFit(info) {
@@ -938,27 +989,49 @@ function memeFit(info) {
 }
 
 async function buildMemeOverlay(prefix, topT, botT, W, H) {
-  const blocks = []
-  let size = Infinity
+  const entries = [['top', topT], ['bot', botT]]
+    .filter(([, text]) => text)
+    .map(([name, text]) => ({ name, text }))
+  // Ukur lebar tiap kata sekali (pada ukuran font 100) supaya pemotongan baris mengikuti lebar asli font
+  const wordWidths = new Map()
+  const measureFile = `tmp/${prefix}_ukur.txt`
+  for (const b of entries) {
+    for (const w of b.text.split(/\s+/).filter(Boolean)) {
+      if (wordWidths.has(w)) continue
+      fs.writeFileSync(measureFile, w, 'utf8')
+      const wRef = await measureMemeWidth(measureFile, 1)
+      wordWidths.set(w, wRef || memeWordFallback(w))
+    }
+  }
+  const maxSize = Math.max(MEME_UKURAN_MIN, Math.round(W * MEME_UKURAN_MAKS))
+  let plan = memePlan(entries, W, H, maxSize, wordWidths)
+  let size = plan.size
+  // Koreksi dengan lebar baris asli; bila perlu mengecil, susun ulang barisnya pada ukuran baru
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let fit = size
+    for (const b of plan.blocks) {
+      const file = `tmp/${prefix}_${b.name}.txt`
+      fs.writeFileSync(file, b.lines.join('\n'), 'utf8')
+      const wRef = await measureMemeWidth(file, b.lines.length)
+      if (wRef) fit = Math.min(fit, memeMaxSizeForWidth(wRef, W))
+    }
+    if (fit >= size) break
+    plan = memePlan(entries, W, H, fit, wordWidths)
+    size = plan.size
+  }
   const memeNative = await memeSupportsTextAlign()
-  for (const [name, text] of [['top', topT], ['bot', botT]]) {
-    if (!text) continue
-    const lay = memeLayout(text, W, H)
-    const file = `tmp/${prefix}_${name}.txt`
-    fs.writeFileSync(file, lay.lines.join('\n'), 'utf8')
-    let sz = lay.size
-    const wRef = await measureMemeWidth(file, lay.lines.length)
-    if (wRef) sz = Math.min(sz, Math.floor((W * 0.94) / (wRef / 100 + 0.16)))
-    size = Math.min(size, Math.max(10, sz))
-    const lineFiles = memeNative ? [] : lay.lines.map((ln, i) => {
-      const lf = `tmp/${prefix}_${name}${i}.txt`
+  const blocks = []
+  for (const b of plan.blocks) {
+    const file = `tmp/${prefix}_${b.name}.txt`
+    fs.writeFileSync(file, b.lines.join('\n'), 'utf8')
+    const lineFiles = memeNative ? [] : b.lines.map((ln, i) => {
+      const lf = `tmp/${prefix}_${b.name}${i}.txt`
       fs.writeFileSync(lf, ln, 'utf8')
       return lf
     })
-    blocks.push({ name, file, lineFiles })
+    blocks.push({ name: b.name, file, lineFiles })
   }
-  if (!Number.isFinite(size)) size = 32
-  const bw = Math.max(2, Math.round(size * 0.08))
+  const bw = memeBorderW(size)
   const margin = Math.round(H * 0.03)
   const filters = blocks.flatMap((b) => memeDrawFilters(b, size, bw, margin, memeNative))
   return { size, filters }

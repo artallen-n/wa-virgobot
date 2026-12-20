@@ -498,7 +498,7 @@ module.exports = (api) => {
             if (!audioMsg && soundSha) throw new Error('audio stiker ini tidak terbaca. Kirim ulang stikernya, lalu coba lagi')
             const maxSec = audioMsg ? loadConf().limitSa : S_MAX_SECONDS
             let fellBack = false
-            await cachedProduce('.smeme', [audioMsg ? 'stiker-suara-v4' : 'stiker-anim-v3', bufSha(webpBuf), topT, botT, maxSec, webpMaxBytes()], outF, async () => {
+            await cachedProduce('.smeme', [audioMsg ? 'stiker-suara-v5' : 'stiker-anim-v4', bufSha(webpBuf), topT, botT, maxSec, webpMaxBytes()], outF, async () => {
               let keptMotion = false
               if (animated) {
                 const decoded = `tmp/${prefix}_dec.mov`
@@ -537,7 +537,7 @@ module.exports = (api) => {
           } else {
             const png = `tmp/${prefix}.png`
             let size = 'cache'
-            await cachedProduce('.smeme', ['stiker', bufSha(webpBuf), topT, botT], outF, async () => {
+            await cachedProduce('.smeme', ['stiker-v2', bufSha(webpBuf), topT, botT], outF, async () => {
               await webpToPng(srcWebp, png)
               size = `${await renderMemeStillWebp(png, outF, prefix, topT, botT)}px`
             })
@@ -552,7 +552,7 @@ module.exports = (api) => {
           fs.writeFileSync(inF, buf)
           if (motion) {
             let info = 'dari cache'
-            await cachedProduce('.smeme', ['gerak-v3', bufSha(buf), topT, botT, S_MAX_SECONDS, webpMaxBytes()], outF, async () => {
+            await cachedProduce('.smeme', ['gerak-v4', bufSha(buf), topT, botT, S_MAX_SECONDS, webpMaxBytes()], outF, async () => {
               const rawDur = await probeDuration(inF)
               const duration = Math.min(S_MAX_SECONDS, rawDur)
               if (duration < 0.2) throw new Error('durasi tidak terbaca')
@@ -567,7 +567,7 @@ module.exports = (api) => {
             log(`✅ .smeme video/gif terkirim (${info})`)
           } else {
             let info = 'dari cache'
-            await cachedProduce('.smeme', ['diam', bufSha(buf), topT, botT], outF, async () => {
+            await cachedProduce('.smeme', ['diam-v2', bufSha(buf), topT, botT], outF, async () => {
               info = `font ${await renderMemeStillWebp(inF, outF, prefix, topT, botT)}px`
             })
             await addExif(outF, meta.pack, meta.author, '🤖')
@@ -607,7 +607,7 @@ module.exports = (api) => {
           const inF = `tmp/${prefix}_in.mp4`; const midF = `tmp/${prefix}_mid.mp4`
           const buf = await downloadMediaMessage(video.target, 'buffer', {}, { reuploadRequest: sock.updateMediaMessage })
           fs.writeFileSync(inF, buf)
-          await cachedProduce('.smemed', ['video-v3', bufSha(buf), topT, botT, SD_MAX_SECONDS, loadConf().fps, webpMaxBytes()], outF, async () => {
+          await cachedProduce('.smemed', ['video-v4', bufSha(buf), topT, botT, SD_MAX_SECONDS, loadConf().fps, webpMaxBytes()], outF, async () => {
             const rawDur = await probeDuration(inF)
             const duration = Math.min(SD_MAX_SECONDS, rawDur)
             if (duration < 0.2) throw new Error('durasi tidak terbaca')
@@ -624,7 +624,7 @@ module.exports = (api) => {
           if (!audioMsg && soundSha) throw new Error('audio stiker ini tidak terbaca. Kirim ulang stikernya, lalu coba lagi')
           const decoded = `tmp/${prefix}_dec.mov`; const midF = `tmp/${prefix}_mid.mov`
           const maxSec = audioMsg ? loadConf().limitSa : SD_MAX_SECONDS
-          await cachedProduce('.smemed', ['stiker-v3', bufSha(buf), topT, botT, maxSec, loadConf().fps, webpMaxBytes(), audioMsg ? 'suara' : 'senyap'], outF, async () => {
+          await cachedProduce('.smemed', ['stiker-v4', bufSha(buf), topT, botT, maxSec, loadConf().fps, webpMaxBytes(), audioMsg ? 'suara' : 'senyap'], outF, async () => {
             await animatedWebpToGif(buf, decoded, prefix, { alpha: true, maxMs: maxSec * 1000, minMs: 0 })
             const duration = Math.min(maxSec, await probeDuration(decoded))
             if (!(duration > 0)) throw new Error('durasi stiker tidak terbaca')
