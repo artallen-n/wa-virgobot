@@ -132,7 +132,7 @@ function collectTargets(arg, ctx) {
 // Dipakai saat stiker itu di-reply, karena quote WhatsApp bisa tidak membawa audio.
 const incomingStickers = new Map()
 function rememberIncomingSticker(msg) {
-  const im = msg.message?.ephemeralMessage?.message || msg.message
+  const im = core.unwrapDoc(msg.message)
   if (!im?.stickerMessage?.audioMessage) return
   incomingStickers.set(msg.key.id, { key: msg.key, message: { stickerMessage: im.stickerMessage } })
   if (incomingStickers.size > 400) incomingStickers.delete(incomingStickers.keys().next().value)

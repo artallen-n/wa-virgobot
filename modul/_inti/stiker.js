@@ -2,80 +2,9 @@
 // Di-require langsung oleh virgobot.js (bukan modul perintah). core.X = fungsi/variabel milik file lain, dibaca saat dipakai.
 
 module.exports = (core) => {
-const { FFMPEG_TIMEOUT_MS, FINAL_MAX_BYTES, Reader, SA_USE_SIDECAR, Writer, cmdTimeout, crypto, downloadMediaMessage, execFileP, fs, loadConf, log, pino, prepareWAMessageMedia, proto, secs, spawn, webpmux } = core
-// ===== Patch protobuf stiker audio (encode) =====
-// Atribusi: pendekatan menimpa proto.Message.encode untuk menyisipkan envelope field 134 (134 -> 1 -> 26 -> 26)
-// mengacu pada coelhobugado/whatsapp-figurinhas-com-som (Gabriel Fonseca Silva, MIT), src/sound-sticker.ts.
-// Kode di bawah ditulis sendiri dengan Writer Baileys. Lihat THIRD_PARTY_NOTICES.md.
-const origEncode = proto.Message.encode
-proto.Message.encode = function (message, writer) {
-  const sticker = message && message.stickerMessage
-  if (!sticker || !sticker.audioMessage) return origEncode.call(this, message, writer)
-
-  const w = writer || Writer.create()
-  const sw = proto.Message.StickerMessage.encode(sticker)
-  sw.uint32((26 << 3) | 2).bytes(proto.Message.AudioMessage.encode(sticker.audioMessage).finish())
-  const stickerBytes = sw.finish()
-
-  const innerW = Writer.create()
-  innerW.uint32((26 << 3) | 2).bytes(stickerBytes)
-
-  const futureW = Writer.create()
-  futureW.uint32((1 << 3) | 2).bytes(innerW.finish())
-
-  w.uint32((134 << 3) | 2).bytes(futureW.finish())
-
-  if (message.messageContextInfo && proto.MessageContextInfo) {
-    w.uint32((35 << 3) | 2).bytes(proto.MessageContextInfo.encode(message.messageContextInfo).finish())
-  }
-  return w
-}
-
-// ===== Patch protobuf stiker audio (decode) =====
-// Baileys 7 tidak men-decode field 134, jadi audioMessage hilang dari stiker masuk.
-// Patch ini membaca field 134 secara manual (kebalikan dari patch encode di atas).
-
-// Atribusi: ide membaca envelope 134 secara manual lewat patch proto.Message.decode, serta nama helper `fieldBytes`,
-// mengacu pada coelhobugado/whatsapp-figurinhas-com-som (MIT), src/sound-sticker.ts. Implementasinya memakai Reader Baileys.
-// Ambil isi field wire-type-2 pertama dengan nomor tertentu
-function fieldBytes(buf, num) {
-  const r = new Reader(buf)
-  while (r.pos < r.len) {
-    const tag = r.uint32()
-    if (tag >>> 3 === num && (tag & 7) === 2) return r.bytes()
-    r.skipType(tag & 7)
-  }
-  return null
-}
-
-// Layout audio sticker: 134 -> 1 -> 26 (sticker) -> 26 (audio)
-function readAudioSticker(bytes) {
-  const fut = fieldBytes(bytes, 134); if (!fut) return null
-  const inner = fieldBytes(fut, 1); if (!inner) return null
-  const stk = fieldBytes(inner, 26); if (!stk) return null
-  const aud = fieldBytes(stk, 26); if (!aud) return null
-  return { stk, aud }
-}
-
-const origDecode = proto.Message.decode
-proto.Message.decode = function (input, length) {
-  const reader = input instanceof Reader ? input : Reader.create(input)
-  const start = reader.pos
-  const msg = origDecode.call(this, reader, length)
-  if (msg.stickerMessage?.audioMessage) return msg
-  const end = length === undefined ? reader.len : start + length
-  try {
-    const found = readAudioSticker(reader.buf.subarray(start, end))
-    if (found) {
-      const sticker = proto.Message.StickerMessage.decode(found.stk)
-      sticker.audioMessage = proto.Message.AudioMessage.decode(found.aud)
-      msg.stickerMessage = sticker
-    }
-  } catch (e) {
-    log(`⚠️ decode field 134 gagal: ${e.message}`)
-  }
-  return msg
-}
+const { FFMPEG_TIMEOUT_MS, FINAL_MAX_BYTES, cmdTimeout, crypto, downloadMediaMessage, execFileP, fs, loadConf, log, pino, secs, spawn, webpmux } = core
+// Stiker bersuara (audioStickerMessage / field 134) kini ditangani penuh oleh Baileys 7.2.4:
+// encode lewat opsi `sound` di sendMessage dan decode lewat proto.Message bawaan Baileys.
 const LINE = '═══════════════════════'
 const THIN = '───────────────────────'
 
@@ -531,11 +460,13 @@ async function hasAudioStream(file) {
 }
 
 async function makeOgg(input, output, duration) {
+  // Baileys/WhatsApp menolak suara stiker lebih dari 30 detik; beri sedikit ruang agar pas di batas.
+  const dur = Math.min(duration, 29.98)
   await execFileP('ffmpeg', [
     '-y', '-i', input, '-vn', '-map', '0:a:0',
     '-af', 'aresample=async=1:first_pts=0,apad',
     '-ac', '1', '-ar', '48000',
-    '-c:a', 'libopus', '-b:a', '32k', '-t', duration.toFixed(2), '-f', 'ogg', output,
+    '-c:a', 'libopus', '-b:a', '32k', '-t', dur.toFixed(2), '-f', 'ogg', output,
   ])
 }
 
@@ -746,61 +677,28 @@ async function makeTgWebp(input, output, duration, srcFps, fps) {
 }
 
 // ===== Stiker suara =====
-// Atribusi: struktur fungsi ini (urutan langkah, nama variabel, loop chunk 64 KiB) diadaptasi dari
-// computeAudioStreamingSidecar di WAudioSticker (t6mas, MIT): https://github.com/t6mas/WAudioSticker (node_engine/main.js).
-// Protokol stiker bersuara dan ide memvalidasi hash file terenkripsi (fileEncSha256) sebelum memakai sidecar mengacu pada
-// coelhobugado/whatsapp-figurinhas-com-som (Gabriel Fonseca Silva, MIT), src/sound-sticker.ts. Lihat THIRD_PARTY_NOTICES.md.
-// Tambahan di sini: HKDF bawaan Node.
-function computeAudioStreamingSidecar(plain, mediaKey, expectedEncSha256) {
-  const expanded = Buffer.from(crypto.hkdfSync('sha256', Buffer.from(mediaKey), Buffer.alloc(0), 'WhatsApp Audio Keys', 112))
-  const iv = expanded.subarray(0, 16)
-  const cipherKey = expanded.subarray(16, 48)
-  const macKey = expanded.subarray(48, 80)
-  const cipher = crypto.createCipheriv('aes-256-cbc', cipherKey, iv)
-  const enc = Buffer.concat([cipher.update(plain), cipher.final()])
-  const encWithIv = Buffer.concat([iv, enc])
-  const mac = crypto.createHmac('sha256', macKey).update(encWithIv).digest().subarray(0, 10)
-  const encSha = crypto.createHash('sha256').update(Buffer.concat([enc, mac])).digest()
-  const valid = expectedEncSha256 ? Buffer.from(expectedEncSha256).equals(encSha) : null
-  const chunk = 65536; const parts = []
-  for (let off = 0; off < enc.length; off += chunk) {
-    const slice = encWithIv.subarray(off, Math.min(off + chunk + 16, encWithIv.length))
-    parts.push(crypto.createHmac('sha256', macKey).update(slice).digest().subarray(0, 10))
-  }
-  return { sidecar: Buffer.concat(parts), valid }
-}
-
-// Rebuild audio sticker dari webp+ogg yang sudah tersedia di disk.
-// packName & authorName custom.
-async function buildSoundStickerCustom(sock, webpF, oggBuf, seconds, packName, authorName, maxBytes = 0) {
-  const soundSha = crypto.createHash('sha256').update(oggBuf).digest('base64')
-  await addExif(webpF, packName, authorName, '🔊', soundSha)
-  if (maxBytes && fs.statSync(webpF).size > maxBytes) throw new Error(`ukuran stiker melebihi ${Math.round(maxBytes / 1000)} KB`)
-
-  const t0 = Date.now()
-  const opts = { upload: sock.waUploadToServer, logger: pino({ level: 'silent' }) }
-  const [stickerUp, audioUp] = await Promise.all([
-    prepareWAMessageMedia({ sticker: fs.readFileSync(webpF) }, opts),
-    prepareWAMessageMedia({ audio: oggBuf, mimetype: 'audio/ogg; codecs=opus', ptt: false }, opts),
-  ])
-  log(`⏱️ Unggah stiker+audio: ${secs(t0)} detik`)
-
-  const sticker = { ...stickerUp.stickerMessage, isAnimated: true, width: 512, height: 512 }
-  const audio = { ...audioUp.audioMessage, seconds }
-
-  if (SA_USE_SIDECAR && !audio.streamingSidecar && audio.mediaKey) {
-    const { sidecar, valid } = computeAudioStreamingSidecar(oggBuf, audio.mediaKey, audio.fileEncSha256)
-    if (valid === true) { audio.streamingSidecar = sidecar; log(`✅ streamingSidecar ok`) }
-    else log('⚠️ streamingSidecar tidak dipakai: kunci tidak cocok')
-  }
-  sticker.audioMessage = audio
-  return { stickerMessage: sticker }
-}
-
-async function buildSoundSticker(sock, webpF, oggF, seconds, maxBytes = 0, packName = '', authorName = '') {
+// Baileys 7.2.4+ mengunggah audio dan menulis amplop audioStickerMessage sendiri saat `sound` diberikan
+// ke sendMessage({ sticker, sound }). WhatsApp menerima Ogg Opus atau MP4/M4A, maks 1 MB dan 30 detik.
+// EXIF webp tetap wajib membawa sound-sha256 (base64 SHA-256 audio asli).
+async function buildSoundSticker(webpF, oggF, maxBytes = 0, packName = '', authorName = '') {
   const conf = loadConf()
   const oggBuf = fs.readFileSync(oggF)
-  return buildSoundStickerCustom(sock, webpF, oggBuf, seconds, packName || conf.pack, authorName || conf.author, maxBytes)
+  const soundSha = crypto.createHash('sha256').update(oggBuf).digest('base64')
+  await addExif(webpF, packName || conf.pack, authorName || conf.author, '🔊', soundSha)
+  if (maxBytes && fs.statSync(webpF).size > maxBytes) throw new Error(`ukuran stiker melebihi ${Math.round(maxBytes / 1000)} KB`)
+  return { sticker: fs.readFileSync(webpF), sound: oggBuf }
+}
+
+// Stiker bersuara dengan audio lama (mis. .swm / .smeme dari stiker bersuara): unduh audionya lalu kirim ulang lewat `sound`.
+async function buildExistingSoundSticker(sock, webpF, audioMsg, audioKey, pack, author, soundSha) {
+  const oggBuf = await downloadMediaMessage({ key: audioKey, message: { audioMessage: audioMsg } }, 'buffer', {}, {
+    reuploadRequest: sock.updateMediaMessage,
+    logger: pino({ level: 'silent' }),
+  })
+  const sha = soundSha || crypto.createHash('sha256').update(oggBuf).digest('base64')
+  await addExif(webpF, pack, author, '🔊', sha)
+  if (fs.statSync(webpF).size > FINAL_MAX_BYTES) throw new Error('ukuran stiker melebihi 990 KB')
+  return { sticker: fs.readFileSync(webpF), sound: oggBuf }
 }
 
 // EXIF stiker = header TIFF + JSON. Header-nya tidak selalu persis 22 byte (stiker yang dibaca balik dari WhatsApp bisa
@@ -830,25 +728,6 @@ async function readSoundSha(webpF) {
     }
   } catch (e) { log(`⚠️ Baca EXIF suara gagal: ${e.message}`) }
   return null
-}
-
-// Pakai audioMessage yang sudah ada (tidak mengunggah ulang audio), sama seperti .swm.
-async function relayExistingSound(sock, jid, webpF, audioMsg, pack, author, soundSha) {
-  await addExif(webpF, pack, author, '🔊', soundSha || null)
-  const opts = { upload: sock.waUploadToServer, logger: pino({ level: 'silent' }) }
-  const stickerUp = await prepareWAMessageMedia({ sticker: fs.readFileSync(webpF) }, opts)
-  const sticker = { ...stickerUp.stickerMessage, isAnimated: true, width: 512, height: 512 }
-  sticker.audioMessage = audioMsg
-  await relaySound(sock, jid, { stickerMessage: sticker })
-}
-
-// Atribusi: urutan refreshSessions -> cacheSent -> relayMessage mengacu pada pembungkus relayMessage di WAudioSticker
-// (t6mas, MIT): https://github.com/t6mas/WAudioSticker (node_engine/main.js). Lihat THIRD_PARTY_NOTICES.md.
-async function relaySound(sock, jid, content) {
-  const messageId = '3EB0' + crypto.randomBytes(8).toString('hex').toUpperCase()
-  await core.refreshSessions(sock, jid)
-  core.cacheSent(messageId, content)
-  await sock.relayMessage(jid, content, { messageId })
 }
 
 // ===== Helper .smeme =====
@@ -1122,7 +1001,7 @@ function findStickerSource(msg, m) {
 // Unduh stiker, sekaligus cari audionya (quote WhatsApp sering tidak membawa audio)
 async function loadSticker(sock, src) {
   const stored = src.quotedId ? core.incomingStickers.get(src.quotedId) : null
-  const cached = stored?.message?.stickerMessage || (src.quotedId ? core.sentCache.get(src.quotedId)?.stickerMessage : null)
+  const cached = stored?.message?.stickerMessage || (src.quotedId ? core.unwrapDoc(core.sentCache.get(src.quotedId))?.stickerMessage : null)
   const audioMsg = src.sticker ? src.sticker.audioMessage || cached?.audioMessage || null : null
   const srcMsg = stored && !src.sticker?.audioMessage ? stored : { key: src.key, message: src.message }
   const buf = await downloadMediaMessage(srcMsg, 'buffer', {}, {
@@ -1144,5 +1023,5 @@ async function pudinFilter(inF, prefix) {
   return `scale=96:${even(H / 5)},setsar=1,scale=${W}:${H}:flags=neighbor,setsar=1`
 }
 
-return { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, makeTgWebp, buildSoundSticker, readSoundSha, relayExistingSound, relaySound, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter }
+return { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, makeTgWebp, buildSoundSticker, buildExistingSoundSticker, readSoundSha, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter }
 }

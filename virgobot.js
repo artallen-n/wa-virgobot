@@ -4,11 +4,9 @@ const {
   makeCacheableSignalKeyStore,
   DisconnectReason,
   downloadMediaMessage,
-  prepareWAMessageMedia,
   proto,
   fetchLatestBaileysVersion,
 } = require('@whiskeysockets/baileys')
-const { Writer, Reader } = require('protobufjs/minimal')
 const pino = require('pino')
 const fs = require('fs')
 const crypto = require('crypto')
@@ -78,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.49 alpha'
+const BOT_VERSION = '1.5.51 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -118,7 +116,6 @@ const FPS_DEFAULT = 20
 const TG_FPS_MIN = 1
 const TG_FPS_MAX = 30
 const TG_FPS_DEFAULT = 20
-const SA_USE_SIDECAR = process.env.SA_SIDECAR !== '0'
 const SA_KEEP = process.env.SA_KEEP === '1'
 
 const S_MAX_SECONDS = BATAS.stiker_maks_detik
@@ -464,15 +461,12 @@ const intiCore = {
   get PIXIV_COOKIE() { return PIXIV_COOKIE },
   get REPLY_DELAY_MAX() { return REPLY_DELAY_MAX },
   get REPLY_DELAY_MIN() { return REPLY_DELAY_MIN },
-  get Reader() { return Reader },
   get SAUCENAO_API_KEY() { return SAUCENAO_API_KEY },
-  get SA_USE_SIDECAR() { return SA_USE_SIDECAR },
   get SIGNAL_REFRESH() { return SIGNAL_REFRESH },
   get SIGNAL_REFRESH_TTL_MS() { return SIGNAL_REFRESH_TTL_MS },
   get TASK_TIMEOUT_MS() { return TASK_TIMEOUT_MS },
   get TEST_OWNER_DIR_NAME() { return TEST_OWNER_DIR_NAME },
   get TMP_MAX_AGE_MS() { return TMP_MAX_AGE_MS },
-  get Writer() { return Writer },
   get cacheKey() { return cacheKey },
   get cacheLookup() { return cacheLookup },
   get cacheSent() { return cacheSent },
@@ -495,7 +489,6 @@ const intiCore = {
   get os() { return os },
   get path() { return path },
   get pino() { return pino },
-  get prepareWAMessageMedia() { return prepareWAMessageMedia },
   get probeVideoInfo() { return probeVideoInfo },
   get proto() { return proto },
   get rand() { return rand },
@@ -514,7 +507,7 @@ const { fmtUptime, cpuUsage, fmtGB, ramLimitInfo, BAILEYS_VERSION, botCpuUsage, 
 const infraInti = require('./modul/_inti/infra')(intiCore)
 const { withTimeout, canNotify, shuffle, sentCache, cacheSent, msgRetryCounterCache, refreshSessions, cleanTmp, clearTmp, cleanOldTmp, tmpBytes, ensureDiskRoom, testOwnerSet, ownerAliasSet, testAliasSet, learnAliases, protectedReason, isTestOwnerJids, addTestOwners, collectTestOwnerIds, queue, activeUsers, runQueue, cacheKey, cacheLookup, cacheStore, cacheSweep, cacheInfo, normUrlKey, fileSha256, bufSha, cachedProduce } = infraInti
 const { antilinkGuard, bungkamGuard, antispamGuard, antiTeleponOnCall, setBlacklist, isBlacklisted, normNum, collectTargets, incomingStickers, rememberIncomingSticker, hasLink, whitelist } = require('./modul/_inti/keamanan')(intiCore)
-const { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, makeTgWebp, buildSoundSticker, readSoundSha, relayExistingSound, relaySound, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter } = require('./modul/_inti/stiker')(intiCore)
+const { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, makeTgWebp, buildSoundSticker, buildExistingSoundSticker, readSoundSha, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter } = require('./modul/_inti/stiker')(intiCore)
 const { isAllowedUrl, findUrl, listUrlMsg, ytdlpWhy, downloadVideo, ensureWhatsAppVideo, downloadAudio, extractAudio, MAX_PHOTO_MB, tryGalleryFallback, PLAY_WAIT_MS, PLAY_MAX_MIN, playPending, trunc, fmtDur, isYoutubeUrl, clearPlay, fetchSongCover, searchSongsYtm, downloadMusic, ytErrorText, mimeExt, unwrapDoc, resolveMedia, PLATFORMS, DL_WAIT_MS, dlPending, dlAsking, isPlatformUrl, hasDlPending, platformErrorText, fmtWait, oneLine, NND_SEARCH_WAIT_MS, nndSearchPending, clearNndSearch, searchNiconico, SAUCE_WAIT_MS, saucePending, sauceAsking, hasSaucePending, sauceCooldownLeft, sauceCooldownMark, scrubSecret, sauceBuildUpload, traceMoeSearch, traceMoeCaption, sauceNaoSearch, sauceNaoCaption, isSpotifyUrl, spotifyResolve, spotifyPick, delRecords, recordResult } = require('./modul/_inti/unduh')(intiCore)
 const { fetchImageBuffer, downloadPinimg, pinRemember, pinterestSearch, pixivSearch, fetchPixivImage, fetchPixivUgoira, isPixivHost, extractPixivId, fetchPixivLinkMetadata, PINTEREST_HOSTS, isPinterestHost, pinterestPinId, resolvePinterestShortLink, fetchPinterestPinPage, downloadPinterestPinImage, normalizePinterestPinUrl, downloadPinterestVideoDirect } = require('./modul/_inti/gambar')(intiCore)
 const { GROUP_ONLY_TEXT, GROUP_CMDS, participantNums, findParticipant, isAdminP, senderIds, botIds, getMeta, rawArg, getWelcome, welcomeMembers } = require('./modul/_inti/grup')(intiCore)
@@ -745,6 +738,7 @@ modApi.core = {
   get botIds() { return botIds },
   get bufSha() { return bufSha },
   get buildSoundSticker() { return buildSoundSticker },
+  get buildExistingSoundSticker() { return buildExistingSoundSticker },
   get burnMemeAlpha() { return burnMemeAlpha },
   get burnMemeVideo() { return burnMemeVideo },
   get cacheInfo() { return cacheInfo },
@@ -839,8 +833,6 @@ modApi.core = {
   get rawArg() { return rawArg },
   get readSoundSha() { return readSoundSha },
   get recordResult() { return recordResult },
-  get relayExistingSound() { return relayExistingSound },
-  get relaySound() { return relaySound },
   get renderMemeStillWebp() { return renderMemeStillWebp },
   get resolveMedia() { return resolveMedia },
   get resolvePinterestShortLink() { return resolvePinterestShortLink },
@@ -1035,7 +1027,7 @@ async function playerCommand(c) {
 async function handle(sock, msg, isOwner) {
   const jid = msg.key.remoteJid
   const isGroup = jid.endsWith('@g.us')
-  const m = unwrapDoc(msg.message.ephemeralMessage?.message || msg.message)
+  const m = unwrapDoc(msg.message)
   const text = m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || m.videoMessage?.caption || m.documentMessage?.caption || ''
   const [first = '', ...rest] = text.trim().split(/\s+/)
   const cmd0 = first.toLowerCase()

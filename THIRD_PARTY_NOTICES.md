@@ -7,13 +7,11 @@ VirgoBot memuat bagian yang diadaptasi dari, atau mengacu ke, proyek open source
 - Sumber: https://github.com/t6mas/WAudioSticker (`node_engine/main.js`)
 - Lisensi: MIT, Copyright (c) 2026 t6mas
 - Bagian VirgoBot yang diadaptasi:
-  - `computeAudioStreamingSidecar` di `modul/_inti/stiker.js`: urutan langkah, nama variabel, dan loop chunk 64 KiB.
   - `refreshSessions` di `modul/_inti/infra.js`: logika cache per-JID, batas waktu, batas 32 peserta, dan jeda ulang.
   - Wrapper `sock.sendMessage` di `virgobot.js`: pola cek `hasMedia`, panggil `refreshSessions` sebelum kirim, lalu cache pesan terkirim.
   - `cacheSent` di `modul/_inti/infra.js`: cache pesan terkirim dengan batas 400 entri (buang yang paling lama), dipakai sebagai `getMessage` untuk retry.
   - Opsi `makeWASocket` di `virgobot.js`: nilai `keepAliveIntervalMs` 20000, `connectTimeoutMs` 45000, `defaultQueryTimeoutMs` 60000, `markOnlineOnConnect` false, dan `syncFullHistory` false mengacu ke konfigurasi WAudioSticker.
-  - `relaySound` di `modul/_inti/stiker.js`: urutan `refreshSessions`, cache pesan, lalu `relayMessage`.
-- Perbedaan di VirgoBot: HKDF bawaan Node, validasi `fileEncSha256`, `assertSessions(jids, false)`, dan TTL 5 menit.
+- Perbedaan di VirgoBot untuk `refreshSessions`: `assertSessions(jids, false)` dan TTL 5 menit. (Stiker bersuara kini dikirim lewat API resmi Baileys 7.2.4 dengan opsi `sound`; `computeAudioStreamingSidecar` dan `relaySound` sudah tidak ada di kode.)
 - Tambahan VirgoBot (tidak ada di WAudioSticker): `shouldSyncHistoryMessage` kustom, yang mengizinkan sinkronisasi awal dan hanya menolak riwayat penuh.
 
 ```
@@ -40,15 +38,15 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## 2. whatsapp-figurinhas-com-som
+## 2. whatsapp-figurinhas-com-som (riwayat; tidak lagi dipakai di kode)
 
 - Sumber: https://github.com/coelhobugado/whatsapp-figurinhas-com-som (`src/sound-sticker.ts`)
 - Lisensi: MIT, Copyright (c) 2026 Gabriel Fonseca Silva
-- Dipakai sebagai referensi untuk:
+- Dulu dipakai sebagai referensi untuk (patch protobuf field 134 manual sudah dihapus setelah migrasi ke Baileys 7.2.4; notice tetap disimpan sebagai riwayat):
   - Struktur protokol stiker bersuara (Message → 134 → 1 → 26 → 26), yang di repo sumbernya didokumentasikan sebagai hasil rekayasa balik aplikasi WhatsApp.
-  - Pendekatan menimpa `proto.Message.encode` dan `proto.Message.decode` Baileys untuk mengirim dan membaca envelope field 134, termasuk nama helper `fieldBytes` (di `modul/_inti/stiker.js`).
-  - Ide memvalidasi hash file terenkripsi (`fileEncSha256`) sebelum memakai `streamingSidecar`.
-- Kode VirgoBot ditulis sendiri (memakai `Reader`/`Writer` Baileys, bukan salinan kode sumber). Dicantumkan karena pendekatannya mengikuti repo ini.
+  - Pendekatan menimpa `proto.Message.encode` dan `proto.Message.decode` Baileys untuk mengirim dan membaca envelope field 134, termasuk nama helper `fieldBytes` (dulu di `modul/_inti/stiker.js`; sudah dihapus).
+  - Ide memvalidasi hash file terenkripsi (`fileEncSha256`) sebelum memakai `streamingSidecar` (sudah dihapus).
+- Kode VirgoBot dulu ditulis sendiri (memakai `Reader`/`Writer` Baileys, bukan salinan kode sumber); `Reader`/`Writer` dan patch protobuf kini juga sudah tidak ada di kode. Dicantumkan karena pendekatannya dulu mengikuti repo ini.
 
 ```
 MIT License

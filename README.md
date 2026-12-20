@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.2.4-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.49%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.51%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -747,8 +747,8 @@ Dibangun di atas karya open source berikut:
 - [waifu2x-ncnn-vulkan](https://github.com/nihui/waifu2x-ncnn-vulkan) dan [Real-CUGAN ncnn-vulkan](https://github.com/nihui/realcugan-ncnn-vulkan) — perbesar gambar
 - [rembg](https://github.com/danielgatis/rembg) — hapus background
 - [Ollama](https://ollama.com) — AI lokal
-- [WAudioSticker](https://github.com/t6mas/WAudioSticker) (t6mas, MIT) — referensi untuk perhitungan `streamingSidecar` stiker bersuara, penyegaran sesi Signal sebelum kirim, cache pesan terkirim, dan opsi socket
-- [whatsapp-figurinhas-com-som](https://github.com/coelhobugado/whatsapp-figurinhas-com-som) (Gabriel Fonseca Silva, MIT) — referensi protokol stiker bersuara, pendekatan patch encode/decode protobuf (field 134), dan validasi hash sidecar. Rincian atribusi di [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
+- [WAudioSticker](https://github.com/t6mas/WAudioSticker) (t6mas, MIT) — referensi untuk penyegaran sesi Signal sebelum kirim, cache pesan terkirim, dan opsi socket
+- [whatsapp-figurinhas-com-som](https://github.com/coelhobugado/whatsapp-figurinhas-com-som) (Gabriel Fonseca Silva, MIT) — referensi awal (riwayat; kode stiker bersuara kini memakai API resmi Baileys 7.2.4) untuk protokol stiker bersuara, pendekatan patch encode/decode protobuf (field 134), dan validasi hash sidecar. Rincian atribusi di [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
 - [node-webpmux](https://github.com/ApeironTsuka/node-webpmux), [Jimp](https://github.com/jimp-dev/jimp), [jsQR](https://github.com/cozmo/jsQR), [qrcode](https://github.com/soldair/node-qrcode), [pino](https://github.com/pinojs/pino)
 
 ## Lisensi

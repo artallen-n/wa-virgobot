@@ -652,8 +652,16 @@ function mimeExt(mime) {
   return 'jpg'
 }
 
-// Dokumen yang dikirim dengan caption dibungkus documentWithCaptionMessage
-const unwrapDoc = (m) => m?.documentWithCaptionMessage?.message || m
+// Dokumen ber-caption, stiker bersuara (audioStickerMessage), dan pesan sementara dibungkus wrapper.
+const unwrapDoc = (m) => {
+  let x = m
+  for (let i = 0; i < 4; i++) {
+    const next = x?.documentWithCaptionMessage?.message || x?.audioStickerMessage?.message || x?.ephemeralMessage?.message
+    if (!next || next === x) break
+    x = next
+  }
+  return x
+}
 
 // Dokumen video atau GIF (diperlakukan sebagai video)
 function isMotionDoc(d) {

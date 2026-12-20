@@ -2,7 +2,7 @@
 // Dipindahkan dari virgobot.js tanpa perubahan perilaku. Modul ini dimuat otomatis oleh loader (folder modul/).
 // "direct": perintah dijalankan langsung dengan konteks lengkap (sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd,
 // send, reply, react, submit, cutNotice) dan galatnya ditangani sama seperti perintah inti. Fungsi/variabel inti diambil lewat api.core.
-const { downloadMediaMessage, prepareWAMessageMedia } = require('@whiskeysockets/baileys')
+const { downloadMediaMessage } = require('@whiskeysockets/baileys')
 const fs = require('fs')
 const pino = require('pino')
 
@@ -28,7 +28,7 @@ module.exports = (api) => {
     const { LIMIT_SA_MAX, LIMIT_SA_MIN, loadConf, log, saveConf } = core
     if (!isOwner) return reply('❌ Khusus owner.')
     const c = loadConf()
-    if (!arg) return reply(`⏱️ Batas durasi stiker suara saat ini: *${c.limitSa} dtk*\nGunakan: *.setlimitsa <${LIMIT_SA_MIN}-${LIMIT_SA_MAX}>*\n\nBerlaku untuk .sa .sad .sbsa .sbsad .sca .scad .smix .smixd. Video yang lebih panjang dipotong dari detik awal.`)
+    if (!arg) return reply(`⏱️ Batas durasi stiker suara saat ini: *${c.limitSa} dtk*\nGunakan: *.setlimitsa <${LIMIT_SA_MIN}-${LIMIT_SA_MAX}>*\n\nBerlaku untuk .sa .sad .sbsa .sbsad .sca .scad .smix .smixd, serta .smeme/.smemed untuk video/stiker bersuara. Video yang lebih panjang dipotong dari detik awal.`)
     if (!/^\d+$/.test(arg)) return reply(`❌ Nilai harus angka bulat ${LIMIT_SA_MIN}-${LIMIT_SA_MAX} (detik). Contoh: .setlimitsa 15`)
     const v = Number(arg)
     if (v < LIMIT_SA_MIN || v > LIMIT_SA_MAX) return reply(`❌ Di luar batas. Isi angka ${LIMIT_SA_MIN}-${LIMIT_SA_MAX} (detik).`)
@@ -56,8 +56,8 @@ module.exports = (api) => {
 
   // .sa
   async function cmd_sa(mctx) {
-    const { arg, cutNotice, from, jid, m, msg, react, reply, sock, submit } = mctx
-    const { PACK_USAGE, SA_KEEP, buildSoundSticker, cleanTmp, loadConf, log, makeAnimatedWebp, makeOgg, parsePackArg, probeDuration, probeFps, relaySound, resolveMedia, secs, uid } = core
+    const { arg, cutNotice, from, jid, m, msg, react, reply, send, sock, submit } = mctx
+    const { PACK_USAGE, SA_KEEP, buildSoundSticker, cleanTmp, loadConf, log, makeAnimatedWebp, makeOgg, parsePackArg, probeDuration, probeFps, resolveMedia, secs, uid } = core
     const meta = parsePackArg(arg)
     if (!meta) return reply(PACK_USAGE)
     const found = resolveMedia(msg, m)
@@ -76,11 +76,10 @@ module.exports = (api) => {
         await cutNotice(rawDur, duration)
         await makeOgg(inF, oggF, duration)
         const oggDur = await probeDuration(oggF)
-        const seconds = Math.max(1, Math.round(oggDur))
         log(`ℹ️ Video ${rawDur.toFixed(1)} dtk (${srcFps || '?'} fps), audio ${oggDur.toFixed(1)} dtk`)
         await makeAnimatedWebp(inF, webpF, duration, srcFps)
-        const content = await buildSoundSticker(sock, webpF, oggF, seconds, 0, meta.pack, meta.author)
-        await relaySound(sock, jid, content)
+        const content = await buildSoundSticker(webpF, oggF, 0, meta.pack, meta.author)
+        await send(content)
         log(`✅ .sa terkirim, total ${secs(tAll)} dtk`)
       } catch (e) {
         const tanpaAudio = /does not contain any stream|Stream map/i.test(`${e.stderr || ''} ${e.message}`)
@@ -95,8 +94,8 @@ module.exports = (api) => {
 
   // .sad
   async function cmd_sad(mctx) {
-    const { arg, cutNotice, from, jid, m, msg, react, reply, sock, submit } = mctx
-    const { FINAL_MAX_BYTES, PACK_USAGE, buildSoundSticker, cleanTmp, loadConf, log, makeOgg, makeSadWebp, makeVF, parsePackArg, probeDuration, probeFps, relaySound, resolveMedia, secs, uid } = core
+    const { arg, cutNotice, from, jid, m, msg, react, reply, send, sock, submit } = mctx
+    const { FINAL_MAX_BYTES, PACK_USAGE, buildSoundSticker, cleanTmp, loadConf, log, makeOgg, makeSadWebp, makeVF, parsePackArg, probeDuration, probeFps, resolveMedia, secs, uid } = core
     const meta = parsePackArg(arg)
     if (!meta) return reply(PACK_USAGE)
     const found = resolveMedia(msg, m)
@@ -115,12 +114,11 @@ module.exports = (api) => {
         await cutNotice(rawDur, duration)
         await makeOgg(inF, oggF, duration)
         const oggDur = await probeDuration(oggF)
-        const seconds = Math.max(1, Math.round(oggDur))
         log(`ℹ️ Video ${rawDur.toFixed(1)} dtk (${srcFps || '?'} fps), audio ${oggDur.toFixed(1)} dtk`)
         await makeSadWebp(inF, webpF, duration, srcFps, makeVF, true)
-        const content = await buildSoundSticker(sock, webpF, oggF, seconds, FINAL_MAX_BYTES, meta.pack, meta.author)
+        const content = await buildSoundSticker(webpF, oggF, FINAL_MAX_BYTES, meta.pack, meta.author)
         log(`📦 Ukuran akhir .sad: ${(fs.statSync(webpF).size / 1000).toFixed(0)} KB`)
-        await relaySound(sock, jid, content)
+        await send(content)
         log(`✅ .sad terkirim, total ${secs(tAll)} dtk`)
       } catch (e) {
         const tanpaAudio = /does not contain any stream|Stream map/i.test(`${e.stderr || ''} ${e.message}`)
@@ -200,8 +198,8 @@ module.exports = (api) => {
 
   // .sbsa
   async function cmd_sbsa(mctx) {
-    const { arg, cutNotice, from, jid, m, msg, react, reply, sock, submit } = mctx
-    const { PACK_USAGE, buildSoundSticker, cleanTmp, loadConf, log, makeOgg, makeSbsaWebp, parsePackArg, probeDuration, probeFps, relaySound, resolveMedia, secs, uid } = core
+    const { arg, cutNotice, from, jid, m, msg, react, reply, send, sock, submit } = mctx
+    const { PACK_USAGE, buildSoundSticker, cleanTmp, loadConf, log, makeOgg, makeSbsaWebp, parsePackArg, probeDuration, probeFps, resolveMedia, secs, uid } = core
     const meta = parsePackArg(arg)
     if (!meta) return reply(PACK_USAGE)
     const found = resolveMedia(msg, m)
@@ -220,11 +218,10 @@ module.exports = (api) => {
         await cutNotice(rawDur, duration)
         await makeOgg(inF, oggF, duration)
         const oggDur = await probeDuration(oggF)
-        const seconds = Math.max(1, Math.round(oggDur))
         log(`ℹ️ Video ${rawDur.toFixed(1)} dtk (${srcFps || '?'} fps), audio ${oggDur.toFixed(1)} dtk`)
         await makeSbsaWebp(inF, webpF, duration, srcFps)
-        const content = await buildSoundSticker(sock, webpF, oggF, seconds, 0, meta.pack, meta.author)
-        await relaySound(sock, jid, content)
+        const content = await buildSoundSticker(webpF, oggF, 0, meta.pack, meta.author)
+        await send(content)
         log(`✅ .sbsa terkirim, total ${secs(tAll)} dtk`)
       } catch (e) {
         const tanpaAudio = /does not contain any stream|Stream map/i.test(`${e.stderr || ''} ${e.message}`)
@@ -236,8 +233,8 @@ module.exports = (api) => {
 
   // .sbsad
   async function cmd_sbsad(mctx) {
-    const { arg, cutNotice, from, jid, m, msg, react, reply, sock, submit } = mctx
-    const { FINAL_MAX_BYTES, PACK_USAGE, buildSoundSticker, cleanTmp, loadConf, log, makeOgg, makeSadWebp, makeVFSbs, parsePackArg, probeDuration, probeFps, relaySound, resolveMedia, secs, uid } = core
+    const { arg, cutNotice, from, jid, m, msg, react, reply, send, sock, submit } = mctx
+    const { FINAL_MAX_BYTES, PACK_USAGE, buildSoundSticker, cleanTmp, loadConf, log, makeOgg, makeSadWebp, makeVFSbs, parsePackArg, probeDuration, probeFps, resolveMedia, secs, uid } = core
     const meta = parsePackArg(arg)
     if (!meta) return reply(PACK_USAGE)
     const found = resolveMedia(msg, m)
@@ -256,12 +253,11 @@ module.exports = (api) => {
         await cutNotice(rawDur, duration)
         await makeOgg(inF, oggF, duration)
         const oggDur = await probeDuration(oggF)
-        const seconds = Math.max(1, Math.round(oggDur))
         log(`ℹ️ Video ${rawDur.toFixed(1)} dtk (${srcFps || '?'} fps), audio ${oggDur.toFixed(1)} dtk`)
         await makeSadWebp(inF, webpF, duration, srcFps, makeVFSbs, true)
-        const content = await buildSoundSticker(sock, webpF, oggF, seconds, FINAL_MAX_BYTES, meta.pack, meta.author)
+        const content = await buildSoundSticker(webpF, oggF, FINAL_MAX_BYTES, meta.pack, meta.author)
         log(`📦 Ukuran akhir .sbsad: ${(fs.statSync(webpF).size / 1000).toFixed(0)} KB`)
-        await relaySound(sock, jid, content)
+        await send(content)
         log(`✅ .sbsad terkirim, total ${secs(tAll)} dtk`)
       } catch (e) {
         const tanpaAudio = /does not contain any stream|Stream map/i.test(`${e.stderr || ''} ${e.message}`)
@@ -341,8 +337,8 @@ module.exports = (api) => {
 
   // .sca
   async function cmd_sca(mctx) {
-    const { arg, cutNotice, from, jid, m, msg, react, reply, sock, submit } = mctx
-    const { PACK_USAGE, SC_VF, buildSoundSticker, cleanTmp, loadConf, log, makeOgg, makeSbsaWebp, makeVFCrop, parsePackArg, probeDuration, probeFps, relaySound, resolveMedia, secs, uid } = core
+    const { arg, cutNotice, from, jid, m, msg, react, reply, send, sock, submit } = mctx
+    const { PACK_USAGE, SC_VF, buildSoundSticker, cleanTmp, loadConf, log, makeOgg, makeSbsaWebp, makeVFCrop, parsePackArg, probeDuration, probeFps, resolveMedia, secs, uid } = core
     const meta = parsePackArg(arg)
     if (!meta) return reply(PACK_USAGE)
     const found = resolveMedia(msg, m)
@@ -361,11 +357,10 @@ module.exports = (api) => {
         await cutNotice(rawDur, duration)
         await makeOgg(inF, oggF, duration)
         const oggDur = await probeDuration(oggF)
-        const seconds = Math.max(1, Math.round(oggDur))
         log(`ℹ️ Video ${rawDur.toFixed(1)} dtk (${srcFps || '?'} fps), audio ${oggDur.toFixed(1)} dtk`)
         await makeSbsaWebp(inF, webpF, duration, srcFps, SC_VF, makeVFCrop)
-        const content = await buildSoundSticker(sock, webpF, oggF, seconds, 0, meta.pack, meta.author)
-        await relaySound(sock, jid, content)
+        const content = await buildSoundSticker(webpF, oggF, 0, meta.pack, meta.author)
+        await send(content)
         log(`✅ .sca terkirim, total ${secs(tAll)} dtk`)
       } catch (e) {
         const tanpaAudio = /does not contain any stream|Stream map/i.test(`${e.stderr || ''} ${e.message}`)
@@ -377,8 +372,8 @@ module.exports = (api) => {
 
   // .scad
   async function cmd_scad(mctx) {
-    const { arg, cutNotice, from, jid, m, msg, react, reply, sock, submit } = mctx
-    const { FINAL_MAX_BYTES, PACK_USAGE, buildSoundSticker, cleanTmp, loadConf, log, makeOgg, makeSadWebp, makeVFCrop, parsePackArg, probeDuration, probeFps, relaySound, resolveMedia, secs, uid } = core
+    const { arg, cutNotice, from, jid, m, msg, react, reply, send, sock, submit } = mctx
+    const { FINAL_MAX_BYTES, PACK_USAGE, buildSoundSticker, cleanTmp, loadConf, log, makeOgg, makeSadWebp, makeVFCrop, parsePackArg, probeDuration, probeFps, resolveMedia, secs, uid } = core
     const meta = parsePackArg(arg)
     if (!meta) return reply(PACK_USAGE)
     const found = resolveMedia(msg, m)
@@ -397,12 +392,11 @@ module.exports = (api) => {
         await cutNotice(rawDur, duration)
         await makeOgg(inF, oggF, duration)
         const oggDur = await probeDuration(oggF)
-        const seconds = Math.max(1, Math.round(oggDur))
         log(`ℹ️ Video ${rawDur.toFixed(1)} dtk (${srcFps || '?'} fps), audio ${oggDur.toFixed(1)} dtk`)
         await makeSadWebp(inF, webpF, duration, srcFps, makeVFCrop, true)
-        const content = await buildSoundSticker(sock, webpF, oggF, seconds, FINAL_MAX_BYTES, meta.pack, meta.author)
+        const content = await buildSoundSticker(webpF, oggF, FINAL_MAX_BYTES, meta.pack, meta.author)
         log(`📦 Ukuran akhir .scad: ${(fs.statSync(webpF).size / 1000).toFixed(0)} KB`)
-        await relaySound(sock, jid, content)
+        await send(content)
         log(`✅ .scad terkirim, total ${secs(tAll)} dtk`)
       } catch (e) {
         const tanpaAudio = /does not contain any stream|Stream map/i.test(`${e.stderr || ''} ${e.message}`)
@@ -448,11 +442,11 @@ module.exports = (api) => {
 
   // .smeme
   async function cmd_smeme(mctx) {
-    const { arg, from, jid, m, msg, react, reply, send, sock, submit } = mctx
-    const { MEME_FONT, S_MAX_SECONDS, addExif, animatedWebpToGif, bufSha, burnMemeAlpha, burnMemeVideo, cachedProduce, cleanTmp, incomingStickers, isAnimatedWebp, loadConf, log, makeAnimatedWebp, memeFailWhy, mimeExt, parsePackArg, probeDuration, probeFps, readSoundSha, relayExistingSound, renderMemeStillWebp, resolveMedia, sentCache, splitMemeArg, uid, webpMaxBytes, webpToPng } = core
+    const { arg, cutNotice, from, jid, m, msg, react, reply, send, sock, submit } = mctx
+    const { FINAL_MAX_BYTES, MEME_FONT, S_MAX_SECONDS, addExif, animatedWebpToGif, bufSha, buildExistingSoundSticker, buildSoundSticker, burnMemeAlpha, burnMemeVideo, cachedProduce, cleanTmp, hasAudioStream, incomingStickers, isAnimatedWebp, loadConf, log, makeAnimatedWebp, makeOgg, memeFailWhy, mimeExt, parsePackArg, probeDuration, probeFps, readSoundSha, renderMemeStillWebp, resolveMedia, sentCache, splitMemeArg, uid, webpMaxBytes, webpToPng } = core
     const { topT, botT, packPart } = splitMemeArg(arg)
     if (!topT && !botT) {
-      return reply('Gunakan: *.smeme <teks atas>|<teks bawah>*\nContoh: .smeme kamu lagi apa|aku lagi mikirin kamu\n\nBisa pada gambar, video, GIF, atau dengan membalas stiker.\nVideo dan GIF jadi stiker tanpa suara (maks. 6 dtk).\nBalas stiker animasi supaya meme-nya tetap bergerak; stiker bersuara tetap ada suaranya.\nPack khusus: *.smeme atas|bawah :: Pack|Author*\nTanpa tanda | berarti teks hanya di atas.')
+      return reply('Gunakan: *.smeme <teks atas>|<teks bawah>*\nContoh: .smeme kamu lagi apa|aku lagi mikirin kamu\n\nBisa pada gambar, video, GIF, atau dengan membalas stiker.\nVideo dan GIF jadi stiker (maks. 6 dtk); video bersuara ikut jadi stiker bersuara sampai batas *.setlimitsa* (maks. 30 dtk), video senyap tetap tanpa suara.\nBalas stiker animasi supaya meme-nya tetap bergerak; stiker bersuara tetap ada suaranya.\nPack khusus: *.smeme atas|bawah :: Pack|Author*\nTanpa tanda | berarti teks hanya di atas.')
     }
     if (packPart && !packPart.includes('|')) return reply('Pack khusus .smeme: *.smeme atas|bawah :: Nama|Author*\nKedua sisi wajib diisi.')
     const meta = parsePackArg(packPart)
@@ -462,7 +456,7 @@ module.exports = (api) => {
       return reply('❌ Font meme belum dipasang. Taruh file font .ttf bernama *meme.ttf* di folder bot.')
     }
     const ctx = m.extendedTextMessage?.contextInfo
-    const quoted = ctx?.quotedMessage
+    const quoted = core.unwrapDoc(ctx?.quotedMessage)
     const quotedSticker = quoted?.stickerMessage || quoted?.lottieStickerMessage?.message?.stickerMessage
     const directSticker = quotedSticker ? null : m.stickerMessage
     const srcSticker = quotedSticker || directSticker
@@ -477,7 +471,7 @@ module.exports = (api) => {
         if (srcSticker) {
           const quotedId = quotedSticker ? ctx.stanzaId : msg.key.id
           const stored = quotedId ? incomingStickers.get(quotedId) : null
-          const cachedSticker = stored?.message?.stickerMessage || (quotedId ? sentCache.get(quotedId)?.stickerMessage : null)
+          const cachedSticker = stored?.message?.stickerMessage || (quotedId ? core.unwrapDoc(sentCache.get(quotedId))?.stickerMessage : null)
           const audioMsg = srcSticker.audioMessage || cachedSticker?.audioMessage || null
           const srcKey = quotedSticker
             ? { remoteJid: jid, id: quotedId, participant: ctx.participant, fromMe: false }
@@ -527,7 +521,8 @@ module.exports = (api) => {
             })
             if (fellBack && animated) await reply('⚠️ Animasi stiker gagal diproses, jadi dikirim sebagai meme diam.').catch(() => {})
             if (audioMsg) {
-              await relayExistingSound(sock, jid, outF, audioMsg, meta.pack, meta.author, soundSha)
+              const content = await buildExistingSoundSticker(sock, outF, audioMsg, srcKey, meta.pack, meta.author, soundSha)
+              await send(content, { quoted: msg })
               log('✅ .smeme stiker suara terkirim')
             } else {
               await addExif(outF, meta.pack, meta.author, '🤖')
@@ -551,20 +546,33 @@ module.exports = (api) => {
           const buf = await downloadMediaMessage(found.target, 'buffer', {}, { reuploadRequest: sock.updateMediaMessage })
           fs.writeFileSync(inF, buf)
           if (motion) {
+            // Video bersuara ikut dikirim bersuara; video senyap/GIF tetap tanpa suara
+            const bersuara = await hasAudioStream(inF)
+            // Video bersuara memakai batas .setlimitsa (maks. 30 dtk, seperti .sa); video senyap/GIF tetap batas stiker biasa
+            const maxSec = bersuara ? loadConf().limitSa : S_MAX_SECONDS
+            const rawDur = await probeDuration(inF)
+            const duration = Math.min(maxSec, rawDur)
+            if (duration < 0.2) throw new Error('durasi tidak terbaca')
+            await cutNotice(rawDur, duration)
             let info = 'dari cache'
-            await cachedProduce('.smeme', ['gerak-v4', bufSha(buf), topT, botT, S_MAX_SECONDS, webpMaxBytes()], outF, async () => {
-              const rawDur = await probeDuration(inF)
-              const duration = Math.min(S_MAX_SECONDS, rawDur)
-              if (duration < 0.2) throw new Error('durasi tidak terbaca')
+            await cachedProduce('.smeme', ['gerak-v6', bufSha(buf), topT, botT, maxSec, webpMaxBytes(), bersuara ? 'suara' : 'senyap'], outF, async () => {
               const srcFps = await probeFps(inF)
               const midF = `tmp/${prefix}_mid.mp4`
               const size = await burnMemeVideo(inF, midF, prefix, topT, botT, duration)
               await makeAnimatedWebp(midF, outF, duration, srcFps)
               info = `font ${size}px, ${duration.toFixed(1)} dtk`
             })
-            await addExif(outF, meta.pack, meta.author, '🤖')
-            await send({ sticker: fs.readFileSync(outF) }, { quoted: msg })
-            log(`✅ .smeme video/gif terkirim (${info})`)
+            if (bersuara) {
+              const oggF = `tmp/${prefix}.ogg`
+              await makeOgg(inF, oggF, duration)
+              const content = await buildSoundSticker(outF, oggF, FINAL_MAX_BYTES, meta.pack, meta.author)
+              await send(content, { quoted: msg })
+              log(`✅ .smeme video bersuara terkirim (${info})`)
+            } else {
+              await addExif(outF, meta.pack, meta.author, '🤖')
+              await send({ sticker: fs.readFileSync(outF) }, { quoted: msg })
+              log(`✅ .smeme video/gif terkirim (${info})`)
+            }
           } else {
             let info = 'dari cache'
             await cachedProduce('.smeme', ['diam-v2', bufSha(buf), topT, botT], outF, async () => {
@@ -585,9 +593,9 @@ module.exports = (api) => {
 
   // .smemed
   async function cmd_smemed(mctx) {
-    const { arg, from, jid, m, msg, react, reply, send, sock, submit } = mctx
-    const { FINAL_MAX_BYTES, MEME_FONT, SD_MAX_SECONDS, addExif, animatedWebpToGif, bufSha, burnMemeAlpha, burnMemeVideo, cachedProduce, cleanTmp, findStickerSource, isAnimatedWebp, loadConf, loadSticker, log, makeSadWebp, makeVF, memeFailWhy, parsePackArg, probeDuration, probeFps, readSoundSha, relayExistingSound, resolveMedia, splitMemeArg, uid, webpMaxBytes } = core
-    const usage = 'Gunakan: *.smemed <teks atas>|<teks bawah>*\nKirim video/GIF dengan caption tersebut, atau balas video/GIF/stiker animated.\nFps sesuai *.setfps*. Video & GIF tanpa suara (maks. 6 dtk). Stiker bersuara tetap bersuara.\nPack khusus: *.smemed atas|bawah :: Pack|Author*'
+    const { arg, cutNotice, from, jid, m, msg, react, reply, send, sock, submit } = mctx
+    const { FINAL_MAX_BYTES, MEME_FONT, SD_MAX_SECONDS, addExif, animatedWebpToGif, bufSha, buildExistingSoundSticker, buildSoundSticker, burnMemeAlpha, burnMemeVideo, cachedProduce, cleanTmp, findStickerSource, hasAudioStream, isAnimatedWebp, loadConf, loadSticker, log, makeOgg, makeSadWebp, makeVF, memeFailWhy, parsePackArg, probeDuration, probeFps, readSoundSha, resolveMedia, splitMemeArg, uid, webpMaxBytes } = core
+    const usage = 'Gunakan: *.smemed <teks atas>|<teks bawah>*\nKirim video/GIF dengan caption tersebut, atau balas video/GIF/stiker animated.\nFps sesuai *.setfps*. Video, GIF, dan stiker (maks. 6 dtk). Video bersuara dan stiker bersuara tetap bersuara sampai batas *.setlimitsa* (maks. 30 dtk).\nPack khusus: *.smemed atas|bawah :: Pack|Author*'
     const { topT, botT, packPart } = splitMemeArg(arg)
     if (!topT && !botT) return reply(usage)
     const meta = packPart && !packPart.includes('|') ? null : parsePackArg(packPart)
@@ -607,14 +615,27 @@ module.exports = (api) => {
           const inF = `tmp/${prefix}_in.mp4`; const midF = `tmp/${prefix}_mid.mp4`
           const buf = await downloadMediaMessage(video.target, 'buffer', {}, { reuploadRequest: sock.updateMediaMessage })
           fs.writeFileSync(inF, buf)
-          await cachedProduce('.smemed', ['video-v4', bufSha(buf), topT, botT, SD_MAX_SECONDS, loadConf().fps, webpMaxBytes()], outF, async () => {
-            const rawDur = await probeDuration(inF)
-            const duration = Math.min(SD_MAX_SECONDS, rawDur)
-            if (duration < 0.2) throw new Error('durasi tidak terbaca')
+          // Video bersuara ikut dikirim bersuara; video senyap tetap tanpa suara
+          const bersuara = await hasAudioStream(inF)
+          // Video bersuara memakai batas .setlimitsa (maks. 30 dtk, seperti .sad); video senyap tetap batas stiker biasa
+          const maxSec = bersuara ? loadConf().limitSa : SD_MAX_SECONDS
+          const rawDur = await probeDuration(inF)
+          const duration = Math.min(maxSec, rawDur)
+          if (duration < 0.2) throw new Error('durasi tidak terbaca')
+          await cutNotice(rawDur, duration)
+          await cachedProduce('.smemed', ['video-v6', bufSha(buf), topT, botT, maxSec, loadConf().fps, webpMaxBytes(), bersuara ? 'suara' : 'senyap'], outF, async () => {
             const srcFps = await probeFps(inF)
             await burnMemeVideo(inF, midF, prefix, topT, botT, duration)
             await makeSadWebp(midF, outF, duration, srcFps)
           })
+          if (bersuara) {
+            const oggF = `tmp/${prefix}.ogg`
+            await makeOgg(inF, oggF, duration)
+            const content = await buildSoundSticker(outF, oggF, FINAL_MAX_BYTES, meta.pack, meta.author)
+            await send(content, { quoted: msg })
+            log('✅ .smemed video bersuara terkirim')
+            return
+          }
         } else {
           const { buf, audioMsg } = await loadSticker(sock, src)
           const srcWebp = `tmp/${prefix}_src.webp`
@@ -632,7 +653,8 @@ module.exports = (api) => {
             await makeSadWebp(midF, outF, duration, 20, makeVF, !!audioMsg)
           })
           if (audioMsg) {
-            await relayExistingSound(sock, jid, outF, audioMsg, meta.pack, meta.author, soundSha)
+            const content = await buildExistingSoundSticker(sock, outF, audioMsg, src.key, meta.pack, meta.author, soundSha)
+            await send(content, { quoted: msg })
             log('✅ .smemed stiker suara terkirim')
             return
           }
@@ -652,7 +674,7 @@ module.exports = (api) => {
   // .swm
   async function cmd_swm(mctx) {
     const { arg, from, jid, m, msg, react, reply, send, sock, submit } = mctx
-    const { FINAL_MAX_BYTES, S_MAX_SECONDS, addExif, cleanTmp, findStickerSource, incomingStickers, isAnimatedWebp, loadSticker, log, makeAnimatedWebp, mimeExt, probeDuration, probeFps, readSoundSha, relaySound, resolveMedia, secs, sentCache, toStickerImage, uid } = core
+    const { FINAL_MAX_BYTES, S_MAX_SECONDS, addExif, cleanTmp, findStickerSource, incomingStickers, isAnimatedWebp, loadSticker, log, makeAnimatedWebp, mimeExt, probeDuration, probeFps, readSoundSha, buildExistingSoundSticker, resolveMedia, secs, sentCache, toStickerImage, uid } = core
     const bar = arg.indexOf('|')
     const name = (bar >= 0 ? arg.slice(0, bar) : arg).trim().slice(0, 40)
     const author = (bar >= 0 ? arg.slice(bar + 1) : '').trim().slice(0, 40)
@@ -662,7 +684,7 @@ module.exports = (api) => {
 
     // Cek reply ke stiker dulu
     const ctx = m.extendedTextMessage?.contextInfo
-    const quoted = ctx?.quotedMessage
+    const quoted = core.unwrapDoc(ctx?.quotedMessage)
     const quotedSticker = quoted?.stickerMessage
     const directSticker = m.stickerMessage
 
@@ -671,7 +693,7 @@ module.exports = (api) => {
       const quotedId = ctx?.stanzaId
       // Salinan asli stiker masuk (yang punya audio), lalu cache stiker buatan bot
       const stored = quotedId ? incomingStickers.get(quotedId) : null
-      const cachedSticker = stored?.message?.stickerMessage || (quotedId ? sentCache.get(quotedId)?.stickerMessage : null)
+      const cachedSticker = stored?.message?.stickerMessage || (quotedId ? core.unwrapDoc(sentCache.get(quotedId))?.stickerMessage : null)
       const isAudio = !!(srcSticker.audioMessage || cachedSticker?.audioMessage)
       const srcKey = quotedSticker
         ? { remoteJid: jid, id: quotedId, participant: ctx.participant, fromMe: false }
@@ -694,7 +716,6 @@ module.exports = (api) => {
           fs.writeFileSync(webpF, webpBuf)
 
           if (isAudio) {
-            // Pakai audioMessage LAMA — jangan re-upload audio.
             const audioMsg = srcSticker.audioMessage || cachedSticker?.audioMessage
             if (!srcSticker.audioMessage && cachedSticker?.audioMessage) log(`📦 Pakai audioMessage dari cache ${quotedId}`)
             if (!audioMsg) throw new Error('audioMessage tidak terbaca dari stiker ini')
@@ -702,17 +723,10 @@ module.exports = (api) => {
             // Baca sound-sha256 lama dari EXIF webp
             const oldSoundSha = await readSoundSha(webpF)
 
-            // Edit EXIF saja (pack/author baru, soundSha tetap lama)
-            await addExif(webpF, name, author, '🔊', oldSoundSha)
-
-            // Re-upload HANYA webp. Audio tetap pakai audioMessage lama.
-            const opts = { upload: sock.waUploadToServer, logger: pino({ level: 'silent' }) }
-            const stickerUp = await prepareWAMessageMedia({ sticker: fs.readFileSync(webpF) }, opts)
-            const sticker = { ...stickerUp.stickerMessage, isAnimated: true, width: 512, height: 512 }
-            sticker.audioMessage = audioMsg
-
-            await relaySound(sock, jid, { stickerMessage: sticker })
-            log(`✅ .swm audio selesai (${secs(tAll)} dtk, tanpa re-upload audio)`)
+            // Unduh audio lama lalu kirim ulang lewat opsi `sound` Baileys
+            const content = await buildExistingSoundSticker(sock, webpF, audioMsg, srcKey, name, author, oldSoundSha)
+            await send(content)
+            log(`✅ .swm audio selesai (${secs(tAll)} dtk)`)
           } else {
             // Stiker biasa/animated — cukup edit EXIF & kirim ulang
             await addExif(webpF, name, author, '🤖')
@@ -857,11 +871,12 @@ module.exports = (api) => {
   // dengan amix; alimiter mencegah pecah saat dua suara dijumlahkan.
   async function makeMixOgg(videoF, audioF, output, duration) {
     const rata = 'aresample=async=1:first_pts=0,loudnorm=I=-19:TP=-2:LRA=11,aresample=48000,apad'
+    const dur = Math.min(duration, 29.98) // Baileys/WhatsApp menolak suara stiker > 30 dtk
     await core.execFileP('ffmpeg', [
       '-y', '-i', videoF, '-i', audioF,
       '-filter_complex', `[0:a:0]${rata}[a0];[1:a:0]${rata}[a1];[a0][a1]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95:level=false[a]`,
       '-map', '[a]', '-ac', '1', '-ar', '48000',
-      '-c:a', 'libopus', '-b:a', '32k', '-t', duration.toFixed(2), '-f', 'ogg', output,
+      '-c:a', 'libopus', '-b:a', '32k', '-t', dur.toFixed(2), '-f', 'ogg', output,
     ])
   }
 
@@ -939,8 +954,8 @@ module.exports = (api) => {
 
   // .smix .smixd (langkah 2): sumber media/stiker + audio pengganti dari pesan reply.
   async function runSmix(mctx, entry) {
-    const { from, jid, msg, react, reply, sock, submit } = mctx
-    const { FINAL_MAX_BYTES, SA_KEEP, animatedWebpToGif, buildSoundSticker, cleanTmp, execFileP, hasAudioStream, isAnimatedWebp, loadConf, loadSticker, log, makeAnimatedWebp, makeOgg, makeSadWebp, makeVF, mimeExt, probeDuration, probeFps, relaySound, secs, uid, webpToPng } = core
+    const { from, jid, msg, react, reply, send, sock, submit } = mctx
+    const { FINAL_MAX_BYTES, SA_KEEP, animatedWebpToGif, buildSoundSticker, cleanTmp, execFileP, hasAudioStream, isAnimatedWebp, loadConf, loadSticker, log, makeAnimatedWebp, makeOgg, makeSadWebp, makeVF, mimeExt, probeDuration, probeFps, secs, uid, webpToPng } = core
     const { d, found, src, buf: srcBuf, audioMsg: srcAudioMsg, meta, mode } = entry
     const tag = d ? '.smixd' : '.smix'
     return submit(async () => {
@@ -1038,10 +1053,9 @@ module.exports = (api) => {
         if (campur) await makeMixOgg(asliF, auF, oggF, duration)
         else await makeOgg(auF, oggF, duration)
         const oggDur = await probeDuration(oggF)
-        const seconds = Math.max(1, Math.round(oggDur))
         log(`ℹ️ ${sourceIsVideo ? 'Video' : src ? 'Stiker' : 'Gambar'}${sourceDur > 0 ? ` ${sourceDur.toFixed(1)} dtk` : ''}, audio ${audioDur.toFixed(1)} dtk, hasil ${oggDur.toFixed(1)} dtk${campur ? ' (dicampur suara asli)' : ''}`)
-        const content = await buildSoundSticker(sock, webpF, oggF, seconds, d ? FINAL_MAX_BYTES : 0, meta.pack, meta.author)
-        await relaySound(sock, jid, content)
+        const content = await buildSoundSticker(webpF, oggF, d ? FINAL_MAX_BYTES : 0, meta.pack, meta.author)
+        await send(content)
         log(`✅ ${tag} terkirim, total ${secs(tAll)} dtk`)
       } catch (e) {
         log(`❌ ${tag} gagal: ${e.message.split('\n')[0]}`)
