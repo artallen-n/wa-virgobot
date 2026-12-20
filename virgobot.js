@@ -78,7 +78,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.47 alpha'
+const BOT_VERSION = '1.5.48 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -803,6 +803,7 @@ modApi.core = {
   get loadConf() { return loadConf },
   get loadSticker() { return loadSticker },
   get nsfwAktif() { return nsfwAktif },
+  get tungguTerhubung() { return tungguTerhubung },
   get log() { return log },
   get makeAnimatedWebp() { return makeAnimatedWebp },
   get makeOgg() { return makeOgg },
@@ -1048,11 +1049,22 @@ async function handle(sock, msg, isOwner) {
     return
   }
 
+  // Tugas panjang bisa berjalan melewati reconnect: selalu pakai soket aktif terbaru,
+  // bukan sock lama yang ditangkap saat pesan masuk.
+  const sockTerkini = () => currentSock || sock
+  const sockLive = new Proxy({}, {
+    get: (_, prop) => {
+      const s = sockTerkini()
+      const v = s[prop]
+      return typeof v === 'function' ? v.bind(s) : v
+    },
+    set: (_, prop, value) => { sockTerkini()[prop] = value; return true },
+  })
   const send = async (content, opts) => {
-    try { await sock.sendPresenceUpdate('composing', jid) } catch {}
+    try { await sockTerkini().sendPresenceUpdate('composing', jid) } catch {}
     await sleep(rand(REPLY_DELAY_MIN, REPLY_DELAY_MAX))
-    try { await sock.sendPresenceUpdate('paused', jid) } catch {}
-    return sock.sendMessage(jid, content, opts)
+    try { await sockTerkini().sendPresenceUpdate('paused', jid) } catch {}
+    return sockTerkini().sendMessage(jid, content, opts)
   }
   const reply = (t) => send({ text: t }, { quoted: msg })
   // Video lebih panjang dari batas stiker suara (.setlimitsa): dipotong dari detik awal, user diberi tahu
@@ -1063,7 +1075,7 @@ async function handle(sock, msg, isOwner) {
     }
   }
   const react = async (emoji) => {
-    try { await sleep(rand(300, 600)); await sock.sendMessage(jid, { react: { text: emoji, key: msg.key } }) }
+    try { await sleep(rand(300, 600)); await sockTerkini().sendMessage(jid, { react: { text: emoji, key: msg.key } }) }
     catch (e) { log('⚠️ Gagal reaksi:', e.message) }
   }
 
@@ -1095,7 +1107,7 @@ async function handle(sock, msg, isOwner) {
   }
 
   // Konteks lengkap untuk modul fitur (modul/<folder>/) dan penangkap balasan unduhan.
-  const ctx = { sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd, send, reply, react, submit, cutNotice }
+  const ctx = { sock: sockLive, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd, send, reply, react, submit, cutNotice }
 
   // .whitelist: saat aktif, chat pribadi hanya untuk owner dan nomor terdaftar (grup tidak terpengaruh).
   // Harus di atas AFK, hook game, balasan pilihan, dan semua perintah. Ditolak = diam, tanpa balasan.
@@ -1347,6 +1359,20 @@ const seen = new Set()
 let currentSock = null
 let shuttingDown = false
 let retryCount = 0
+
+// Tunggu sampai koneksi WhatsApp terbuka lagi (dipakai tugas panjang yang kirim setelah reconnect).
+function tungguTerhubung(ms = 60000) {
+  if (connectionOpen && currentSock) return Promise.resolve(currentSock)
+  return new Promise((resolve) => {
+    const batas = Date.now() + ms
+    const cek = () => {
+      if (connectionOpen && currentSock) return resolve(currentSock)
+      if (Date.now() >= batas || shuttingDown) return resolve(null)
+      setTimeout(cek, 250)
+    }
+    cek()
+  })
+}
 
 // Cara login saat bot belum tertaut: 'qr' atau 'kode'. Bisa dipaksa lewat variabel LOGIN_MODE di start.bat
 let loginMode = null

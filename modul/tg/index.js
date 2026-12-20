@@ -11,6 +11,16 @@ const { siapkanWebm } = require('./webm')
 
 const JEDA_KIRIM_MS = 400 // jeda antar stiker terkirim supaya tidak membanjiri WhatsApp
 const PARALEL_UNDUH_ZIP = 3
+const TUNGGU_KONEKSI_MS = 60000
+
+// Galat karena koneksi WhatsApp putus/mati (bukan penolakan isi pack).
+function galatKoneksi(e) {
+  const code = e && e.output && e.output.statusCode
+  if (code === 428 || code === 408) return true
+  const msg = String((e && e.message) || '').toLowerCase()
+  return /connection closed|socket destroyed|timed out/.test(msg)
+}
+const galatPutus = () => Object.assign(new Error('Connection Closed'), { output: { statusCode: 428 } })
 const jeda = (ms) => new Promise((r) => setTimeout(r, ms))
 const TOKEN_KOSONG = '❌ Telegram belum disiapkan: isi env *TELEGRAM_BOT_TOKEN* di start.bat/start.sh lalu restart bot.'
 
@@ -139,7 +149,7 @@ module.exports = (api) => {
         const mb = (zip.length / 1048576).toFixed(1)
         const cap = `📦 *${set.title}* — ${entries.length} stiker asli Telegram (ZIP, ${mb} MB)`
         await send({ document: zip, mimetype: 'application/zip', fileName: namaZip, caption: cap }, { quoted: msg })
-        log(`✅ .tgzip ZIP ${set.name}: ${entries.length} file, ${mb} MB (${secs(Date.now() - t0)} dtk)`)
+        log(`✅ .tgzip ZIP ${set.name}: ${entries.length} file, ${mb} MB (${secs(t0)} dtk)`)
       } catch (e) {
         const alasan = String(e.message).split('\n')[0]
         log(`❌ .tgzip ZIP ${parsed.source} gagal: ${alasan}`)
@@ -159,11 +169,14 @@ module.exports = (api) => {
       const t0 = Date.now()
       const klien = klienTelegram(token)
       const prefix = `tg_${uid()}`
+      const tungguKoneksi = () => (typeof core.tungguTerhubung === 'function' ? core.tungguTerhubung(TUNGGU_KONEKSI_MS) : Promise.resolve(null))
       let terkirim = 0
       let gagal = 0
       let dilewati = 0
       let kembar = 0
       let mode = 'pack'
+      let putusKoneksi = false
+      let sisaBatal = 0
       let meta = null
       const kumpul = [] // hasil konversi siap kirim: { buf, emoji, nomor }
       let set = null
@@ -246,29 +259,70 @@ module.exports = (api) => {
             sudah.add(h)
             unik.push(k)
           }
-          try {
-            log(`📦 .tg ${set.name}: mengirim pack \"${meta.pack}\" (${unik.length} stiker)`)
-            await send({
-              stickerPack: {
-                name: meta.pack,
-                publisher: meta.author,
-                cover: unik[0].buf,
-                stickers: unik.map((k) => ({ data: k.buf, emojis: [k.emoji] })),
-              },
-            }, { quoted: msg })
+          log(`📦 .tg ${set.name}: mengirim pack \"${meta.pack}\" (${unik.length} stiker)`)
+          const isiPack = {
+            stickerPack: {
+              name: meta.pack,
+              publisher: meta.author,
+              cover: unik[0].buf,
+              stickers: unik.map((k) => ({ data: k.buf, emojis: [k.emoji] })),
+            },
+          }
+          let errPack = null
+          for (let coba = 1; coba <= 2; coba++) {
+            try {
+              const siap = await tungguKoneksi()
+              if (!siap && typeof core.tungguTerhubung === 'function') { errPack = galatPutus(); break }
+              await send(isiPack, { quoted: msg })
+              errPack = null
+              break
+            } catch (e) {
+              errPack = e
+              if (!galatKoneksi(e) || coba === 2) break
+              log(`⚠️ .tg ${set.name}: pack gagal (${String(e.message).split('\n')[0]}), menunggu koneksi lalu coba lagi`)
+              const s = await tungguKoneksi()
+              if (!s && typeof core.tungguTerhubung === 'function') break
+            }
+          }
+          if (!errPack) {
             terkirim = unik.length
             log(`📨 .tg ${set.name}: pack terkirim (${unik.length} stiker)`)
-          } catch (e) {
+          } else if (galatKoneksi(errPack)) {
+            putusKoneksi = true
+            sisaBatal = unik.length
+            log(`❌ .tg ${set.name}: koneksi WhatsApp terputus, ${unik.length} stiker batal dikirim`)
+          } else {
             mode = 'satuan'
-            log(`⚠️ .tg ${set.name}: pack gagal (${String(e.message).split('\n')[0]}), kirim satu per satu`)
-            for (const k of unik) {
-              try {
-                await send({ sticker: k.buf }, terkirim === 0 ? { quoted: msg } : {})
+            log(`⚠️ .tg ${set.name}: pack gagal (${String(errPack.message).split('\n')[0]}), kirim satu per satu`)
+            for (let i = 0; i < unik.length; i++) {
+              const k = unik[i]
+              let errKirim = null
+              for (let coba = 1; coba <= 2; coba++) {
+                try {
+                  const siap = await tungguKoneksi()
+                  if (!siap && typeof core.tungguTerhubung === 'function') { errKirim = galatPutus(); break }
+                  await send({ sticker: k.buf }, terkirim === 0 ? { quoted: msg } : {})
+                  errKirim = null
+                  break
+                } catch (e2) {
+                  errKirim = e2
+                  if (!galatKoneksi(e2) || coba === 2) break
+                  log(`⚠️ .tg ${set.name} #${k.nomor}: koneksi terputus, menunggu lalu coba lagi`)
+                  const s = await tungguKoneksi()
+                  if (!s && typeof core.tungguTerhubung === 'function') break
+                }
+              }
+              if (!errKirim) {
                 terkirim++
                 await jeda(JEDA_KIRIM_MS)
-              } catch (e2) {
+              } else if (galatKoneksi(errKirim)) {
+                putusKoneksi = true
+                sisaBatal = unik.length - i
+                log(`❌ .tg ${set.name} #${k.nomor} gagal kirim: ${String(errKirim.message).split('\n')[0]}; ${sisaBatal} stiker batal dikirim`)
+                break
+              } else {
                 gagal++
-                log(`❌ .tg ${set.name} #${k.nomor} gagal kirim: ${String(e2.message).split('\n')[0]}`)
+                log(`❌ .tg ${set.name} #${k.nomor} gagal kirim: ${String(errKirim.message).split('\n')[0]}`)
               }
             }
           }
@@ -279,6 +333,7 @@ module.exports = (api) => {
         if (terkirim > 0) {
           const rinci = [mode === 'pack' ? `✅ ${terkirim} stiker dalam 1 pack` : `✅ ${terkirim} terkirim satu per satu (pack gagal terkirim)`]
           if (gagal) rinci.push(`❌ ${gagal} gagal`)
+          if (putusKoneksi && sisaBatal) rinci.push(`⚠️ ${sisaBatal} batal dikirim (koneksi terputus)`)
           if (dilewati) rinci.push(`⚠️ ${dilewati} .tgs (Lottie) dilewati`)
           if (kembar) rinci.push(`🔁 ${kembar} kembar dilewati`)
           let teks = `✅ ${labelBatch} *${set.title}* selesai: ${rinci.join(', ')}.`
@@ -288,12 +343,14 @@ module.exports = (api) => {
             teks += `\nLanjut: *.tg ${set.name} ${parsed.batch + 1}${argNama}*`
           }
           await reply(teks).catch(() => {})
+        } else if (putusKoneksi) {
+          await reply(`❌ ${labelBatch} *${set.title}* gagal dikirim: koneksi WhatsApp terputus, ${sisaBatal} stiker batal. Coba lagi setelah bot tersambung.`).catch(() => {})
         } else if (dilewati > 0) {
           await reply(`⚠️ ${labelBatch} *${set.title}* selesai: ${dilewati} .tgs (Lottie) dilewati${gagal ? `, ${gagal} gagal` : ''}, tidak ada stiker terkirim.`).catch(() => {})
         } else {
           await reply(`❌ ${labelBatch} *${set.title}* gagal: ${gagal} stiker tidak bisa dikonversi.`).catch(() => {})
         }
-        log(`✅ .tg ${set.name} batch ${parsed.batch}: ${terkirim} terkirim (${mode}), ${gagal} gagal, ${dilewati} dilewati, ${kembar} kembar (${secs(Date.now() - t0)} dtk)`)
+        log(`✅ .tg ${set.name} batch ${parsed.batch}: ${terkirim} terkirim (${mode}), ${gagal} gagal, ${dilewati} dilewati, ${kembar} kembar (${secs(t0)} dtk)`)
       } catch (e) {
         const alasan = String(e.message).split('\n')[0]
         log(`❌ .tg ${parsed.source} gagal: ${alasan}`)
@@ -348,6 +405,6 @@ module.exports = (api) => {
     direct: true,
     cmds: Object.keys(HANDLERS),
     run: (mctx) => HANDLERS[mctx.cmd](mctx),
-    _sim: { patchNoBlend, ekstensiStiker, emojiStiker, judulPack, mapLimit },
+    _sim: { patchNoBlend, ekstensiStiker, emojiStiker, judulPack, mapLimit, galatKoneksi },
   }
 }
