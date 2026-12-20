@@ -134,6 +134,7 @@ async function addExif(file, pack, author, emoji = '🤖', soundSha = null) {
   head.writeUIntLE(body.length, 14, 4)
   img.exif = Buffer.concat([head, body])
   await img.save(file)
+  fixVp8xAlpha(file) // node-webpmux membuang bit alpha VP8X pada WebP animasi (lihat fixVp8xAlpha)
 }
 
 const VF = 'scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000'
@@ -200,6 +201,49 @@ function patchNoBlendWebp(file) {
   } catch (e) {
     log(`⚠️ Patch no-blend WebP gagal: ${String(e.message).split('\n')[0]}`)
     return 0
+  }
+}
+
+// node-webpmux 3.x menulis ulang header VP8X saat menyimpan dan MEMBUANG bit alpha (0x10) pada WebP animasi:
+// bit itu dihitung dari chunk ALPH tingkat-atas yang tidak ada di animasi, padahal tiap frame membawa ALPH/VP8L beralpha.
+// Decoder yang percaya bit itu menganggap kanvas buram, sehingga piksel transparan tampil sebagai RGB sisa encoder
+// (blok putih/hitam) dan terlihat "rusak" saat gambar bergerak. Fungsi ini menyalakan lagi bit alpha bila ada frame
+// beralpha. Ukuran file tidak berubah. Mengembalikan true bila bit diubah.
+function fixVp8xAlpha(file) {
+  try {
+    const buf = fs.readFileSync(file)
+    if (buf.length < 30 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WEBP') return false
+    let vp8x = -1; let hasAlpha = false
+    let p = 12
+    while (p + 8 <= buf.length) {
+      const type = buf.toString('ascii', p, p + 4)
+      const size = buf.readUInt32LE(p + 4)
+      if (p + 8 + size > buf.length) break
+      const d = p + 8
+      if (type === 'VP8X' && size >= 10) vp8x = d
+      else if (type === 'ALPH') hasAlpha = true
+      else if (type === 'VP8L' && size >= 5 && (buf[d + 4] & 0x10)) hasAlpha = true
+      else if (type === 'ANMF' && size > 16) {
+        let q = d + 16
+        const end = d + size
+        while (q + 8 <= end) {
+          const t = buf.toString('ascii', q, q + 4)
+          const sz = buf.readUInt32LE(q + 4)
+          if (q + 8 + sz > end) break
+          if (t === 'ALPH') hasAlpha = true
+          else if (t === 'VP8L' && sz >= 5 && (buf[q + 8 + 4] & 0x10)) hasAlpha = true
+          q += 8 + sz + (sz & 1)
+        }
+      }
+      p += 8 + size + (size & 1)
+    }
+    if (vp8x < 0 || !hasAlpha || (buf[vp8x] & 0x10)) return false
+    buf[vp8x] |= 0x10
+    fs.writeFileSync(file, buf)
+    return true
+  } catch (e) {
+    log(`⚠️ Perbaikan bit alpha WebP gagal: ${String(e.message).split('\n')[0]}`)
+    return false
   }
 }
 
@@ -566,8 +610,12 @@ function buildLadder(fpsFocus, fixedFps, srcFps) {
   return L
 }
 
+// hqdn3d hanya mengerti format YUV tanpa alpha: dipasang langsung, ffmpeg membuang kanal alpha sehingga bagian transparan
+// stiker jadi buram (RGB sisa encoder = blok putih/hitam). Karena itu alpha dipisah dulu lalu digabung lagi setelah denoise.
+const DENOISE_ALPHA = 'format=rgba,split[dnc][dna];[dna]alphaextract[dnl];[dnc]hqdn3d=4:3:6:4.5[dnd];[dnd][dnl]alphamerge'
+
 async function encodeStage(input, output, duration, st, vfMaker, decodeArgs = []) {
-  const vf = [`fps=${st.fps}`, st.dn ? 'hqdn3d=4:3:6:4.5' : '', vfMaker(st.size)].filter(Boolean).join(',')
+  const vf = [`fps=${st.fps}`, st.dn ? DENOISE_ALPHA : '', vfMaker(st.size)].filter(Boolean).join(',')
   await execFileP('ffmpeg', [
     '-y', ...decodeArgs, '-i', input, '-t', duration.toFixed(2), '-vf', vf,
     '-c:v', st.enc === 'anim' ? 'libwebp_anim' : 'libwebp', '-lossless', '0', '-q:v', String(st.q),
@@ -579,6 +627,10 @@ async function encodeStage(input, output, duration, st, vfMaker, decodeArgs = []
 const stageDesc = (st) => `tahap ${st.t}/10: ${st.size}px, fps ${st.fps}, kualitas ${st.q}${st.dn ? ', denoise' : ''}${st.enc === 'anim' ? ', libwebp_anim' : ''}`
 
 // opts: { vfMaker, fpsFocus, fps (fitur fokus-fps), durHint (saran .setlimitsa saat gagal), decodeArgs (argumen decoder ffmpeg sebelum -i), noAnim (lewati tahap libwebp_anim) }
+// libwebp_anim menulis frame delta (sub-kotak) yang piksel tak berubahnya dibuat TRANSPARAN dan bergantung pada blend
+// decoder; pada stiker beralpha hasilnya berlubang transparan saat gambar bergerak. Dimatikan; ganti true untuk mencoba lagi.
+const ANIM_STAGE_AKTIF = false
+
 async function compressSticker(input, output, duration, srcFps, opts = {}) {
   const vfMaker = opts.vfMaker || makeVF
   const fpsFocus = !!opts.fpsFocus
@@ -588,14 +640,14 @@ async function compressSticker(input, output, duration, srcFps, opts = {}) {
   // Cache hasil kompresi (sebelum EXIF pack/author): video sama + pengaturan sama = hasil sama
   let cKey = null
   try {
-    cKey = core.cacheKey('stiker', await core.fileSha256(input), duration.toFixed(2), fpsFocus, fixedFps, srcFps, vfMaker.name || 'vf', maxBytes, ...(decodeArgs.length ? [decodeArgs.join(' ')] : []))
+    cKey = core.cacheKey('stiker-v2', await core.fileSha256(input), duration.toFixed(2), fpsFocus, fixedFps, srcFps, vfMaker.name || 'vf', maxBytes, ...(decodeArgs.length ? [decodeArgs.join(' ')] : []))
     if (core.cacheLookup(cKey, output, 'hasil stiker')) {
       patchNoBlendWebp(output) // cache lama bisa belum punya bit no-blend
       return
     }
   } catch (e) { log(`⚠️ Cache stiker dilewati: ${e.message}`); cKey = null }
   let ladder = buildLadder(fpsFocus, fixedFps, srcFps)
-  if (opts.noAnim || !(await hasAnimEncoder())) ladder = ladder.filter((s) => s.enc !== 'anim')
+  if (!ANIM_STAGE_AKTIF || opts.noAnim || !(await hasAnimEncoder())) ladder = ladder.filter((s) => s.enc !== 'anim')
 
   const tries = new Map() // indeks tahap -> { bytes, file }
   const fileOf = (i) => `${output}.t${i}.webp`
