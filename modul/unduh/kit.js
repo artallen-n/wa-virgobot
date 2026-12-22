@@ -7,7 +7,7 @@ const fs = require('fs')
 
 function makeKit(core, mctx) {
   const { from, isOwner, jid, msg, react, reply, send, sock, submit } = mctx
-  const { DL_WAIT_MS, MAX_AUDIO_MB, MAX_VIDEO_MB, PLAY_MAX_MIN, PLAY_WAIT_MS, THIN, cleanTmp, clearNndSearch, clearPlay, dlAsking, dlPending, downloadAudio, downloadMusic, downloadVideo, fetchImageBuffer, fetchSongCover, fmtDur, hasDlPending, loadConf, log, mimeExt, platformErrorText, playPending, probeAudioBitrate, probeDuration, probeVideoInfo, recordResult, sauceBuildUpload, sauceCooldownMark, sauceNaoCaption, sauceNaoSearch, scrubSecret, searchSongsYtm, senderNums, spotifyPick, spotifyResolve, traceMoeCaption, traceMoeSearch, trunc, tryGalleryFallback, uid, ytErrorText, ytdlpWhy } = core
+  const { DL_WAIT_MS, MAX_AUDIO_MB, MAX_VIDEO_MB, PLAY_MAX_MIN, PLAY_WAIT_MS, THIN, cleanTmp, clearNndSearch, clearPlay, clearYtSearch, dlAsking, dlPending, downloadAudio, downloadMusic, downloadVideo, fetchImageBuffer, fetchSongCover, fmtDur, hasDlPending, loadConf, log, mimeExt, platformErrorText, playPending, probeAudioBitrate, probeDuration, probeVideoInfo, recordResult, sauceBuildUpload, sauceCooldownMark, sauceNaoCaption, sauceNaoSearch, scrubSecret, searchSongsYtm, searchVideosYt, senderNums, spotifyPick, spotifyResolve, traceMoeCaption, traceMoeSearch, trunc, tryGalleryFallback, uid, ytErrorText, ytSearchPending, ytdlpWhy } = core
 
   // ===== Unduhan platform =====
   const platformDownload = (url, kind, quotedMsg) => submit(async () => {
@@ -159,7 +159,7 @@ function makeKit(core, mctx) {
         await reply(
           `🎵 *Hasil pencarian:* ${q}\n${THIN}\n${rows.join('\n')}\n${THIN}\n` +
           `Balas dengan angka 1-${items.length} dalam 1 menit untuk memilih lagu.\nKetik ${tag} lagi untuk mencari ulang.`)
-        clearPlay(playKey); clearNndSearch(playKey)
+        clearPlay(playKey); clearNndSearch(playKey); clearYtSearch(playKey)
         const entry = { items }
         entry.timer = setTimeout(async () => {
           if (playPending.get(playKey) !== entry) return
@@ -173,6 +173,32 @@ function makeKit(core, mctx) {
       } finally { await react('') }
     })
   }
+
+  // Cari video YouTube lalu minta pilih nomor, setelah itu tanya 1 video / 2 audio (dipakai .ytsearch dan .yt <kata kunci>)
+  const ytSearch = (q, tag = '.ytsearch') => submit(async () => {
+    log(`🔎 ${tag} cari video "${q}" untuk ${from}`)
+    try {
+      const items = await searchVideosYt(q)
+      if (!items.length) { await reply(`❌ Video YouTube tidak ditemukan: ${q}`); return }
+      const rows = items.map((it, i) =>
+        `${i + 1}. ${trunc(it.title, 55)}${it.artist ? ' — ' + trunc(it.artist, 25) : ''}${it.duration ? ` (${fmtDur(it.duration)})` : ''}`)
+      await reply(
+        `📺 *Hasil pencarian YouTube:* ${q}\n${THIN}\n${rows.join('\n')}\n${THIN}\n` +
+        `Balas dengan angka 1-${items.length} dalam 1 menit untuk memilih video.\n` +
+        `Ketik ${tag} lagi untuk mencari ulang.`)
+      clearYtSearch(playKey); clearPlay(playKey); clearNndSearch(playKey)
+      const entry = { items }
+      entry.timer = setTimeout(async () => {
+        if (ytSearchPending.get(playKey) !== entry) return
+        ytSearchPending.delete(playKey)
+        try { await reply(`⌛ Waktu memilih habis, ${tag} dibatalkan. Ketik ${tag} lagi untuk mencari ulang.`) } catch {}
+      }, PLAY_WAIT_MS)
+      ytSearchPending.set(playKey, entry)
+    } catch (e) {
+      log(`❌ ${tag} cari gagal: ${e.message.split('\n')[0]}`)
+      await reply('❌ Gagal mencari video: ' + e.message.split('\n')[0]).catch(() => {})
+    } finally { await react('') }
+  })
 
   // Link Spotify -> judul + artis dibaca dari Spotify, audio dicari & diunduh dari YouTube Music (dipakai .spotify dan .dla)
   const spotifyRun = (url, tag) => submit(async () => {
@@ -197,7 +223,7 @@ function makeKit(core, mctx) {
     await playRun(item, tag, tag === '.dla')
   })
 
-  return { platformDownload, askDlChoice, runSauce, playKey, playRun, playDownload, playSearch, spotifyRun }
+  return { platformDownload, askDlChoice, runSauce, playKey, playRun, playDownload, playSearch, ytSearch, spotifyRun }
 }
 
 // Balasan angka/pilihan tanpa awalan titik: opsi 1/2 unduhan, pilihan layanan .sauce, angka .nndsearch dan angka .play.
@@ -206,7 +232,7 @@ async function pending(core, mctx) {
   const kit = makeKit(core, mctx)
   const { askDlChoice, platformDownload, playDownload, playKey, runSauce } = kit
   const { cmd, from, isOwner, jid, m, msg, reply, sock, text } = mctx
-  const { MAX_QUEUE, SAUCENAO_API_KEY, activeUsers, clearNndSearch, clearPlay, dlPending, fmtWait, log, nndSearchPending, playPending, queue, sauceCooldownLeft, saucePending, senderNums } = core
+  const { MAX_QUEUE, SAUCENAO_API_KEY, activeUsers, clearNndSearch, clearPlay, clearYtSearch, dlPending, fmtWait, log, nndSearchPending, playPending, queue, sauceCooldownLeft, saucePending, senderNums, ytSearchPending } = core
 
   // Reply ke pesan opsi .dlplatformcepat. Diletakkan sebelum penangkap angka .play
   // supaya reply "1"/"2" ke pesan opsi tidak dianggap pilihan lagu.
@@ -263,6 +289,19 @@ async function pending(core, mctx) {
     clearNndSearch(nndKey)
     log(`🔎 .nndsearch pilih ${item.contentId} untuk ${from}`)
     return (await askDlChoice(`https://www.nicovideo.jp/watch/${item.contentId}`, msg), true)
+  }
+
+  // Balasan angka setelah .ytsearch / .yt <kata kunci>: pilih nomor lalu tanya 1 video / 2 audio
+  const ytPend = ytSearchPending.get(playKey)
+
+  if (ytPend && /^\d{1,2}$/.test(text.trim())) {
+    const pick = parseInt(text.trim(), 10)
+    if (pick < 1 || pick > ytPend.items.length) return (await reply(`Pilih angka 1-${ytPend.items.length}.`), true)
+    if (activeUsers.has(from) || queue.length >= MAX_QUEUE) return (await reply('⏳ Permintaan sebelumnya masih diproses, kirim angkanya lagi sebentar lagi.'), true)
+    const item = ytPend.items[pick - 1]
+    clearYtSearch(playKey)
+    log(`🔎 .ytsearch pilih ${item.id} untuk ${from}`)
+    return (await askDlChoice(`https://www.youtube.com/watch?v=${item.id}`, msg), true)
   }
 
   // Balasan angka dari orang yang sama di chat yang sama dalam 1 menit setelah .play

@@ -465,6 +465,7 @@ const PLAY_WAIT_MS = BATAS.tunggu_pilihan_play_detik * 1000
 const PLAY_MAX_RESULTS = 10
 const PLAY_MAX_MIN = BATAS.lagu_maks_menit
 const playPending = new Map() // `${chat}|${pengirim}` -> { items, timer }
+const ytSearchPending = new Map() // `${chat}|${pengirim}` -> { items, timer } untuk .ytsearch / .yt <kata kunci>
 
 const trunc = (str, n) => (str.length > n ? str.slice(0, n - 1) + '…' : str)
 function fmtDur(sec) {
@@ -482,6 +483,10 @@ function isYoutubeUrl(url) {
 function clearPlay(key) {
   const old = playPending.get(key)
   if (old) { clearTimeout(old.timer); playPending.delete(key) }
+}
+function clearYtSearch(key) {
+  const old = ytSearchPending.get(key)
+  if (old) { clearTimeout(old.timer); ytSearchPending.delete(key) }
 }
 
 function parseSongLines(stdout) {
@@ -609,6 +614,20 @@ async function searchSongsYtm(query) {
   } catch (e) {
     log(`⚠️ .play ytmusic-api gagal (${String(e.message).split('\n')[0].slice(0, 150)}), memakai pencarian lama`)
     return searchSongs(query)
+  }
+}
+
+// Cari video YouTube (bukan YouTube Music) untuk .ytsearch dan .yt <kata kunci>.
+async function searchVideosYt(query) {
+  const base = ['--flat-playlist', '--dump-json', '--no-warnings', '--playlist-items', `1-${PLAY_MAX_RESULTS}`]
+  try {
+    const { stdout } = await execFileP('yt-dlp', [...base, `ytsearch${PLAY_MAX_RESULTS}:${query}`], { timeout: 45000, maxBuffer: 16 * 1024 * 1024 })
+    const items = parseSongLines(stdout)
+    log(`✅ .ytsearch YouTube: ${items.length} hasil`)
+    return items
+  } catch (e) {
+    log(`⚠️ .ytsearch YouTube gagal: ${String(e.stderr || e.message).trim().split('\n').pop().slice(0, 200)}`)
+    throw new Error('pencarian gagal, coba lagi nanti')
   }
 }
 
@@ -1065,5 +1084,5 @@ function recordResult(sent, jid, requester) {
   if (delRecords.size > DEL_MAX_RECORDS) delRecords.delete(delRecords.keys().next().value)
 }
 
-return { isAllowedUrl, findUrl, listUrlMsg, ytdlpWhy, downloadVideo, downloadAudio, extractAudio, ensureWhatsAppVideo, MAX_PHOTO_MB, tryGalleryFallback, PLAY_WAIT_MS, PLAY_MAX_MIN, playPending, trunc, fmtDur, isYoutubeUrl, clearPlay, fetchSongCover, searchSongsYtm, downloadMusic, ytErrorText, mimeExt, unwrapDoc, resolveMedia, PLATFORMS, DL_WAIT_MS, dlPending, dlAsking, isPlatformUrl, hasDlPending, platformErrorText, fmtWait, oneLine, NND_SEARCH_WAIT_MS, nndSearchPending, clearNndSearch, searchNiconico, SAUCE_WAIT_MS, saucePending, sauceAsking, hasSaucePending, sauceCooldownLeft, sauceCooldownMark, scrubSecret, sauceBuildUpload, traceMoeSearch, traceMoeCaption, sauceNaoSearch, sauceNaoCaption, isSpotifyUrl, spotifyResolve, spotifyPick, delRecords, recordResult }
+return { isAllowedUrl, findUrl, listUrlMsg, ytdlpWhy, downloadVideo, downloadAudio, extractAudio, ensureWhatsAppVideo, MAX_PHOTO_MB, tryGalleryFallback, PLAY_WAIT_MS, PLAY_MAX_MIN, playPending, ytSearchPending, clearYtSearch, searchVideosYt, trunc, fmtDur, isYoutubeUrl, clearPlay, fetchSongCover, searchSongsYtm, downloadMusic, ytErrorText, mimeExt, unwrapDoc, resolveMedia, PLATFORMS, DL_WAIT_MS, dlPending, dlAsking, isPlatformUrl, hasDlPending, platformErrorText, fmtWait, oneLine, NND_SEARCH_WAIT_MS, nndSearchPending, clearNndSearch, searchNiconico, SAUCE_WAIT_MS, saucePending, sauceAsking, hasSaucePending, sauceCooldownLeft, sauceCooldownMark, scrubSecret, sauceBuildUpload, traceMoeSearch, traceMoeCaption, sauceNaoSearch, sauceNaoCaption, isSpotifyUrl, spotifyResolve, spotifyPick, delRecords, recordResult }
 }

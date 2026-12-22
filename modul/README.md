@@ -15,7 +15,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `stiker/` | .s .sd .sa .sad .smix .smixd .sbs* .sc* .smeme .smemed .swm .setpack .setauthor .setlimitsa .setfps .setsmix | direct |
 | `tg/` (+`args.js` `telegram.js` `zip.js`) | .tg (ubah batch stiker statis/animasi Telegram jadi 1 sticker pack WhatsApp per batch; batch 30-an mencakup semua stiker, tanpa argumen nama = pack global `.setpack`/`.setauthor`, `default` = judul pack Telegram) .tgzip (unduh semua stiker asli pack jadi ZIP) .tgsetfps (owner; fps animasi `.tg` 1-30, bawaan 20) | direct |
 | `konversi/` | .toimg .togif .tovid .tomp3 .pudin .burikin | direct |
-| `unduh/` | .dl .dla .play .spotify .nndsearch .sauce .del .fb .ig .yt .tt .x .nnd (+ `kit.js`: balasan angka/pilihan) | direct |
+| `unduh/` | .dl .dla .play .spotify .nndsearch .ytsearch .sauce .del .fb .ig .yt .tt .x .nnd (+ `kit.js`: balasan angka/pilihan) | direct |
 | `gambar/` | .pin .pixiv .nsfw (termasuk ugoira Pixiv → video) | direct |
 | `booru/` | .danbooru .gelbooru (pencarian booru; API key env `DANBOORU_*`/`GELBOORU_*`; hasil dewasa wajib `.nsfw on`; tag kecuali `booru_exclude_tag`; bisa juga unduh gambar/video/GIF dari link post, aturan `.nsfw` sama) | direct |
 | `nhentai/` | .kodenuklir (alias `.nhentai`; gallery nhentai jadi PDF; wajib `.nsfw on` + env `NHENTAI_API_KEY`) | direct |
@@ -34,7 +34,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `ai/` | .ai .aimodel .aiprompt .aitemp (Ollama lokal → API cadangan: OpenAI/Gemini; tanpa wallet, wajib `.daftar`, jatah `limit_ai_harian`, bisa dimatikan `limit_harian_aktif`) | non-direct |
 | `translate/` | .translate (`asal\|tujuan :: teks`; pilihan AI atau biasa; jatah AI `limit_translate_ai_harian`) | non-direct |
 | `perbaiki/` | .perbaiki (tata bahasa, ejaan, dan tanda baca diperbaiki AI; bahasa dideteksi otomatis, tidak diterjemahkan; wajib `.daftar`, jatah `limit_perbaiki_harian`, panjang `perbaiki_maks_karakter`) | non-direct |
-| `akun/` | .daftar .profile .setbio .deluser .resetall | non-direct |
+| `akun/` | .daftar .profile .setbio .setnama .setgender .deluser .resetall | non-direct |
 | `medali/` | .medali (lihat medali & `.medali on/off` untuk tampil di profil; 20 keluarga medali, sebagian bertingkat I–V termasuk Pendaki Level, Tukang Tobat, Sultan, Dermawan; medali dinamis dicek `sync`, event via `api.medali.catat` dari wallet (redeem/transfer), judi (tobat), fx, inves, gacha, balap; daftar belum didapat hanya untuk owner; data `medali.json`) | non-direct |
 | `wallet/` | .wallet (saldo sendiri, atau `.wallet @tag`/reply pesan untuk lihat wallet orang lain) .daily .bansos .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | non-direct |
 | `judi/` | .slot .tobat .settingslot .kirimbansos (owner; `.bansos` untuk pemain ada di `wallet/`) | non-direct |

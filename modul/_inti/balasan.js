@@ -20,6 +20,7 @@ async function playerReply(c, gKey) {
         return reply(`❌ Gender custom harus 1–${core.GENDER_CUSTOM_MAX} karakter dalam satu baris. Balas pesan tadi lagi.`)
       }
       finish('✅ Dipilih: custom')
+      if (entry.data?.ubah) return await finishGenderChange(c, entry.data.key, g)
       return await finishRegister(c, entry.data, g)
     }
     const valid = entry.type === 'gender' ? ['1', '2', '3'] : ['1', '2']
@@ -28,12 +29,15 @@ async function playerReply(c, gKey) {
       return
     }
     if (entry.type === 'gender') {
+      const ubah = !!entry.data?.ubah
       if (pick === '3') {
         finish('✅ Dipilih: custom')
-        return await core.gameAsk(c, 'gendertext', entry.data, core.GENDER_CUSTOM_TEXT)
+        return await core.gameAsk(c, 'gendertext', entry.data, ubah ? core.GENDER_UBAH_CUSTOM_TEXT : core.GENDER_CUSTOM_TEXT)
       }
-      finish(`✅ Dipilih: ${pick === '1' ? 'Cowok' : 'Cewek'}`)
-      return await finishRegister(c, entry.data, pick === '1' ? 'Cowok' : 'Cewek')
+      const gender = pick === '1' ? 'Cowok' : 'Cewek'
+      finish(`✅ Dipilih: ${gender}`)
+      if (ubah) return await finishGenderChange(c, entry.data.key, gender)
+      return await finishRegister(c, entry.data, gender)
     }
     if (entry.type === 'bansos') {
       if (pick === '2') { finish('❎ Dibatalkan'); return await reply('Keputusan bijak. Bansosmu aman. 🙏') }
@@ -144,6 +148,16 @@ async function finishRegister(c, d, gender) {
   if (r.error === 'nomor') return c.reply('❌ Nomor itu sudah terdaftar atas akun lain.')
   core.log(`👤 .daftar ${r.key} (${d.nomor || 'tanpa nomor'}) gender ${gender}`)
   return c.reply(core.registerDone(r.rec))
+}
+async function finishGenderChange(c, key, gender) {
+  const rec = core.userData?.[key]
+  if (!rec) return c.reply('❌ Data pemain tidak ditemukan.')
+  const lama = rec.gender || 'Tidak diketahui'
+  if (lama === gender) return c.reply(`ℹ️ Gender kamu sudah *${gender}*.`)
+  rec.gender = gender
+  core.userSave()
+  core.log(`⚧️ .setgender ${key}: ${lama} -> ${gender}`)
+  return c.reply(`✅ Gender diganti dari *${lama}* menjadi *${gender}*.\nKetik *.profile* untuk melihat profilmu.`)
 }
 
 return { playerReply, finishRegister }

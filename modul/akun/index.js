@@ -126,6 +126,32 @@ async function cmdSetbio(c) {
   return reply('✅ Bio disimpan. Ketik *.profile* untuk melihatnya.')
 }
 
+async function cmdSetnama(c) {
+  const { NEED_DAFTAR, playerSelf, rawArg, userSave } = core
+  const { text, first, reply } = c
+  const me = await playerSelf(c)
+  if (!me.key) return reply(NEED_DAFTAR)
+  const raw = rawArg(text, first)
+  if (!raw) return reply('📛 Gunakan: *.setnama <nama>*\nContoh: .setnama Budi Santoso\nMaksimal 40 karakter dalam satu baris.')
+  const nama = raw.replace(/[\u0000-\u001f\u007f*~`]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!nama) return reply('❌ Nama tidak valid.')
+  if (nama.length > 40) return reply(`❌ Nama terlalu panjang (${nama.length} karakter). Maksimal 40.`)
+  if (nama === me.rec.nama) return reply(`ℹ️ Nama kamu sudah *${nama}*.`)
+  const lama = me.rec.nama || 'Pengguna'
+  me.rec.nama = nama
+  me.rec.namaCustom = true // supaya tidak ditimpa nama WhatsApp di playerSelf
+  userSave()
+  return reply(`✅ Nama diganti dari *${lama}* menjadi *${nama}*.\nKetik *.profile* untuk melihatnya.`)
+}
+
+async function cmdSetgender(c) {
+  const { GENDER_UBAH_TEXT, NEED_DAFTAR, gameAsk, playerSelf } = core
+  const { reply } = c
+  const me = await playerSelf(c)
+  if (!me.key) return reply(NEED_DAFTAR)
+  return gameAsk(c, 'gender', { ubah: true, key: me.key }, GENDER_UBAH_TEXT)
+}
+
 async function cmdDelUser(c) {
   const { afkHapus, findPlayerTarget, judolLoad, judolSave, log, playerIsOwner, playerWho, userData, userDeleteHooks, userFind, userIndex, userSave } = core
   const { m, arg, isOwner, realOwner, from, reply } = c
@@ -246,6 +272,8 @@ const HANDLERS = {
   '.daftar': cmdDaftar,
   '.profile': cmdProfile,
   '.setbio': cmdSetbio,
+  '.setnama': cmdSetnama,
+  '.setgender': cmdSetgender,
   '.deluser': cmdDelUser,
   '.resetall': cmdResetAll,
 }
@@ -256,7 +284,9 @@ return {
   menus: {
     akun: (cf) => `▸ *.daftar [nomor/nama]* — daftar akun bot
 ▸ *.profile [nomor/@tag]* — lihat profil (alias ${aliasTeks('.profile', { tebal: true, pemisah: ' / ' })})
-▸ *.setbio <teks>* — atur bio (maks. 250 karakter)`,
+▸ *.setbio <teks>* — atur bio (maks. 250 karakter)
+▸ *.setnama <nama>* — ganti nama profil (alias ${aliasTeks('.setnama', { tebal: true, pemisah: ' / ' })})
+▸ *.setgender* — ganti gender profil (alias ${aliasTeks('.setgender', { tebal: true, pemisah: ' / ' })})`,
     rahasia: (cf) => `🗑️ *.deluser <nomor/@tag>* (alias ${aliasTeks('.deluser', { tebal: true, pemisah: ' / ' })}) — hapus SEMUA data satu pemain: user.json, dataplayerjudol.json, inves.json, fx.json, fumo.json, rpg.json, medali.json, limit_harian.json, afk.json, taruhan (owner).
 ♻️ *.resetall* — hapus SEMUA data pemain seperti bot baru (khusus owner asli).`,
   },

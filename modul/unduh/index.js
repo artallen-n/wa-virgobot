@@ -1,4 +1,4 @@
-// modul/unduh/index.js — Unduhan & musik (.dl juga menerima link video Pinterest): .dl .dla .play .spotify .nndsearch .sauce .del dan tautan platform (.fb .ig .yt .tt .x .nnd ...)
+// modul/unduh/index.js — Unduhan & musik (.dl juga menerima link video Pinterest): .dl .dla .play .spotify .nndsearch .ytsearch .sauce .del dan tautan platform (.fb .ig .yt .tt .x .nnd ...; .yt menerima kata kunci seperti .ytsearch)
 // Dipindahkan dari virgobot.js tanpa perubahan perilaku. Modul ini dimuat otomatis oleh loader (folder modul/).
 // "direct": perintah dijalankan langsung dengan konteks lengkap (sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd,
 // send, reply, react, submit, cutNotice) dan galatnya ditangani sama seperti perintah inti. Fungsi/variabel inti diambil lewat api.core.
@@ -100,7 +100,7 @@ module.exports = (api) => {
   // .nndsearch
   async function cmd_nndsearch(mctx) {
     const { arg, from, jid, react, reply, submit } = mctx
-    const { NND_SEARCH_WAIT_MS, THIN, clearNndSearch, clearPlay, fmtDur, log, nndSearchPending, oneLine, searchNiconico, trunc } = core
+    const { NND_SEARCH_WAIT_MS, THIN, clearNndSearch, clearPlay, clearYtSearch, fmtDur, log, nndSearchPending, oneLine, searchNiconico, trunc } = core
     const q = arg.slice(0, 100)
     if (!q) return reply('Gunakan: *.nndsearch <kata kunci>*\nContoh: .nndsearch vocaloid')
     return submit(async () => {
@@ -114,7 +114,7 @@ module.exports = (api) => {
           `📺 *Hasil Niconico:* ${q}\n${THIN}\n${rows.join('\n')}\n${THIN}\n` +
           `Balas dengan angka 1-${items.length} dalam 1 menit untuk memilih video.\nKetik .nndsearch lagi untuk mencari ulang.`)
         const key = `${jid}|${from}`
-        clearNndSearch(key); clearPlay(key)
+        clearNndSearch(key); clearPlay(key); clearYtSearch(key)
         const entry = { items }
         entry.timer = setTimeout(async () => {
           if (nndSearchPending.get(key) !== entry) return
@@ -127,6 +127,16 @@ module.exports = (api) => {
         await reply('❌ Gagal mencari: ' + String(e.message).split('\n')[0]).catch(() => {})
       } finally { await react('') }
     })
+  }
+
+  // .ytsearch
+  async function cmd_ytsearch(mctx) {
+    const kit = makeKit(core, mctx)
+    const { ytSearch } = kit
+    const { arg, reply } = mctx
+    const q = String(arg || '').trim().slice(0, 100)
+    if (!q) return reply('Gunakan: *.ytsearch <kata kunci>*\nContoh: .ytsearch tutorial masak')
+    return ytSearch(q, '.ytsearch')
   }
 
   // .spotify
@@ -176,11 +186,17 @@ module.exports = (api) => {
   // tautan platform (.fb .ig .yt .tt .x .nnd, lihat PLATFORMS; alias di _inti/alias.js)
   async function cmd_platform(mctx) {
     const kit = makeKit(core, mctx)
-    const { askDlChoice } = kit
+    const { askDlChoice, ytSearch } = kit
     const { arg, cmd, m, msg, reply } = mctx
     const { PLATFORMS, findUrl, isAllowedUrl, isPlatformUrl, listUrlMsg } = core
     const plat = PLATFORMS[cmd]
     const url = findUrl(arg, m)
+    // .yt tanpa link: kata kunci diperlakukan sama seperti .ytsearch
+    if (!url && cmd === '.yt') {
+      const q = String(arg || '').trim().slice(0, 100)
+      if (q) return ytSearch(q, '.yt')
+      return reply('Gunakan: *.yt <link>* atau *.yt <kata kunci>* untuk mencari video YouTube.\nContoh: .yt tutorial masak\nAtau ketik *.ytsearch <kata kunci>*.')
+    }
     if (!url) return reply(`Gunakan: ${cmd} <link>, atau balas pesan berisi link dengan ${cmd}`)
     if (!isAllowedUrl(url) || !isPlatformUrl(url, plat.domains)) return reply(`❌ Link ini bukan dari ${plat.name}.`)
     if (listUrlMsg(url)) return reply(listUrlMsg(url))
@@ -257,6 +273,7 @@ module.exports = (api) => {
     '.dl': cmd_dl,
     '.play': cmd_play,
     '.nndsearch': cmd_nndsearch,
+    '.ytsearch': cmd_ytsearch,
     '.spotify': cmd_spotify,
     '.sauce': cmd_sauce,
     '.del': cmd_del,
@@ -270,6 +287,8 @@ module.exports = (api) => {
       unduh: `▸ *.dl <link>* — video IG, TikTok, FB, YouTube, X, Niconico, Pinterest
 ▸ *.dla <link>* — MP3 dari platform di atas atau Spotify
 ▸ Per platform: *.ig .tt .fb .yt .x .nnd <link>* (alias: .instagram .tiktok .facebook .youtube .twitter .niconico)
+▸ *.yt <kata kunci>* — cari video YouTube tanpa link (sama seperti *.ytsearch*)
+▸ *.ytsearch <kata kunci>* — cari video YouTube, pilih nomor lalu 1 video / 2 audio
 ▸ *.nndsearch <kata kunci>* — 10 video Niconico terpopuler, pilih nomor`,
       audio: `▸ *.play <judul/link>* — cari & kirim lagu
 ▸ *.spotify <link/judul>* — lagu Spotify (audio dari YouTube Music)`,
@@ -280,6 +299,6 @@ module.exports = (api) => {
     direct: true,
     cmds: Object.keys(HANDLERS),
     run: (mctx) => HANDLERS[mctx.cmd](mctx),
-    expose: { pending: (mctx) => pending(core, mctx) }, // dipakai virgobot.js untuk balasan angka/pilihan (.play, .sauce, .nndsearch, opsi unduhan)
+    expose: { pending: (mctx) => pending(core, mctx) }, // dipakai virgobot.js untuk balasan angka/pilihan (.play, .sauce, .nndsearch, .ytsearch, opsi unduhan)
   }
 }

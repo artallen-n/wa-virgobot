@@ -65,7 +65,7 @@ function registerPlayer(from, d, gender) {
   return { key, rec: core.userData[key] }
 }
 function registerDone(rec) {
-  return `✅ *Pendaftaran berhasil!*\n${core.THIN}\n📛 Username: ${rec.nama}\n⚧️ Gender: ${rec.gender}\n📱 Nomor: ${rec.nomor || 'tidak diketahui (tersembunyi)'}\n💰 Saldo awal: ${core.rp(rec.wallet)}\n${core.THIN}\nKetik *.profile* untuk melihat profilmu, *.wallet* untuk cek saldo.\n✏️ Atur bio profilmu dengan *.setbio <teks>* (contoh: .setbio Suka main slot).`
+  return `✅ *Pendaftaran berhasil!*\n${core.THIN}\n📛 Username: ${rec.nama}\n⚧️ Gender: ${rec.gender}\n📱 Nomor: ${rec.nomor || 'tidak diketahui (tersembunyi)'}\n💰 Saldo awal: ${core.rp(rec.wallet)}\n${core.THIN}\nKetik *.profile* untuk melihat profilmu, *.wallet* untuk cek saldo.\n✏️ Atur bio profilmu dengan *.setbio <teks>* (contoh: .setbio Suka main slot).\n📛 Ganti nama atau gender dengan *.setnama <nama>* dan *.setgender*.`
 }
 // ----- Profil -----
 // Role dihitung saat profil dilihat (tidak disimpan): owner / owner asli / owner sementara = Owner, sisanya Anggota

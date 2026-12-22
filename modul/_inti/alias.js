@@ -92,6 +92,8 @@ const PERINTAH = {
   '.daftar': ['.register', '.reg'],
   '.profile': ['.profil', '.me', '.profilku'],
   '.setbio': ['.bio'],
+  '.setnama': ['.gantinama', '.rename'],
+  '.setgender': ['.gantigender'],
   '.deluser': ['.hapususer', '.unregister', '.hapusakun'],
   '.wallet': ['.saldo', '.dompet'],
   '.daily': ['.harian'],

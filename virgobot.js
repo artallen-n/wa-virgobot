@@ -76,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.58 alpha'
+const BOT_VERSION = '1.5.60 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -375,6 +375,8 @@ const intiCore = {
   get GAME_WAIT_MS() { return GAME_WAIT_MS },
   get GENDER_CUSTOM_MAX() { return GENDER_CUSTOM_MAX },
   get GENDER_CUSTOM_TEXT() { return GENDER_CUSTOM_TEXT },
+  get GENDER_UBAH_TEXT() { return GENDER_UBAH_TEXT },
+  get GENDER_UBAH_CUSTOM_TEXT() { return GENDER_UBAH_CUSTOM_TEXT },
   get JUDOL_FILE() { return JUDOL_FILE },
   get ORGAN_MAX() { return ORGAN_MAX },
   get ORGAN_PRIZE() { return ORGAN_PRIZE },
@@ -509,7 +511,7 @@ const infraInti = require('./modul/_inti/infra')(intiCore)
 const { withTimeout, canNotify, shuffle, sentCache, cacheSent, msgRetryCounterCache, refreshSessions, cleanTmp, clearTmp, cleanOldTmp, tmpBytes, ensureDiskRoom, testOwnerSet, ownerAliasSet, testAliasSet, learnAliases, protectedReason, isTestOwnerJids, addTestOwners, collectTestOwnerIds, queue, activeUsers, runQueue, cacheKey, cacheLookup, cacheStore, cacheSweep, cacheInfo, normUrlKey, fileSha256, bufSha, cachedProduce } = infraInti
 const { antilinkGuard, bungkamGuard, antispamGuard, antiTeleponOnCall, setBlacklist, isBlacklisted, normNum, collectTargets, incomingStickers, rememberIncomingSticker, hasLink, whitelist } = require('./modul/_inti/keamanan')(intiCore)
 const { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, makeTgWebp, buildSoundSticker, buildExistingSoundSticker, readSoundSha, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter } = require('./modul/_inti/stiker')(intiCore)
-const { isAllowedUrl, findUrl, listUrlMsg, ytdlpWhy, downloadVideo, ensureWhatsAppVideo, downloadAudio, extractAudio, MAX_PHOTO_MB, tryGalleryFallback, PLAY_WAIT_MS, PLAY_MAX_MIN, playPending, trunc, fmtDur, isYoutubeUrl, clearPlay, fetchSongCover, searchSongsYtm, downloadMusic, ytErrorText, mimeExt, unwrapDoc, resolveMedia, PLATFORMS, DL_WAIT_MS, dlPending, dlAsking, isPlatformUrl, hasDlPending, platformErrorText, fmtWait, oneLine, NND_SEARCH_WAIT_MS, nndSearchPending, clearNndSearch, searchNiconico, SAUCE_WAIT_MS, saucePending, sauceAsking, hasSaucePending, sauceCooldownLeft, sauceCooldownMark, scrubSecret, sauceBuildUpload, traceMoeSearch, traceMoeCaption, sauceNaoSearch, sauceNaoCaption, isSpotifyUrl, spotifyResolve, spotifyPick, delRecords, recordResult } = require('./modul/_inti/unduh')(intiCore)
+const { isAllowedUrl, findUrl, listUrlMsg, ytdlpWhy, downloadVideo, ensureWhatsAppVideo, downloadAudio, extractAudio, MAX_PHOTO_MB, tryGalleryFallback, PLAY_WAIT_MS, PLAY_MAX_MIN, playPending, ytSearchPending, clearYtSearch, searchVideosYt, trunc, fmtDur, isYoutubeUrl, clearPlay, fetchSongCover, searchSongsYtm, downloadMusic, ytErrorText, mimeExt, unwrapDoc, resolveMedia, PLATFORMS, DL_WAIT_MS, dlPending, dlAsking, isPlatformUrl, hasDlPending, platformErrorText, fmtWait, oneLine, NND_SEARCH_WAIT_MS, nndSearchPending, clearNndSearch, searchNiconico, SAUCE_WAIT_MS, saucePending, sauceAsking, hasSaucePending, sauceCooldownLeft, sauceCooldownMark, scrubSecret, sauceBuildUpload, traceMoeSearch, traceMoeCaption, sauceNaoSearch, sauceNaoCaption, isSpotifyUrl, spotifyResolve, spotifyPick, delRecords, recordResult } = require('./modul/_inti/unduh')(intiCore)
 const { fetchImageBuffer, downloadPinimg, pinRemember, pinterestSearch, pixivSearch, fetchPixivImage, fetchPixivUgoira, isPixivHost, extractPixivId, fetchPixivLinkMetadata, PINTEREST_HOSTS, isPinterestHost, pinterestPinId, resolvePinterestShortLink, fetchPinterestPinPage, downloadPinterestPinImage, normalizePinterestPinUrl, downloadPinterestVideoDirect } = require('./modul/_inti/gambar')(intiCore)
 const { GROUP_ONLY_TEXT, GROUP_CMDS, participantNums, findParticipant, isAdminP, senderIds, botIds, getMeta, rawArg, getWelcome, welcomeMembers } = require('./modul/_inti/grup')(intiCore)
 const qrInti = require('./modul/_inti/qr')(intiCore)
@@ -521,7 +523,7 @@ const { VASEKTOMI_BONUS, ORGAN_MAX, ORGAN_DEATH, ORGAN_PRIZE, REVIVE_MAX, vasekt
 const { SLOT_MIN_BET, SLOT_COOLDOWN_MS, slotExecute, slotText, slotReplyError, slotSecretHint } = require('./modul/_inti/slot')(intiCore)
 const { PINJOL_LIMITS, PINJOL_MIN, PINJOL_TOTAL_MAX, pinjolOf, pinjolState, pinjolSettle, pinjolQuote, pinjolAmbil, pinjolBayar, pinjolDur, pinjolLevelText, pinjolTail, pinjolStatusText, pinjolWalletBlock, pinjolInfoText, pinjolErrorText, pinjolTermsText, pinjolCairText } = require('./modul/_inti/pinjol')(intiCore)
 const { BANK_DAY_MS, BANK_TABUNGAN_MAX, BANK_TABUNGAN_BUNGA, BANK_TABUNGAN_MIN, BANK_DEPOSITO_TENOR, BANK_DEPOSITO_BUNGA, BANK_DEPOSITO_MIN, BANK_DEPOSITO_MAX, BANK_DEPOSITO_DENDA, BANK_DEPOSITO_BLOKIR_HARI, BANK_PINJAMAN_ADMIN, BANK_PINJAMAN_BUNGA, BANK_PINJAMAN_TEMPO_HARI, BANK_PINJAMAN_MAX_HARI, BANK_PINJAMAN_LIMITS, BANK_PINJAMAN_MIN, BANK_PINJAMAN_TOTAL_MAX, bankClean, bankOf, bankTabunganAccrue, bankLoanState, bankLoanLunas, bankSettle, bankTail, bankLoanStatusText, bankLevelText, bankSimpan, bankTarik, bankDepositoBuka, bankDepositoCair, bankLoanQuote, bankLoanAmbil, bankLoanBayar, bankWalletBlock, bankInfoText, bankDur, bankPersen } = require('./modul/_inti/bank')(intiCore)
-const { makeJsonStore, userIndex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, ORGAN_TUTUP_TEXT, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT } = require('./modul/_inti/pemain')(intiCore)
+const { makeJsonStore, userIndex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, GENDER_UBAH_TEXT, GENDER_UBAH_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, ORGAN_TUTUP_TEXT, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT } = require('./modul/_inti/pemain')(intiCore)
 const { TOBAT_COOLDOWN_MS, tobatApply, wager, quiz, warnJudi } = require('./modul/_inti/taruhan')(intiCore)
 const { playerReply } = require('./modul/_inti/balasan')(intiCore)
 
@@ -620,6 +622,8 @@ modApi.core = {
   get DEAD_TAX() { return DEAD_TAX },
   get DEAD_TEXT() { return DEAD_TEXT },
   get GENDER_TEXT() { return GENDER_TEXT },
+  get GENDER_UBAH_TEXT() { return GENDER_UBAH_TEXT },
+  get GENDER_UBAH_CUSTOM_TEXT() { return GENDER_UBAH_CUSTOM_TEXT },
   get NEED_DAFTAR() { return NEED_DAFTAR },
   get ORGAN_DEATH() { return ORGAN_DEATH },
   get ORGAN_MAX() { return ORGAN_MAX },
@@ -786,6 +790,7 @@ modApi.core = {
   get cleanTmp() { return cleanTmp },
   get clearNndSearch() { return clearNndSearch },
   get clearPlay() { return clearPlay },
+  get clearYtSearch() { return clearYtSearch },
   get collectTargets() { return collectTargets },
   get collectTestOwnerIds() { return collectTestOwnerIds },
   get cpuLimitInfo() { return cpuLimitInfo },
@@ -859,6 +864,7 @@ modApi.core = {
   get pixivSearch() { return pixivSearch },
   get platformErrorText() { return platformErrorText },
   get playPending() { return playPending },
+  get ytSearchPending() { return ytSearchPending },
   get probeAudioBitrate() { return probeAudioBitrate },
   get probeDuration() { return probeDuration },
   get probeFps() { return probeFps },
@@ -887,6 +893,7 @@ modApi.core = {
   get scrubSecret() { return scrubSecret },
   get searchNiconico() { return searchNiconico },
   get searchSongsYtm() { return searchSongsYtm },
+  get searchVideosYt() { return searchVideosYt },
   get secs() { return secs },
   get senderIds() { return senderIds },
   get senderNums() { return senderNums },
@@ -977,7 +984,7 @@ async function modHooks(c) {
   const qid = c.m.extendedTextMessage?.contextInfo?.stanzaId || ''
   const k3 = `${c.jid}|${c.from}|${qid}`
   const k2 = `${c.jid}|${c.from}`
-  const lagiMemilih = gamePending.has(k3) || dlPending.has(k3) || saucePending.has(k3) || playPending.has(k2) || nndSearchPending.has(k2)
+  const lagiMemilih = gamePending.has(k3) || dlPending.has(k3) || saucePending.has(k3) || playPending.has(k2) || nndSearchPending.has(k2) || ytSearchPending.has(k2)
   if (lagiMemilih) return false
   if (c.cmd.startsWith('.') || !c.text) return false
   for (const mod of MODS) {
@@ -1200,7 +1207,7 @@ async function handle(sock, msg, isOwner) {
   // Hook modul (XP level, jawaban .tebakkata, dll.). Sampai sini hanya kalau grup aktif atau chat pribadi.
   if (await modHooks({ sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd, send, reply })) return
 
-  // Balasan angka untuk pilihan .daftar (gender), .slot (bansos), .gacha (1x/10x), .jualorgan (verifikasi). Sebelum penangkap angka .play.
+  // Balasan angka untuk pilihan .daftar/.setgender (gender), .slot (bansos), .gacha (1x/10x), .jualorgan (verifikasi). Sebelum penangkap angka .play.
   if (!cmd.startsWith('.') && gamePending.size) {
     const gKey = `${jid}|${from}|${m.extendedTextMessage?.contextInfo?.stanzaId || ''}`
     if (gamePending.has(gKey)) return playerReply({ sock, msg, m, jid, isGroup, isOwner, from, text, first, arg, cmd, send, reply }, gKey)
