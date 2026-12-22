@@ -14,11 +14,11 @@ const SUB = {
 
 async function cmdBank(c) {
   const {
-    BANK_DEPOSITO_BUNGA, BANK_DEPOSITO_MIN, BANK_DEPOSITO_TENOR, BANK_PINJAMAN_ADMIN, BANK_PINJAMAN_BUNGA,
-    BANK_PINJAMAN_LIMITS, BANK_PINJAMAN_MAX_HARI, BANK_PINJAMAN_MIN, BANK_PINJAMAN_TEMPO_HARI,
-    BANK_TABUNGAN_MAX, BANK_TABUNGAN_MIN, DEAD_TEXT, NEED_DAFTAR, THIN, bankDur, bankInfoText, bankLevelText,
-    bankOf, bankPersen, bankSettle, bankTail, judolEnsure, log, parseAmount,
-    pinjolSettle, pinjolTail, playerSelf, rp,
+    BANK_DEPOSITO_BLOKIR_HARI, BANK_DEPOSITO_BUNGA, BANK_DEPOSITO_DENDA, BANK_DEPOSITO_MAX, BANK_DEPOSITO_MIN,
+    BANK_DEPOSITO_TENOR, BANK_PINJAMAN_ADMIN, BANK_PINJAMAN_BUNGA, BANK_PINJAMAN_LIMITS, BANK_PINJAMAN_MAX_HARI,
+    BANK_PINJAMAN_MIN, BANK_PINJAMAN_TEMPO_HARI, BANK_TABUNGAN_MAX, BANK_TABUNGAN_MIN, DEAD_TEXT, NEED_DAFTAR, THIN,
+    WALLET_MAX, bankDur, bankInfoText, bankLevelText, bankOf, bankPersen, bankSettle, bankTail,
+    judolEnsure, log, parseAmount, pinjolSettle, pinjolTail, playerSelf, rp,
   } = core
   const { arg, reply } = c
   const me = await playerSelf(c)
@@ -62,13 +62,14 @@ async function cmdBank(c) {
     if (r.error === 'kosong') return reply('ℹ️ Tabunganmu kosong.' + tail)
     if (r.error === 'lebih') return reply(`❌ Saldo tabungan tidak cukup. Tabungan kamu ${rp(r.tabungan)}.` + tail)
     if (r.error === 'min') return reply('❌ Jumlah penarikan tidak valid.' + tail)
+    if (r.error === 'wallet') return reply(`❌ Wallet sudah penuh (maks ${rp(WALLET_MAX)}). Kosongkan sedikit dulu sebelum menarik tabungan.` + tail)
     log(`🏦 .bank tarik ${me.key} -${r.amount}`)
     return reply(`🏦 *TARIK TABUNGAN*\n${THIN}\nDitarik: ${rp(r.amount)}\nSaldo tabungan: *${rp(r.tabungan)}* / ${rp(BANK_TABUNGAN_MAX)}\n💰 Saldo wallet: ${rp(r.balance)}` + tail)
   }
 
   if (sub === 'deposito') {
     let amount
-    if (tok1 === 'all') amount = me.rec.wallet
+    if (tok1 === 'all') amount = Math.min(me.rec.wallet, BANK_DEPOSITO_MAX)
     else amount = parseAmount(tok1)
     if (!amount) return reply(bankInfoText(me.key) + tail)
     const tenorTok = (toks[2] || '30').toLowerCase()
@@ -77,9 +78,11 @@ async function cmdBank(c) {
     const r = core.bankDepositoBuka(me.key, amount, tenor)
     if (r.error === 'dead') return reply(DEAD_TEXT.bank + tail)
     if (r.error === 'none') return reply(NEED_DAFTAR)
+    if (r.error === 'blokir') return reply(`⛔ Deposito diblokir ${bankDur(r.sisa)} lagi karena pernah dicairkan lebih awal.` + tail)
     if (r.error === 'tenor') return reply(`❌ Tenor deposito tidak valid. Pilih ${BANK_DEPOSITO_TENOR.join(' atau ')} hari.` + tail)
-    if (r.error === 'ada') return reply(`❌ Masih ada deposito aktif (${rp(r.deposito.jumlah)}, ${r.deposito.tenor} hari). Cairkan dulu saat jatuh tempo.` + tail)
+    if (r.error === 'ada') return reply(`❌ Masih ada deposito aktif (${rp(r.deposito.jumlah)}, ${r.deposito.tenor} hari). Cairkan dulu (bisa lebih awal dengan *.bank cair paksa*).` + tail)
     if (r.error === 'min') return reply(`❌ Deposito minimal ${rp(BANK_DEPOSITO_MIN)}.` + tail)
+    if (r.error === 'maks') return reply(`❌ Maksimal satu deposito ${rp(BANK_DEPOSITO_MAX)}.` + tail)
     if (r.error === 'saldo') return reply(`❌ Saldo tidak cukup. Saldo wallet kamu ${rp(r.balance)}.` + tail)
     log(`🏦 .bank deposito ${me.key} ${r.amount} ${r.tenor} hari`)
     return reply(
@@ -87,15 +90,30 @@ async function cmdBank(c) {
       `Deposito: ${rp(r.amount)}\nTenor: ${r.tenor} hari (uang terkunci)\n` +
       `Bunga: ${rp(r.bunga)} (${bankPersen(BANK_DEPOSITO_BUNGA[r.tenor])} selama tenor)\n` +
       `Total saat cair: *${rp(r.total)}*\n⏰ Jatuh tempo: ${bankDur(r.jatuhTempo - Date.now())} lagi\n` +
+      `Cair lebih awal bisa dengan *.bank cair paksa* (bunga hangus, denda ${bankPersen(BANK_DEPOSITO_DENDA)} dari pokok, deposito diblokir ${BANK_DEPOSITO_BLOKIR_HARI} hari).\n` +
       `Cairkan dengan *.bank cair* setelah jatuh tempo.\n💰 Saldo wallet: ${rp(r.balance)}` + tail
     )
   }
 
   if (sub === 'cair') {
-    const r = core.bankDepositoCair(me.key)
+    const paksa = tok1 === 'paksa'
+    const r = core.bankDepositoCair(me.key, paksa)
     if (r.error === 'none') return reply(NEED_DAFTAR)
     if (r.error === 'kosong') return reply('ℹ️ Kamu tidak punya deposito aktif.' + tail)
-    if (r.error === 'kunci') return reply(`🔒 Deposito belum jatuh tempo. Bisa dicairkan ${bankDur(r.sisa)} lagi.` + tail)
+    if (r.error === 'kunci') {
+      return reply(`🔒 Deposito belum jatuh tempo. Bisa dicairkan ${bankDur(r.sisa)} lagi.\n` +
+        `Atau cairkan lebih awal dengan *.bank cair paksa*: bunga hangus, denda ${rp(r.denda)} (${bankPersen(BANK_DEPOSITO_DENDA)} dari pokok), deposito diblokir ${BANK_DEPOSITO_BLOKIR_HARI} hari.` + tail)
+    }
+    if (r.error === 'wallet') return reply(`❌ Wallet sudah penuh (maks ${rp(WALLET_MAX)}). Kosongkan sedikit dulu; deposito tetap tersimpan.` + tail)
+    if (r.dini) {
+      log(`🏦 .bank cair paksa ${me.key} +${r.total} (pokok ${r.jumlah}, denda ${r.denda}, blokir ${BANK_DEPOSITO_BLOKIR_HARI} hari)`)
+      return reply(
+        `🏦 *DEPOSITO CAIR PAKSA*\n${THIN}\n` +
+        `Pokok: ${rp(r.jumlah)}\nBunga: hangus\nDenda ${bankPersen(BANK_DEPOSITO_DENDA)}: -${rp(r.denda)}\nMasuk wallet: *${rp(r.total)}*\n` +
+        `⛔ Deposito diblokir ${BANK_DEPOSITO_BLOKIR_HARI} hari (bisa buka lagi ${bankDur(r.blokirSampai - Date.now())} lagi).\n` +
+        `💰 Saldo wallet: ${rp(r.balance)}` + tail
+      )
+    }
     log(`🏦 .bank cair ${me.key} +${r.total} (pokok ${r.jumlah}, bunga ${r.bunga})`)
     return reply(
       `🏦 *DEPOSITO CAIR*\n${THIN}\n` +
@@ -117,6 +135,7 @@ async function cmdBank(c) {
     if (r.error === 'aktif') return reply(`❌ Masih ada pinjaman bank aktif${r.q?.st?.aktif ? ` (tagihan ${rp(r.q.st.tagihan)})` : ''}. Lunasi dulu dengan *.bank bayar <jumlah/all>*.` + tail)
     if (r.error === 'min') return reply(`❌ Pinjaman bank minimal ${rp(BANK_PINJAMAN_MIN)}.` + tail)
     if (r.error === 'limit') return reply(`❌ Melebihi limit pinjaman bank kamu (${rp(r.q.limit)}).` + tail)
+    if (r.error === 'wallet') return reply(`❌ Wallet sudah penuh (maks ${rp(WALLET_MAX)}). Kosongkan sedikit dulu.` + tail)
     log(`🏦 .bank pinjam ${me.key} ${amount} -> cair ${r.cair}`)
     return reply(
       `🏦 *PINJAMAN BANK CAIR*\n${THIN}\n` +
@@ -159,8 +178,9 @@ return {
 ▸ *.bank* — cek tabungan, deposito & pinjaman bank
 ▸ *.bank simpan <jumlah|all>* — setor tabungan, bunga ${core.bankPersen(core.BANK_TABUNGAN_BUNGA)}/hari, batas ${core.rp(core.BANK_TABUNGAN_MAX)}
 ▸ *.bank tarik <jumlah|all>* — tarik tabungan
-▸ *.bank deposito <jumlah> [7|30]* — deposito terkunci, bunga lebih tinggi (${core.bankPersen(core.BANK_DEPOSITO_BUNGA[7])} / ${core.bankPersen(core.BANK_DEPOSITO_BUNGA[30])})
+▸ *.bank deposito <jumlah> [7|30]* — deposito terkunci (maks ${core.rp(core.BANK_DEPOSITO_MAX)}), bunga lebih tinggi (${core.bankPersen(core.BANK_DEPOSITO_BUNGA[7])} / ${core.bankPersen(core.BANK_DEPOSITO_BUNGA[30])})
 ▸ *.bank cair* — cairkan deposito yang sudah jatuh tempo
+▸ *.bank cair paksa* — cairkan lebih awal: bunga hangus, denda ${core.bankPersen(core.BANK_DEPOSITO_DENDA)} pokok, deposito diblokir ${core.BANK_DEPOSITO_BLOKIR_HARI} hari
 ▸ *.bank pinjam <jumlah|all>* — pinjaman bank, admin ${core.bankPersen(core.BANK_PINJAMAN_ADMIN)}, bunga ${core.bankPersen(core.BANK_PINJAMAN_BUNGA)}/hari, tempo ${core.BANK_PINJAMAN_TEMPO_HARI} hari
 ▸ *.bank bayar <jumlah|all>* — bayar pinjaman bank`,
   },

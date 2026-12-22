@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.2.4-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.54%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.55%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -217,15 +217,17 @@ Ubah pack stiker Telegram jadi **sticker pack WhatsApp** (`.tg`, satu pack per b
 | Ketik | Fungsi |
 |---|---|
 | `.bank` / `.bank info` | Cek tabungan, deposito, dan pinjaman bank |
-| `.bank simpan <jumlah\|all>` | Setor ke tabungan (min Rp10.000, batas Rp10.000.000), bunga kecil **0,05%/hari**, bisa ditarik kapan saja |
+| `.bank simpan <jumlah\|all>` | Setor ke tabungan (min Rp10.000, batas **Rp2.000.000.000**), bunga kecil **0,05%/hari**, bisa ditarik kapan saja |
 | `.bank tarik <jumlah\|all>` | Tarik tabungan ke wallet |
-| `.bank deposito <jumlah> [7\|30]` | Buka deposito terkunci (min Rp50.000, tenor bawaan 30 hari): bunga **1%** untuk 7 hari atau **5%** untuk 30 hari; hanya satu deposito aktif |
+| `.bank deposito <jumlah> [7\|30]` | Buka deposito terkunci (min Rp50.000, maks **Rp1.000.000.000**, tenor bawaan 30 hari): bunga **1%** untuk 7 hari atau **5%** untuk 30 hari; hanya satu deposito aktif |
 | `.bank cair` | Cairkan deposito yang sudah jatuh tempo (pokok + bunga masuk wallet) |
+| `.bank cair paksa` | Cairkan deposito lebih awal: bunga hangus, kena denda **5% dari pokok**, lalu deposito tidak bisa dibuka lagi selama **7 hari** |
 | `.bank pinjam <jumlah\|all>` | Pinjaman bank: limit mulai Rp100.000 hingga Rp2.000.000 per level, biaya admin **2%** dipotong di muka, bunga **0,5%/hari** dari pokok (mentok di hari ke-30), tempo **7 hari** |
 | `.bank bayar <jumlah\|all>` | Bayar pinjaman bank; lunas tepat waktu menaikkan limit (maks level 5), telat menurunkan limit (min level 1) |
 
 - Pinjaman bank lebih ringan dari `.pinjol` (bunga 20%/hari): kalau lewat jatuh tempo hanya ada **satu kali auto-debet** dari wallet (sebesar saldo yang ada), tanpa penagih dan tanpa blokir transfer. Bunga tetap berjalan sampai hari ke-30.
-- Satu pinjaman aktif pada satu waktu; lunasi dulu sebelum meminjam lagi. `.wallet` menampilkan ringkasan tabungan, deposito, dan tagihan bank bila ada.
+- Satu pinjaman aktif pada satu waktu; lunasi dulu sebelum meminjam lagi. `.wallet` menampilkan ringkasan tabungan, deposito, tagihan, dan masa blokir deposito bila ada.
+- Pencairan deposito (normal maupun paksa) masuk langsung ke wallet, bukan ke tabungan; kalau wallet sudah mencapai batas maksimum, pencairan ditolak dan deposito tetap utuh.
 - Pemain yang sudah meninggal tidak bisa menabung, membuka deposito, meminjam, atau membayar pinjaman; tabungan/deposito lama tetap bisa ditarik/dicairkan.
 
 ### Iseng `.kiss`, `.pat`, `.colek`

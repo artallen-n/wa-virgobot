@@ -38,7 +38,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `wallet/` | .wallet .daily .bansos .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | non-direct |
 | `judi/` | .slot .tobat .settingslot .kirimbansos (owner; `.bansos` untuk pemain ada di `wallet/`) | non-direct |
 | `pinjol/` | .pinjol .bayarpinjol (bunga 20%/hari, tempo 24 jam; limit berjenjang hingga Rp100 juta) | non-direct |
-| `bank/` | .bank (subperintah `info`/`simpan`/`tarik`/`deposito`/`cair`/`pinjam`/`bayar`; tabungan bunga kecil, deposito berjangka terkunci, pinjaman bank resmi; mesin `_inti/bank.js`, data di `dataplayerjudol.json: bank`) | non-direct |
+| `bank/` | .bank (subperintah `info`/`simpan`/`tarik`/`deposito`/`cair`/`pinjam`/`bayar`; tabungan bunga kecil maks Rp2 miliar, deposito berjangka terkunci maks Rp1 miliar dengan opsi `.bank cair paksa` denda 5% + blokir 7 hari, pinjaman bank resmi; mesin `_inti/bank.js`, data di `dataplayerjudol.json: bank`) | non-direct |
 | `takdir/` | .vasektomi .jualorgan .revive | non-direct |
 | `level/` | .level .toplevel | non-direct |
 | `inves/` | .inves .cekinves .cekkoin .tarikinves | non-direct |

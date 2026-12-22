@@ -2,16 +2,19 @@
 // core.X = fungsi/variabel milik file lain, dibaca saat dipakai.
 
 module.exports = (core) => {
-// Bank: tabungan (bunga kecil per hari, batas rekomendasi), deposito berjangka (terkunci, bunga lebih besar),
+// Bank: tabungan (bunga kecil per hari, batas 2 miliar), deposito berjangka (terkunci, bunga lebih besar),
 // dan pinjaman bank (admin kecil, bunga rendah, tempo 7 hari, limit lebih kecil dari pinjol).
 // Semua data di j.bank (dataplayerjudol.json). Tidak ada timer: bunga & jatuh tempo dihitung dari waktu saat dipakai.
 const BANK_DAY_MS = 24 * 60 * 60 * 1000
-const BANK_TABUNGAN_MAX = 10000000 // batas tabungan
+const BANK_TABUNGAN_MAX = 2000000000 // batas tabungan
 const BANK_TABUNGAN_BUNGA = 0.0005 // 0,05% per hari (bunga kecil)
 const BANK_TABUNGAN_MIN = 10000
 const BANK_DEPOSITO_TENOR = [7, 30]
 const BANK_DEPOSITO_BUNGA = { 7: 0.01, 30: 0.05 } // total selama tenor
 const BANK_DEPOSITO_MIN = 50000
+const BANK_DEPOSITO_MAX = 1000000000 // batas satu deposito
+const BANK_DEPOSITO_DENDA = 0.05 // denda cair lebih awal, dari pokok (bunga hangus)
+const BANK_DEPOSITO_BLOKIR_HARI = 7 // tidak bisa buka deposito baru setelah cair lebih awal
 const BANK_PINJAMAN_ADMIN = 0.02 // biaya admin, dipotong di muka dari jumlah pinjaman
 const BANK_PINJAMAN_BUNGA = 0.005 // per hari, flat dari pokok
 const BANK_PINJAMAN_TEMPO_HARI = 7
@@ -53,6 +56,7 @@ function bankClean(v) {
     tabungan,
     tabunganSejak: tabungan > 0 && n(v.tabunganSejak) > 0 ? n(v.tabunganSejak) : 0,
     deposito,
+    depoBlokir: n(v.depoBlokir),
     pinjaman: {
       level: Number.isFinite(lv) && lv >= 1 ? Math.min(BANK_PINJAMAN_LIMITS.length, lv) : 1,
       aktif,
@@ -117,6 +121,7 @@ function bankSettle(key, now = Date.now()) {
   if (!rec || !j || j.sudahmati) return null
   const b = bankOf(j)
   let changed = false
+  if (b.depoBlokir && b.depoBlokir <= now) { b.depoBlokir = 0; changed = true }
   const bungaTabungan = bankTabunganAccrue(b, now)
   if (bungaTabungan > 0) changed = true
   const pj = b.pinjaman
@@ -135,7 +140,7 @@ function bankSettle(key, now = Date.now()) {
     core.userSave(); core.judolSave()
     if (sita || baruTelat || lunas) core.log(`🏦 bank ${key}: auto-debet ${sita}${lunas ? ' (lunas)' : ''}`)
   }
-  return { sita, baruTelat, lunas, st: bankLoanState(pj, now), bungaTabungan, tabungan: b.tabungan, deposito: b.deposito }
+  return { sita, baruTelat, lunas, st: bankLoanState(pj, now), bungaTabungan, tabungan: b.tabungan, deposito: b.deposito, depoBlokir: b.depoBlokir }
 }
 // Ekor balasan: kabar bunga tabungan dan auto-debet/penagihan pinjaman bank. Kosong kalau tidak ada urusan bank.
 function bankTail(pr) {
@@ -182,9 +187,10 @@ function bankTarik(key, req, now = Date.now()) {
   const amount = req === 'all' ? b.tabungan : req
   if (amount > b.tabungan) return { error: 'lebih', tabungan: b.tabungan, balance: rec.wallet, pr }
   if (amount <= 0) return { error: 'min', pr }
+  if (rec.wallet + amount > core.WALLET_MAX) return { error: 'wallet', amount, tabungan: b.tabungan, balance: rec.wallet, pr }
   b.tabungan -= amount
   if (b.tabungan <= 0) { b.tabungan = 0; b.tabunganSejak = 0 }
-  rec.wallet = Math.min(core.WALLET_MAX, rec.wallet + amount)
+  rec.wallet += amount
   core.userSave(); core.judolSave()
   return { amount, tabungan: b.tabungan, balance: rec.wallet, pr }
 }
@@ -195,9 +201,11 @@ function bankDepositoBuka(key, amount, tenor, now = Date.now()) {
   if (j.sudahmati) return { error: 'dead' }
   const pr = bankSettle(key, now)
   const b = bankOf(j)
+  if (b.depoBlokir > now) return { error: 'blokir', sisa: b.depoBlokir - now, pr }
   if (!BANK_DEPOSITO_TENOR.includes(tenor)) return { error: 'tenor', pr }
   if (b.deposito) return { error: 'ada', deposito: b.deposito, pr }
   if (amount < BANK_DEPOSITO_MIN) return { error: 'min', pr }
+  if (amount > BANK_DEPOSITO_MAX) return { error: 'maks', maks: BANK_DEPOSITO_MAX, pr }
   if (amount > rec.wallet) return { error: 'saldo', balance: rec.wallet, pr }
   rec.wallet -= amount
   b.deposito = { jumlah: amount, tenor, mulai: now, jatuhTempo: now + tenor * BANK_DAY_MS }
@@ -205,7 +213,8 @@ function bankDepositoBuka(key, amount, tenor, now = Date.now()) {
   core.userSave(); core.judolSave()
   return { amount, tenor, bunga, total: amount + bunga, jatuhTempo: b.deposito.jatuhTempo, balance: rec.wallet, pr }
 }
-function bankDepositoCair(key, now = Date.now()) {
+// Cair normal (setelah jatuh tempo) atau cair paksa lebih awal: bunga hangus, denda dari pokok, deposito diblokir beberapa hari.
+function bankDepositoCair(key, paksa = false, now = Date.now()) {
   const rec = core.userData[key]
   if (!rec) return { error: 'none' }
   const j = core.judolEnsure(key)
@@ -213,15 +222,19 @@ function bankDepositoCair(key, now = Date.now()) {
   const b = bankOf(j)
   const d = b.deposito
   if (!d) return { error: 'kosong', pr }
-  if (now < d.jatuhTempo) return { error: 'kunci', sisa: d.jatuhTempo - now, deposito: d, pr }
-  const bunga = Math.floor(d.jumlah * bankDepositoRate(d.tenor))
-  const total = d.jumlah + bunga
+  const dini = now < d.jatuhTempo
+  if (dini && !paksa) return { error: 'kunci', sisa: d.jatuhTempo - now, deposito: d, denda: Math.floor(d.jumlah * BANK_DEPOSITO_DENDA), pr }
+  const bunga = dini ? 0 : Math.floor(d.jumlah * bankDepositoRate(d.tenor))
+  const denda = dini ? Math.floor(d.jumlah * BANK_DEPOSITO_DENDA) : 0
+  const total = d.jumlah + bunga - denda
+  if (rec.wallet + total > core.WALLET_MAX) return { error: 'wallet', total, balance: rec.wallet, pr }
   const before = rec.wallet
-  rec.wallet = Math.min(core.WALLET_MAX, before + total)
+  rec.wallet = before + total
   const masuk = rec.wallet - before
   b.deposito = null
+  if (dini) b.depoBlokir = now + BANK_DEPOSITO_BLOKIR_HARI * BANK_DAY_MS
   core.userSave(); core.judolSave()
-  return { jumlah: d.jumlah, bunga, total: masuk, tenor: d.tenor, balance: rec.wallet, pr }
+  return { dini, jumlah: d.jumlah, bunga, denda, total: masuk, tenor: d.tenor, blokirSampai: b.depoBlokir || 0, balance: rec.wallet, pr }
 }
 // Simulasi pinjaman bank tanpa mengubah data. Hanya boleh saat tidak ada pinjaman aktif (harus lunas dulu).
 function bankLoanQuote(key, amount, now = Date.now()) {
@@ -244,8 +257,9 @@ function bankLoanAmbil(key, amount, now = Date.now()) {
   const pr = bankSettle(key, now)
   const q = bankLoanQuote(key, amount, now)
   if (q.error) return { error: q.error, q, pr }
+  if (rec.wallet + q.cair > core.WALLET_MAX) return { error: 'wallet', q, pr, balance: rec.wallet }
   const pj = bankOf(j).pinjaman
-  rec.wallet = Math.min(core.WALLET_MAX, rec.wallet + q.cair)
+  rec.wallet += q.cair
   pj.aktif = true; pj.pokok = amount; pj.dibayar = 0; pj.sejak = now; pj.sita = false
   core.userSave(); core.judolSave()
   return { ...q, pr, balance: rec.wallet }
@@ -280,6 +294,7 @@ function bankWalletBlock(key, pr, now = Date.now()) {
   const lines = []
   if (b.tabungan > 0) lines.push(`🏦 Tabungan: ${core.rp(b.tabungan)}`)
   if (d) lines.push(`📜 Deposito: ${core.rp(d.jumlah)} (${d.tenor} hari, ${now >= d.jatuhTempo ? 'siap dicairkan' : `terkunci ${bankDur(d.jatuhTempo - now)}`})`)
+  if (b.depoBlokir > now) lines.push(`⛔ Deposito diblokir: ${bankDur(b.depoBlokir - now)} lagi`)
   if (st.aktif) lines.push(`💳 Pinjaman bank: tagihan ${core.rp(st.tagihan)}`)
   if (!lines.length) return bankTail(pr)
   return `\n${core.THIN}\n🏦 *BANK*\n${lines.join('\n')}` + bankTail(pr)
@@ -295,21 +310,23 @@ function bankInfoText(key, now = Date.now()) {
   if (d) {
     const bunga = Math.floor(d.jumlah * bankDepositoRate(d.tenor))
     t += `📜 Deposito: ${core.rp(d.jumlah)} (${d.tenor} hari, bunga ${core.rp(bunga)})\n` +
-      (now >= d.jatuhTempo ? '   ✅ Sudah jatuh tempo, cairkan dengan *.bank cair*.\n' : `   🔒 Terkunci, cair dalam ${bankDur(d.jatuhTempo - now)}.\n`)
+      (now >= d.jatuhTempo ? '   ✅ Sudah jatuh tempo, cairkan dengan *.bank cair*.\n' : `   🔒 Terkunci, cair dalam ${bankDur(d.jatuhTempo - now)}. Bisa cair lebih awal dengan *.bank cair paksa* (denda ${bankPersen(BANK_DEPOSITO_DENDA)}).\n`)
   } else {
-    t += `📜 Deposito: tidak ada (tenor ${BANK_DEPOSITO_TENOR.join('/')} hari, bunga ${bankPersen(BANK_DEPOSITO_BUNGA[7])} / ${bankPersen(BANK_DEPOSITO_BUNGA[30])}).\n`
+    t += `📜 Deposito: tidak ada (tenor ${BANK_DEPOSITO_TENOR.join('/')} hari, min ${core.rp(BANK_DEPOSITO_MIN)}, maks ${core.rp(BANK_DEPOSITO_MAX)}, bunga ${bankPersen(BANK_DEPOSITO_BUNGA[7])} / ${bankPersen(BANK_DEPOSITO_BUNGA[30])}).\n`
   }
+  if (b.depoBlokir > now) t += `⛔ Deposito diblokir: ${bankDur(b.depoBlokir - now)} lagi (efek cair lebih awal).\n`
   t += `💳 Pinjaman bank: limit *${core.rp(BANK_PINJAMAN_LIMITS[pj.level - 1])}* (level ${pj.level}/${BANK_PINJAMAN_LIMITS.length})\n`
   if (st.aktif) t += bankLoanStatusText(st, now) + '\n'
   t += `${core.THIN}\n` +
-    `• *.bank simpan <jumlah|all>* — setor ke tabungan (min ${core.rp(BANK_TABUNGAN_MIN)})\n` +
+    `• *.bank simpan <jumlah|all>* — setor ke tabungan (min ${core.rp(BANK_TABUNGAN_MIN)}, maks ${core.rp(BANK_TABUNGAN_MAX)})\n` +
     `• *.bank tarik <jumlah|all>* — tarik tabungan\n` +
-    `• *.bank deposito <jumlah> [7|30]* — buka deposito terkunci (min ${core.rp(BANK_DEPOSITO_MIN)})\n` +
+    `• *.bank deposito <jumlah> [7|30]* — buka deposito terkunci (min ${core.rp(BANK_DEPOSITO_MIN)}, maks ${core.rp(BANK_DEPOSITO_MAX)})\n` +
     `• *.bank cair* — cairkan deposito yang sudah jatuh tempo\n` +
+    `• *.bank cair paksa* — cairkan lebih awal: bunga hangus, denda ${bankPersen(BANK_DEPOSITO_DENDA)} dari pokok, deposito diblokir ${BANK_DEPOSITO_BLOKIR_HARI} hari\n` +
     `• *.bank pinjam <jumlah|all>* — pinjaman bank (min ${core.rp(BANK_PINJAMAN_MIN)}, admin ${bankPersen(BANK_PINJAMAN_ADMIN)}, bunga ${bankPersen(BANK_PINJAMAN_BUNGA)}/hari, tempo ${BANK_PINJAMAN_TEMPO_HARI} hari)\n` +
     `• *.bank bayar <jumlah|all>* — bayar pinjaman bank`
   return t
 }
 
-return { BANK_DAY_MS, BANK_TABUNGAN_MAX, BANK_TABUNGAN_BUNGA, BANK_TABUNGAN_MIN, BANK_DEPOSITO_TENOR, BANK_DEPOSITO_BUNGA, BANK_DEPOSITO_MIN, BANK_PINJAMAN_ADMIN, BANK_PINJAMAN_BUNGA, BANK_PINJAMAN_TEMPO_HARI, BANK_PINJAMAN_MAX_HARI, BANK_PINJAMAN_LIMITS, BANK_PINJAMAN_MIN, BANK_PINJAMAN_TOTAL_MAX, bankClean, bankOf, bankTabunganAccrue, bankLoanState, bankLoanLunas, bankSettle, bankTail, bankLoanStatusText, bankLevelText, bankSimpan, bankTarik, bankDepositoBuka, bankDepositoCair, bankLoanQuote, bankLoanAmbil, bankLoanBayar, bankWalletBlock, bankInfoText, bankDur, bankPersen }
+return { BANK_DAY_MS, BANK_TABUNGAN_MAX, BANK_TABUNGAN_BUNGA, BANK_TABUNGAN_MIN, BANK_DEPOSITO_TENOR, BANK_DEPOSITO_BUNGA, BANK_DEPOSITO_MIN, BANK_DEPOSITO_MAX, BANK_DEPOSITO_DENDA, BANK_DEPOSITO_BLOKIR_HARI, BANK_PINJAMAN_ADMIN, BANK_PINJAMAN_BUNGA, BANK_PINJAMAN_TEMPO_HARI, BANK_PINJAMAN_MAX_HARI, BANK_PINJAMAN_LIMITS, BANK_PINJAMAN_MIN, BANK_PINJAMAN_TOTAL_MAX, bankClean, bankOf, bankTabunganAccrue, bankLoanState, bankLoanLunas, bankSettle, bankTail, bankLoanStatusText, bankLevelText, bankSimpan, bankTarik, bankDepositoBuka, bankDepositoCair, bankLoanQuote, bankLoanAmbil, bankLoanBayar, bankWalletBlock, bankInfoText, bankDur, bankPersen }
 }
