@@ -10,11 +10,12 @@ module.exports = (api) => {
 const core = api.core
 
 async function cmdWallet(c) {
-  const { NEED_DAFTAR, THIN, pinjolSettle, pinjolWalletBlock, playerSelf, rp } = core
+  const { NEED_DAFTAR, THIN, bankSettle, bankWalletBlock, pinjolSettle, pinjolWalletBlock, playerSelf, rp } = core
   const me = await playerSelf(c)
   if (!me.key) return c.reply(NEED_DAFTAR)
   const pr = pinjolSettle(me.key)
-  return c.reply(`💰 *WALLET*\n${THIN}\nSaldo: *${rp(me.rec.wallet)}*\n${THIN}\n🏛️ Pemerintah bisa mengirim bansos ke walletmu kapan saja tanpa pemberitahuan.\n⚠️ Uang di minigame ini hanya angka dalam game dan tidak bernilai di dunia nyata. Dilarang keras menjual-belikan uang game dengan uang asli.` + pinjolWalletBlock(me.key, pr))
+  const prBank = bankSettle(me.key)
+  return c.reply(`💰 *WALLET*\n${THIN}\nSaldo: *${rp(me.rec.wallet)}*\n${THIN}\n🏛️ Pemerintah bisa mengirim bansos ke walletmu kapan saja tanpa pemberitahuan.\n⚠️ Uang di minigame ini hanya angka dalam game dan tidak bernilai di dunia nyata. Dilarang keras menjual-belikan uang game dengan uang asli.` + pinjolWalletBlock(me.key, pr) + bankWalletBlock(me.key, prBank))
 }
 
 async function cmdTransfer(c) {

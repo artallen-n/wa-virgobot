@@ -7,9 +7,9 @@ const PINJOL_ADMIN = 0.15 // biaya admin, dipotong di muka dari jumlah pinjaman
 const PINJOL_BUNGA = 0.2 // per hari, flat dari pokok
 const PINJOL_DAY_MS = 24 * 60 * 60 * 1000 // 1 hari = batas jatuh tempo
 const PINJOL_MAX_DAYS = 5 // bunga berhenti naik di hari ke-5 (maks 100% dari pokok), setelah itu blacklist
-const PINJOL_LIMITS = [50000, 100000, 250000, 500000, 1000000] // limit per level; saat menunggak limit dipotong 50%
+const PINJOL_LIMITS = [50000, 100000, 250000, 500000, 1000000, 2000000, 5000000, 10000000, 25000000, 50000000, 100000000] // limit per level; saat menunggak limit dipotong 50%
 const PINJOL_MIN = 10000
-const PINJOL_TOTAL_MAX = 5000000 // batas pokok setelah utang lama digabung (gali lubang tutup lubang)
+const PINJOL_TOTAL_MAX = 100000000 // batas pokok setelah utang lama digabung (gali lubang tutup lubang)
 // ----- Pinjol -----
 // Satu catatan utang per pemain di j.pinjol. Tidak ada timer: bunga dan jatuh tempo dihitung dari j.pinjol.sejak setiap kali pemain
 // memakai perintah game, jadi aman kalau bot restart. Semua fungsi logika di bawah sinkron (tanpa await).

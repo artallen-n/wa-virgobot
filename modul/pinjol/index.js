@@ -58,7 +58,7 @@ return {
   menuOrder: 3,
   menus: {
     ekonomi: (cf) => `_Utang_ (perlu .daftar)
-▸ *.pinjol <jumlah/all>* — cair 85%, bunga 20%/hari, tempo 24 jam
+▸ *.pinjol <jumlah/all>* — cair 85%, bunga 20%/hari, tempo 24 jam (limit hingga ${core.rp(core.PINJOL_LIMITS[core.PINJOL_LIMITS.length - 1])})
 ▸ *.bayarpinjol <jumlah/all>* — bayar utang`,
   },
   cmds: Object.keys(HANDLERS),

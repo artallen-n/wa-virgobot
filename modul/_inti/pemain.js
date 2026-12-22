@@ -121,6 +121,7 @@ function judolLoad() {
       jualorgan: Number.isFinite(v.jualorgan) && v.jualorgan > 0 ? Math.min(core.ORGAN_MAX, Math.floor(v.jualorgan)) : 0,
       revive: Number.isFinite(v.revive) && v.revive > 0 ? Math.min(core.REVIVE_MAX, Math.floor(v.revive)) : 0,
       pinjol: pinjolClean(v.pinjol),
+      bank: core.bankClean(v.bank),
     }
   }
   return judolData
@@ -132,7 +133,7 @@ const judolSave = () => {
 const judolGet = (key) => judolLoad()[key] || null
 function judolEnsure(key) {
   const d = judolLoad()
-  if (!d[key]) d[key] = { spin: 0, totalSpin: 0, streak: 0, kalah: 0, lastBet: 0, bansos: false, tobat: 0, sudahmati: false, sudahvasektomi: false, daily: 0, dailyStreak: 0, bansosKlaim: 0, jualorgan: 0, revive: 0, pinjol: pinjolClean(null) }
+  if (!d[key]) d[key] = { spin: 0, totalSpin: 0, streak: 0, kalah: 0, lastBet: 0, bansos: false, tobat: 0, sudahmati: false, sudahvasektomi: false, daily: 0, dailyStreak: 0, bansosKlaim: 0, jualorgan: 0, revive: 0, pinjol: pinjolClean(null), bank: core.bankClean(null) }
   return d[key]
 }
 // ----- Identitas pengirim & target -----
@@ -261,6 +262,7 @@ const DEAD_TEXT = {
   vasektomi: '💀 Kamu sudah meninggal dunia. Gubernur tidak melayani program KB untuk arwah.',
   jualorgan: '💀 Kamu sudah meninggal dunia. Tidak ada organ yang bisa dijual lagi.',
   pinjol: '💀 Kamu sudah meninggal dunia. Arwah dilarang berutang, penagih pun tidak sampai ke alam baka.',
+  bank: '💀 Kamu sudah meninggal dunia. Arwah tidak bisa menabung, membuka deposito, atau meminjam lagi (dana lama masih bisa ditarik/dicairkan).',
   daily: '💀 Kamu sudah meninggal dunia. Arwah tidak menerima hadiah harian.',
   redeem: '💀 Kamu sudah meninggal dunia. Arwah tidak bisa menukar kode redeem.',
   inves: '💀 Kamu sudah meninggal dunia. Arwah tidak bisa membuka investasi baru (posisi lama masih bisa dicek dan ditarik).',

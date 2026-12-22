@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **58 modul fitur**, **106 kunci `pengaturan.ini`** (86 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.580 baris, versi menu `1.5.53 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **59 modul fitur**, **106 kunci `pengaturan.ini`** (86 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.640 baris, versi menu `1.5.54 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -88,7 +88,7 @@ wa-virgobot/
 │  │  ├─ alias.js         SEMUA alias perintah + kategori .menu (§9.16)
 │  │  ├─ datafumo.js      SATU sumber data fumo (nama, tier, stat awal, serangan); dipakai gacha & rpg (§6.3, §9.17)
 │  │  ├─ limitharian.js   jatah harian .ai/.hd/.rembg/.translate/.perbaiki (helper murni, §6.3, §9.13)
-│  ├─ <fitur>/index.js    58 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; tg/ punya args.js + telegram.js + zip.js; cpns/ punya soal-*.js; siapakahaku/, tebakastronomi/, tebakanatomi/, tebakpribahasa/, tebakhewan/, tebaktouhou/ punya soal.js; hiburan/ punya taruhanfc.js + koinanim.js; rpg/ punya data-fumo.js, data-item.js, data-map.js, data-yokai.js)
+│  ├─ <fitur>/index.js    59 modul fitur, dimuat otomatis (unduh/ juga punya kit.js; tg/ punya args.js + telegram.js + zip.js; cpns/ punya soal-*.js; siapakahaku/, tebakastronomi/, tebakanatomi/, tebakpribahasa/, tebakhewan/, tebaktouhou/ punya soal.js; hiburan/ punya taruhanfc.js + koinanim.js; rpg/ punya data-fumo.js, data-item.js, data-map.js, data-yokai.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
 │  └─ README.md           ringkasan singkat folder modul
 ├─ menu.png  sambutmember.png  qris.png  meme.ttf   aset opsional (versi .jpg/.jpeg pribadi diabaikan git)
@@ -98,7 +98,7 @@ wa-virgobot/
 │  — dibuat otomatis saat pertama dibutuhkan/diubah, bukan semuanya saat start (semuanya di .gitignore) —
 ├─ config.json            runtime: grup aktif, blacklist, whitelist chat pribadi (whitelistOn), antiLink, antiTelepon, privateBot, pack/author, mode slot, dst.
 ├─ user.json              akun pemain (nama, wallet, xp, level, bio, ...)
-├─ dataplayerjudol.json   data judol/takdir/pinjol per pemain (kunci sama dengan user.json)
+├─ dataplayerjudol.json   data judol/takdir/pinjol/bank per pemain (kunci sama dengan user.json)
 ├─ taruhan.json           taruhan yang sedang berjalan (pemulihan setelah crash)
 ├─ afk.json  inves.json  fx.json  fumo.json  rpg.json  status.json  ai_config.json  limit_harian.json   data modul masing-masing
 ├─ auth/  auth_backup/    sesi WhatsApp + cadangan (JANGAN dihapus/di-commit)
@@ -174,7 +174,7 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (tabel di `_inti/alia
 
 ---
 
-## 5. Daftar modul (58)
+## 5. Daftar modul (59)
 
 `direct` = dilayani `handle()` langkah 8. Selain itu lewat `playerCommand`.
 
@@ -207,7 +207,8 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `akun/` | .daftar .profile .setbio .deluser .resetall | akun, rahasia | non-direct; memakai `api.gacha.profileLine`, `api.rpg.profileLine`, dan `api.wallet.profileLine`; `.profile` juga menampilkan `🎰 Main slot: N kali` hanya bila `judol.totalSpin > 0` (tetap ada setelah `.tobat`) dan `🩺 Vasektomi: Sudah` hanya bila sudah vasektomi; `.deluser`/`.resetall` ikut menghapus entri judol; `.deluser` menghapus semua data satu pemain (termasuk hook & game aktif); `.resetall` (owner asli) menghapus semua data pemain; §9.10, §9.13 |
 | `wallet/` | .wallet .daily .bansos .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | ekonomi, pengaturan | non-direct; `.daily` = streak + XP lewat `api.level.addXp` (§9.13); `.bansos` = klaim mingguan, nominal masuk vs diumumkan (`[bansos]`) (§9.13); alias `.addwallet` / `.removewallet` / `.delwallet` di §9.16 |
 | `judi/` | .slot .tobat .settingslot .kirimbansos | ekonomi, rahasia | non-direct; mesin `_inti/slot.js`, `taruhan.js`; `dataplayerjudol.json` menyimpan `totalSpin` (semua `.slot` semua mode, untuk `.profile`, tidak dihapus `.tobat`) terpisah dari `spin` (khusus mode adaptif); §9.10 |
-| `pinjol/` | .pinjol .bayarpinjol | ekonomi | non-direct; mesin `_inti/pinjol.js` |
+| `pinjol/` | .pinjol .bayarpinjol | ekonomi | non-direct; mesin `_inti/pinjol.js`; limit berjenjang 11 tingkat dari Rp50.000 sampai Rp100.000.000 (`PINJOL_LIMITS`, total maks `PINJOL_TOTAL_MAX = 100000000`); menu menyebut limit tertinggi; §9.13 |
+| `bank/` | .bank | ekonomi | non-direct; mesin `_inti/bank.js`; satu perintah `.bank` dengan subperintah `info|cek|status` (bawaan), `simpan|setor|nabung <jumlah|all>` (tabungan min Rp10.000, batas Rp10.000.000, bunga 0,05%/hari), `tarik|withdraw <jumlah|all>`, `deposito|depo <jumlah> [7|30]` (min Rp50.000, terkunci, bunga total 1% / 5%, hanya satu deposito aktif), `cair|tarikdeposito`, `pinjam|kredit <jumlah|all>` (limit per level Rp100.000–Rp2.000.000, admin 2% di muka, bunga 0,5%/hari maks 30 hari, tempo 7 hari), `bayar|angsur <jumlah|all>`; data di `dataplayerjudol.json: bank`; `menuOrder: 3`; `§9.13` |
 | `takdir/` | .vasektomi .jualorgan .revive | rahasia | non-direct; mesin `_inti/takdir.js`; `.jualorgan` bisa ditutup lewat `pengaturan.ini` `[takdir] jualorgan_aktif = tidak` (dibalas pesan barikade polisi); saat aktif peluang bertahan hidup 5% (meninggal 95%); §9.13 |
 | `level/` | .level .toplevel | akun | non-direct; `onAny` (XP); `expose` level |
 | `inves/` | .inves .cekinves .cekkoin .tarikinves | ekonomi | non-direct; `inves.json`; §9.12 |
@@ -234,7 +235,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `utilitas/` | .roll .choose .calc .time .hash .base64 | hiburan, lainnya | direct; murni (tanpa data, tanpa kunci `pengaturan.ini`, tanpa `.daftar`/wallet); pakai `api.core`; `.calc` = penghitung rekursif tanpa `eval`; `.base64 decode` menolak hasil berisi link bila `.antilink` aktif; §9.13 |
 | `_contoh/` | — | — | template fitur baru (tidak dimuat) |
 
-Pemain/ekonomi: `akun/ wallet/ judi/ pinjol/ takdir/` hanya berisi perintah. Data pemain, mesin slot/pinjol/takdir, taruhan, dan balasan angka ada di `_inti/`.
+Pemain/ekonomi: `akun/ wallet/ judi/ pinjol/ bank/ takdir/` hanya berisi perintah. Data pemain, mesin slot/pinjol/bank/takdir, taruhan, dan balasan angka ada di `_inti/`.
 
 ---
 
@@ -261,7 +262,7 @@ Semuanya tidak membaca pengaturan sendiri; nilainya dikirim pemanggil dari `peng
 
 ```
 sistem → infra → keamanan → stiker → unduh → gambar → grup → qr → afk      ← mesin umum
-dasar → takdir → slot → pinjol → pemain → taruhan → balasan               ← mesin pemain/judol
+dasar → takdir → slot → pinjol → bank → pemain → taruhan → balasan         ← mesin pemain/judol
 ```
 
 Kenapa penting:
@@ -293,8 +294,9 @@ Kenapa penting:
 | `dasar.js` | konstanta pemain | `USER_FILE`, `JUDOL_FILE`, `WAGER_FILE`, `START_WALLET`, `WALLET_MAX`, `NEED_DAFTAR`, `GAME_WAIT_MS`, `rp` (format Rp) |
 | `takdir.js` | vasektomi/organ/revive/daftar | `vasektomiExecute`, `organResolve`, `reviveExecute`, `registerPlayer/Done`, `playerIsOwner` |
 | `slot.js` | mesin slot | `slotExecute`, `slotText`, `slotReplyError`, `slotSecretHint`, `slotRtpTable`, `slotRtpSpin`, `SLOT_MIN_BET`, `SLOT_COOLDOWN_MS` |
-| `pinjol.js` | mesin pinjol | `pinjolOf/State/Settle/Quote/Ambil/Bayar`, `pinjolWalletBlock`, `pinjol*Text`, `PINJOL_LIMITS` |
-| `pemain.js` | data pemain & judol | `userLoad/Save/Find`, `judolLoad/Save/Get/Ensure`, `makeJsonStore`, `playerSelf/Who`, `findPlayerTarget`, `parseAmount`, `parseTargetAmount`, `playerMention`, `gamePending/gameAsk/gameEdit`, `userSaveHooks/userDeleteHooks/userResetHooks`, teks (`DEAD_TEXT`, `GENDER_TEXT`, dst.) |
+| `pinjol.js` | mesin pinjol | `pinjolOf/State/Settle/Quote/Ambil/Bayar`, `pinjolWalletBlock`, `pinjol*Text`, `PINJOL_LIMITS` (11 tingkat s.d. Rp100 juta), `PINJOL_TOTAL_MAX` |
+| `bank.js` | mesin bank | `bankClean`, `bankOf`, `bankTabunganAccrue`, `bankLoanState`, `bankLoanLunas`, `bankSettle`, `bankTail`, `bankLoanStatusText`, `bankLevelText`, `bankSimpan/Tarik`, `bankDepositoBuka/Cair`, `bankLoanQuote/Ambil/Bayar`, `bankWalletBlock`, `bankInfoText`, `bankDur`, `bankPersen`, `BANK_DAY_MS`, `BANK_TABUNGAN_*`, `BANK_DEPOSITO_*`, `BANK_PINJAMAN_*`; §9.13 |
+| `pemain.js` | data pemain & judol | `userLoad/Save/Find`, `judolLoad/Save/Get/Ensure` (memuat `pinjol` dan `bank` lewat `core.pinjolClean`/`core.bankClean`), `makeJsonStore`, `playerSelf/Who`, `findPlayerTarget`, `parseAmount`, `parseTargetAmount`, `playerMention`, `gamePending/gameAsk/gameEdit`, `userSaveHooks/userDeleteHooks/userResetHooks`, teks (`DEAD_TEXT`, `GENDER_TEXT`, dst.) |
 | `taruhan.js` | taruhan, kuis, tobat | `wager` (`enter`/`lock`/`pay`/`refund`/`recover`/`forget`/`clearAll`/`holdCount`), `quiz`, `warnJudi`, `tobatApply`, `TOBAT_COOLDOWN_MS` |
 | `balasan.js` | balasan angka pemain | `playerReply` (gender daftar, bansos slot, verifikasi jual organ) |
 | `alias.js` | semua alias (helper murni) | `ALIAS_PERINTAH`, `ALIAS_MENU`, `MENU_SEMUA`, `aliasTeks`, `masalah`; §9.16 |
@@ -318,9 +320,9 @@ Yang **tetap** di `virgobot.js` (bisa dibaca lewat `core`): `OWNER_IDS`, `PHONE`
 virgobot.js ──intiCore (getter)──► _inti/*  (satu sama lain lewat core.X, lazy)
      │                                  ▲
      ├─ modApi (kecil) ─────────────────┼──► modul/<fitur>  (game, level, inves, fx, doa, announcement, balap, gacha, ai)
-     └─ modApi.core (besar) ────────────┴──► modul/<fitur>  (stiker, unduh, grup, akun, wallet, judi, pinjol, takdir, dll.)
+     └─ modApi.core (besar) ────────────┴──► modul/<fitur>  (stiker, unduh, grup, akun, wallet, judi, pinjol, bank, takdir, dll.)
 
-pemain.js ◄─ dasar, takdir, slot, pinjol, taruhan, balasan   (data pemain = pusat ekonomi/game)
+pemain.js ◄─ dasar, takdir, slot, pinjol, bank, taruhan, balasan   (data pemain = pusat ekonomi/game)
 taruhan.js ◄─ blackjack, suit, tictactoe, balap, hiburan/`.fc` (wager)  ·  quiz ◄─ tebak*, siapakahaku, math, family100, deretangka, cpns
 stiker.js ◄─ konversi, stiker, unduh (probeVideoInfo)  ·  unduh.js ◄─ gambar (isAllowedUrl, MAX_PHOTO_MB), nnd/sauce
 gambar.js ◄─ unduh (fetchImageBuffer di .play), grup (sambutan)
@@ -342,6 +344,7 @@ akun (`.profile`) ──► wallet (`api.wallet.profileLine`, streak `.daily`, �
 translate ──► ai (`api.ai.teks`, dibaca saat dipakai; modul ai gagal dimuat = translate biasa saja)  ·  balasan.js ──► `core.translateGo`
 perbaiki ──► ai (`api.ai.teks`/`tersedia`, dibaca saat dipakai; modul ai gagal dimuat = `❌ AI belum disiapkan`)
 wallet (`.daily`) ──► level (`api.level.addXp` / `levelUpText`, dibaca saat klaim; modul level gagal dimuat = tanpa XP, §9.13)
+wallet (`.wallet`) ──► `bankSettle` + `bankWalletBlock` (`_inti/bank.js`)  ·  bank (`.bank`/`.bank ...`) ──► `pinjolSettle` + `pinjolTail` (auto-debet pinjol ikut saat `.bank` dipakai)
 ```
 
 Lintas-file sengaja lewat `core.*` (lazy), jadi siklus `unduh ↔ gambar` aman.
@@ -498,9 +501,10 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | Baris `🔥 Streak Daily` tidak ada / 0 di `.profile` | tidak ada: pemain sudahmati atau modul `wallet` gagal dimuat; 0: belum pernah klaim atau sudah > 48 jam; `profileLine` di `wallet/index.js`; §9.13 |
 | `.daftar`, profil, `.setbio`, `.deluser`, `.resetall` | `akun/index.js` + `_inti/pemain.js`, `takdir.js` (`registerPlayer`), `balasan.js`; `.deluser` menghapus target (reply/tag/nomor) dari semua file pemain + membatalkan game; `.resetall` khusus `realOwner`, menghapus semua pemain tanpa menyentuh `config.json`/`ai_config.json`/`status.json`; §9.13 |
 | `.sourcecode` tidak muncul / bukan tautan repo | `hiburan/index.js` (`cmd_sourcecode`, konstanta URL GitHub); harus ada di menu `lainnya`; §9.13 |
-| `.wallet .daily .transferwallet .redeem .top*` | `wallet/index.js` + `_inti/pemain.js` |
+| `.wallet .daily .transferwallet .redeem .top*` | `wallet/index.js` + `_inti/pemain.js`; `.wallet` juga memanggil `bankSettle` dan menampilkan `bankWalletBlock` (tabungan, deposito, tagihan pinjaman bank) |
 | Streak `.daily` selalu kembali ke 1 / XP tidak masuk | `dailyClaim` (`wallet/index.js`); `daily` + `dailyStreak` di `dataplayerjudol.json` (harus ada di `judolLoad`); XP butuh modul `level`; §9.13 |
-| `.pinjol`, `.bayarpinjol` | `pinjol/index.js` + `_inti/pinjol.js` |
+| `.pinjol`, `.bayarpinjol` | `pinjol/index.js` + `_inti/pinjol.js`; limit per level `PINJOL_LIMITS` (11 tingkat, Rp50.000 s.d. Rp100.000.000) dan batas total `PINJOL_TOTAL_MAX`; menu menyebut limit tertinggi |
+| `.bank` (tabungan/deposito/pinjaman bank) tidak membalas / hasil aneh | `bank/index.js` + `_inti/bank.js`; satu perintah `.bank` dengan subperintah `info` (bawaan), `simpan`, `tarik`, `deposito`, `cair`, `pinjam`, `bayar`; data di `dataplayerjudol.json: bank` (dibersihkan `bankClean`); tabungan bunga 0,05%/hari (batas Rp10.000.000, min setor Rp10.000, reset `tabunganSejak` saat saldo 0); deposito terkunci sampai jatuh tempo (hanya satu aktif, min Rp50.000, tenor 7/30 hari, bunga total 1%/5%), cair manual `.bank cair`; pinjaman bank satu aktif (harus lunas dulu), admin 2% di muka, bunga 0,5%/hari flat dari pokok mentok di hari ke-30, tempo 7 hari, auto-debet sekali setelah jatuh tempo tanpa blacklist/blokir transfer, level naik/turun saat lunas (maks 5/min 1); pemain `sudahmati` tidak bisa menabung/deposito/pinjam/bayar tetapi tetap bisa tarik/cair; `.bank` memanggil `pinjolSettle` juga; §9.13 |
 | `.vasektomi .jualorgan .revive` | `takdir/index.js` + `_inti/takdir.js`; `.jualorgan` saat `jualorgan_aktif = tidak` dibalas `ORGAN_TUTUP_TEXT`; saat aktif peluang bertahan hidup 5% (`ORGAN_DEATH = 0,95`); §9.13 |
 | Taruhan hilang/ganda setelah bot mati | `_inti/taruhan.js` (`wager.recover()` jalan saat dimuat) + `taruhan.json` |
 | `.fc @user` / bertaruh ditolak, atau hanya lempar koin biasa | `hiburan/taruhanfc.js` (`parse`, `challenge`, `accept`); hanya grup; gratis = tag tanpa nominal (tanpa `.daftar`); bertaruh = kedua pemain `.daftar`, lawan lewat tag/reply/nomor; §9.13 |
@@ -549,7 +553,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 
 ### 8.3 Pola log
 
-`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`, `⚠️ env <NAMA> ...`) · `🧩 Modul dimuat` (**harus 58 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 214) · `🔎 Pixiv API p…` · `🤖 Dibuang N hasil AI …` · `🎲 Pixiv campuran: N SFW, M R-18` · `🔞 NSFW grup diaktifkan/dimatikan` · `🛡️ NSFW bawaan bot diaktifkan/dimatikan` · `🖼️ .danbooru/.gelbooru …` · `✅ .danbooru/.gelbooru #id terkirim` · `🔞 .kodenuklir <kode> untuk …` · `✅ .kodenuklir <kode> (N hlm, X MB) terkirim` · `📩 .cmd dari …` · `🏛️ .bansos …` · `😘 iseng …` / `😘 .iseng on/off di …` · `⚠️ iseng: GIF … gagal` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🚪 Bot keluar dari grup <gid> (<nama>) lewat chat pribadi oleh …` · `🗑️ .deluser <key> (<nama>) oleh …` · `♻️ .resetall oleh …: N pemain, M data judol dihapus` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `✍️ .perbaiki via=…` / `⚠️ .perbaiki AI gagal` · `🚫 …blacklist` · `📋 Antrean ke-N` · `📋 … ditolak: antrean penuh` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `🚨 .antispam: peringatan` / `🚪 .antispam: … dikeluarkan` / `🚫 .antispam: … diblokir karena spam di chat pribadi` / `🚨 .antispam ${on/off} di …` / `🚨 .antispam chat pribadi ${on/off} oleh …` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `🎁 .daily … streak … (+N XP)` · `⭐ level up …` · `⚠️ limaribu.mp4 tidak terkirim` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ .alkitab gagal` · `❌ .alquran gagal` · `🎞️ Ugoira <id>: N frame (ms) jadi video` · `⚠️ .pixiv link ugoira <id> gagal` · `📦 .tgzip ZIP <pack> dari …` / `✅ .tgzip ZIP <pack>: N file, X MB (… dtk)` / `❌ .tgzip ZIP <pack> gagal: …` / `📥 .tg batch <n> <pack> dari … (fps fps)` / `📦 .tg <nama>: batch <n>/<total> (a-b dari N), pack "…"` / `🔄 .tg <nama>: N stiker selesai dikonversi...` / `📦 .tg <nama>: mengirim pack "…" (N stiker)` / `📨 .tg <nama>: pack terkirim (N stiker)` / `⚠️ .tg <nama>: pack gagal (…), kirim satu per satu` / `⚠️ .tg <nama> #<n>: gambar sama dengan stiker sebelumnya, dilewati` / `⚠️ .tg <nama> #<n>: .tgs (Lottie) belum didukung, dilewati` / `⚠️ .tg <nama> #<n>: hasil tidak punya frame animasi` / `✅ .tg <nama> batch <n>: N terkirim (pack|satuan), M gagal, K dilewati, J kembar (… dtk)` / `⚙️ .tgsetfps <n> oleh …` · `❌ … gagal` galat perintah.
+`⚙️ pengaturan.ini dimuat` (+ `📝 ... dibuat otomatis dari contoh`, `⚠️ pengaturan.ini ...`, `⚠️ env <NAMA> ...`) · `🧩 Modul dimuat` (**harus 59 baris**, satu per folder modul) · `🔀 Alias perintah aktif: N` (sekarang 214) · `🔎 Pixiv API p…` · `🤖 Dibuang N hasil AI …` · `🎲 Pixiv campuran: N SFW, M R-18` · `🔞 NSFW grup diaktifkan/dimatikan` · `🛡️ NSFW bawaan bot diaktifkan/dimatikan` · `🖼️ .danbooru/.gelbooru …` · `✅ .danbooru/.gelbooru #id terkirim` · `🔞 .kodenuklir <kode> untuk …` · `✅ .kodenuklir <kode> (N hlm, X MB) terkirim` · `📩 .cmd dari …` · `🏛️ .bansos …` · `🏦 .bank simpan/tarik/deposito/cair/pinjam/bayar …` / `🏦 bank <key>: auto-debet …` · `😘 iseng …` / `😘 .iseng on/off di …` · `⚠️ iseng: GIF … gagal` · `💝 .donasi dari …` · `🔒 Mode privat` · `🔐 Whitelist: chat pribadi dari … diabaikan` · `🔐 .whitelist on/off` / `🔐 .whitelist oleh …` · `🔒 N permainan dibatalkan karena …` · `🚪 Bot keluar dari grup <gid> (<nama>) lewat chat pribadi oleh …` · `🗑️ .deluser <key> (<nama>) oleh …` · `♻️ .resetall oleh …: N pemain, M data judol dihapus` · `🎟️ .ai/.hd/.rembg jatah habis (…)` · `✍️ .perbaiki via=…` / `⚠️ .perbaiki AI gagal` · `🚫 …blacklist` · `📋 Antrean ke-N` · `📋 … ditolak: antrean penuh` · `💾 … penyimpanan penuh` · `💤 Balasan AFK` · `🔗 .antilink` · `🚨 .antispam: peringatan` / `🚪 .antispam: … dikeluarkan` / `🚫 .antispam: … diblokir karena spam di chat pribadi` / `🚨 .antispam ${on/off} di …` / `🚨 .antispam chat pribadi ${on/off} oleh …` · `📵 … ditolak` · `✂️ Video … dipotong` · `♻️ Taruhan crash dipulihkan` · `🎁 .daily … streak … (+N XP)` · `⭐ level up …` · `⚠️ limaribu.mp4 tidak terkirim` · `⚠️ Modul X (onText/onAny/flush/abortPrivate)` galat hook · `❌ .alkitab gagal` · `❌ .alquran gagal` · `🎞️ Ugoira <id>: N frame (ms) jadi video` · `⚠️ .pixiv link ugoira <id> gagal` · `📦 .tgzip ZIP <pack> dari …` / `✅ .tgzip ZIP <pack>: N file, X MB (… dtk)` / `❌ .tgzip ZIP <pack> gagal: …` / `📥 .tg batch <n> <pack> dari … (fps fps)` / `📦 .tg <nama>: batch <n>/<total> (a-b dari N), pack "…"` / `🔄 .tg <nama>: N stiker selesai dikonversi...` / `📦 .tg <nama>: mengirim pack "…" (N stiker)` / `📨 .tg <nama>: pack terkirim (N stiker)` / `⚠️ .tg <nama>: pack gagal (…), kirim satu per satu` / `⚠️ .tg <nama> #<n>: gambar sama dengan stiker sebelumnya, dilewati` / `⚠️ .tg <nama> #<n>: .tgs (Lottie) belum didukung, dilewati` / `⚠️ .tg <nama> #<n>: hasil tidak punya frame animasi` / `✅ .tg <nama> batch <n>: N terkirim (pack|satuan), M gagal, K dilewati, J kembar (… dtk)` / `⚙️ .tgsetfps <n> oleh …` · `❌ … gagal` galat perintah.
 
 ---
 
@@ -586,7 +590,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
    PowerShell: `Get-ChildItem modul -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }`
 2. Tidak ada identifier tak terdefinisi (khususnya `X` yang seharusnya `core.X`). Di **modul fitur**, `fs`/pustaka Node lain di-`require` langsung; `modApi.core` tidak membuka `fs` (§8.2).
-3. Jalankan bot: log menunjukkan **58 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
+3. Jalankan bot: log menunjukkan **59 baris `🧩 Modul dimuat`** (sesuai jumlah folder modul tanpa `_`) dan tanpa `❌`/`⚠️ Modul`.
 4. Coba perintah yang disentuh di WhatsApp, termasuk jalur galat dan jalur grup vs pribadi.
 5. Bila menyentuh `pengaturan.contoh.ini` atau `DEFS`: pastikan peringatan `⚠️ pengaturan.ini ...` tidak muncul pada file contoh bersih.
 
@@ -596,7 +600,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
 Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 
-- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.44-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
+- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.54-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
 - **Versi menu**: diambil dari `BOT_VERSION` di `virgobot.js` (dipakai `buildMenu`, `buildMenuFull`, dan `.info`), bukan dari `package.json`; angkanya harus disamakan manual di tiga tempat (§1 butir 14).
 - **Menu `.ragnamok`** bertuliskan "Spam nomor orang dengan stiker jomok" padahal perintahnya hanya membalas penolakan bercanda. Sengaja dibiarkan (§1 butir 2).
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.

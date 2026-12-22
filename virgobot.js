@@ -76,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.53 alpha'
+const BOT_VERSION = '1.5.54 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -392,6 +392,7 @@ const intiCore = {
   get VASEKTOMI_SUDAH_TEXT() { return VASEKTOMI_SUDAH_TEXT },
   get WAGER_FILE() { return WAGER_FILE },
   get WALLET_MAX() { return WALLET_MAX },
+  get bankClean() { return bankClean },
   get botIds() { return botIds },
   get canNotify() { return canNotify },
   get findParticipant() { return findParticipant },
@@ -519,6 +520,7 @@ const { USER_FILE, JUDOL_FILE, WAGER_FILE, START_WALLET, WALLET_MAX, BIO_MAX, BI
 const { VASEKTOMI_BONUS, ORGAN_MAX, ORGAN_DEATH, ORGAN_PRIZE, REVIVE_MAX, vasektomiExecute, organResolve, reviveExecute, registerPlayer, registerDone, playerIsOwner } = require('./modul/_inti/takdir')(intiCore)
 const { SLOT_MIN_BET, SLOT_COOLDOWN_MS, slotExecute, slotText, slotReplyError, slotSecretHint } = require('./modul/_inti/slot')(intiCore)
 const { PINJOL_LIMITS, PINJOL_MIN, PINJOL_TOTAL_MAX, pinjolOf, pinjolState, pinjolSettle, pinjolQuote, pinjolAmbil, pinjolBayar, pinjolDur, pinjolLevelText, pinjolTail, pinjolStatusText, pinjolWalletBlock, pinjolInfoText, pinjolErrorText, pinjolTermsText, pinjolCairText } = require('./modul/_inti/pinjol')(intiCore)
+const { BANK_DAY_MS, BANK_TABUNGAN_MAX, BANK_TABUNGAN_BUNGA, BANK_TABUNGAN_MIN, BANK_DEPOSITO_TENOR, BANK_DEPOSITO_BUNGA, BANK_DEPOSITO_MIN, BANK_PINJAMAN_ADMIN, BANK_PINJAMAN_BUNGA, BANK_PINJAMAN_TEMPO_HARI, BANK_PINJAMAN_MAX_HARI, BANK_PINJAMAN_LIMITS, BANK_PINJAMAN_MIN, BANK_PINJAMAN_TOTAL_MAX, bankClean, bankOf, bankTabunganAccrue, bankLoanState, bankLoanLunas, bankSettle, bankTail, bankLoanStatusText, bankLevelText, bankSimpan, bankTarik, bankDepositoBuka, bankDepositoCair, bankLoanQuote, bankLoanAmbil, bankLoanBayar, bankWalletBlock, bankInfoText, bankDur, bankPersen } = require('./modul/_inti/bank')(intiCore)
 const { makeJsonStore, userIndex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, ORGAN_TUTUP_TEXT, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT } = require('./modul/_inti/pemain')(intiCore)
 const { TOBAT_COOLDOWN_MS, tobatApply, wager, quiz, warnJudi } = require('./modul/_inti/taruhan')(intiCore)
 const { playerReply } = require('./modul/_inti/balasan')(intiCore)
@@ -594,6 +596,20 @@ const modApi = {
 // Pintu masuk modul ke fungsi/variabel inti. Berupa getter supaya nilainya dibaca saat dipakai (aman dari urutan deklarasi,
 // dan variabel yang berubah seperti afkData/userData selalu terbaru). Hanya nama yang dipakai modul fitur yang dibuka.
 modApi.core = {
+  get BANK_DAY_MS() { return BANK_DAY_MS },
+  get BANK_DEPOSITO_BUNGA() { return BANK_DEPOSITO_BUNGA },
+  get BANK_DEPOSITO_MIN() { return BANK_DEPOSITO_MIN },
+  get BANK_DEPOSITO_TENOR() { return BANK_DEPOSITO_TENOR },
+  get BANK_PINJAMAN_ADMIN() { return BANK_PINJAMAN_ADMIN },
+  get BANK_PINJAMAN_BUNGA() { return BANK_PINJAMAN_BUNGA },
+  get BANK_PINJAMAN_LIMITS() { return BANK_PINJAMAN_LIMITS },
+  get BANK_PINJAMAN_MAX_HARI() { return BANK_PINJAMAN_MAX_HARI },
+  get BANK_PINJAMAN_MIN() { return BANK_PINJAMAN_MIN },
+  get BANK_PINJAMAN_TEMPO_HARI() { return BANK_PINJAMAN_TEMPO_HARI },
+  get BANK_PINJAMAN_TOTAL_MAX() { return BANK_PINJAMAN_TOTAL_MAX },
+  get BANK_TABUNGAN_BUNGA() { return BANK_TABUNGAN_BUNGA },
+  get BANK_TABUNGAN_MAX() { return BANK_TABUNGAN_MAX },
+  get BANK_TABUNGAN_MIN() { return BANK_TABUNGAN_MIN },
   get BANSOS_TEXT() { return BANSOS_TEXT },
   get BIO_MAX() { return BIO_MAX },
   get BIO_MAX_LINES() { return BIO_MAX_LINES },
@@ -622,6 +638,26 @@ modApi.core = {
   get VASEKTOMI_SUDAH_TEXT() { return VASEKTOMI_SUDAH_TEXT },
   get VASEKTOMI_TEXT() { return VASEKTOMI_TEXT },
   get WALLET_MAX() { return WALLET_MAX },
+  get bankClean() { return bankClean },
+  get bankDepositoBuka() { return bankDepositoBuka },
+  get bankDepositoCair() { return bankDepositoCair },
+  get bankDur() { return bankDur },
+  get bankInfoText() { return bankInfoText },
+  get bankLevelText() { return bankLevelText },
+  get bankLoanAmbil() { return bankLoanAmbil },
+  get bankLoanBayar() { return bankLoanBayar },
+  get bankLoanLunas() { return bankLoanLunas },
+  get bankLoanQuote() { return bankLoanQuote },
+  get bankLoanState() { return bankLoanState },
+  get bankLoanStatusText() { return bankLoanStatusText },
+  get bankOf() { return bankOf },
+  get bankPersen() { return bankPersen },
+  get bankSettle() { return bankSettle },
+  get bankSimpan() { return bankSimpan },
+  get bankTabunganAccrue() { return bankTabunganAccrue },
+  get bankTail() { return bankTail },
+  get bankTarik() { return bankTarik },
+  get bankWalletBlock() { return bankWalletBlock },
   get findPlayerTarget() { return findPlayerTarget },
   get fmtAfkDur() { return fmtAfkDur },
   get gameAsk() { return gameAsk },

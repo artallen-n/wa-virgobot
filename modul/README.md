@@ -4,7 +4,7 @@
 
 Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` diabaikan loader. Modul yang rusak hanya dilewati (`❌ Modul X gagal dimuat`), bot tidak crash.
 
-## Modul fitur (58)
+## Modul fitur (59)
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
@@ -37,7 +37,8 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `akun/` | .daftar .profile .setbio .deluser .resetall | non-direct |
 | `wallet/` | .wallet .daily .bansos .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | non-direct |
 | `judi/` | .slot .tobat .settingslot .kirimbansos (owner; `.bansos` untuk pemain ada di `wallet/`) | non-direct |
-| `pinjol/` | .pinjol .bayarpinjol | non-direct |
+| `pinjol/` | .pinjol .bayarpinjol (bunga 20%/hari, tempo 24 jam; limit berjenjang hingga Rp100 juta) | non-direct |
+| `bank/` | .bank (subperintah `info`/`simpan`/`tarik`/`deposito`/`cair`/`pinjam`/`bayar`; tabungan bunga kecil, deposito berjangka terkunci, pinjaman bank resmi; mesin `_inti/bank.js`, data di `dataplayerjudol.json: bank`) | non-direct |
 | `takdir/` | .vasektomi .jualorgan .revive | non-direct |
 | `level/` | .level .toplevel | non-direct |
 | `inves/` | .inves .cekinves .cekkoin .tarikinves | non-direct |
@@ -94,7 +95,7 @@ Tiap modul membawa teks menunya sendiri:
 Bagian: stiker efek audio unduh alatgambar carigambar akun ekonomi game hiburan grup pengaturan lainnya, ditambah tersembunyi `rahasia` dan `status` (hanya owner).
 
 ## Modul pemain
-`akun/ wallet/ judi/ pinjol/ takdir/` berisi perintahnya. Data pemain, mesin slot/pinjol/takdir, taruhan, dan balasan angka ada di `_inti/` (di-require langsung oleh `virgobot.js`; jangan dihapus walau berawalan `_`).
+`akun/ wallet/ judi/ pinjol/ bank/ takdir/` berisi perintahnya. Data pemain, mesin slot/pinjol/bank/takdir, taruhan, dan balasan angka ada di `_inti/` (di-require langsung oleh `virgobot.js`; jangan dihapus walau berawalan `_`).
 
 ## Mesin inti `_inti/` (bukan modul perintah)
 Folder berawalan `_` tidak dimuat loader perintah. `virgobot.js` me-require file-file di bawah ini **berurutan** dengan objek bersama `intiCore` (getter `core.X`, dibaca saat dipakai). **Jangan hapus, jangan tukar urutan require.**
@@ -110,7 +111,7 @@ Folder berawalan `_` tidak dimuat loader perintah. `virgobot.js` me-require file
 | `grup.js` | helper admin grup, sambutan member baru |
 | `qr.js` | pustaka QR (qrcode/jsqr) dan konstanta `.qr`/`.qrscan` |
 | `afk.js` | pushName, penyimpanan dan pengecekan AFK |
-| `dasar.js` `takdir.js` `slot.js` `pinjol.js` `pemain.js` `taruhan.js` `balasan.js` | data pemain, judol, pinjol, taruhan, balasan angka |
+| `dasar.js` `takdir.js` `slot.js` `pinjol.js` `bank.js` `pemain.js` `taruhan.js` `balasan.js` | data pemain, judol, pinjol, bank, taruhan, balasan angka |
 | `alias.js` | semua alias perintah dan kategori `.menu` (helper murni, di-require langsung) |
 | `datafumo.js` | SATU sumber data fumo: nama, tier/rarity, stat awal unik, nama serangan; dipakai `gacha` dan `rpg/data-fumo.js` (helper murni, di-require langsung) |
 | `apicadangan.js` | klien API cadangan untuk `hd`, `rembg`, `ai` (helper murni, di-require langsung oleh modulnya) |

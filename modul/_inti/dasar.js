@@ -5,7 +5,7 @@ module.exports = (core) => {
 // ===== Pemain: .daftar, wallet, profil, dan minigame judol =====
 // File data, disimpan dengan tulis-ke-file-sementara lalu rename (seperti afk.json):
 //   user.json            { "<kunci>": { nama, nomor, ids: [semua variasi nomor/LID], gender, bio, wallet, daftar, xp, level } }
-//   dataplayerjudol.json { "<kunci>": { spin, totalSpin, streak, kalah, lastBet, bansos, tobat, sudahmati, sudahvasektomi, daily, dailyStreak, bansosKlaim, jualorgan, revive, pinjol } }  (kunci sama dengan user.json)
+//   dataplayerjudol.json { "<kunci>": { spin, totalSpin, streak, kalah, lastBet, bansos, tobat, sudahmati, sudahvasektomi, daily, dailyStreak, bansosKlaim, jualorgan, revive, pinjol, bank } }  (kunci sama dengan user.json)
 //   taruhan.json         { holds: { "<id>": { key, amount, game } } } — hold taruhan modul, direfund saat bot start kalau sebelumnya crash
 // Wallet ada di user.json supaya bisa dipakai fitur lain kelak; dataplayerjudol.json hanya berisi data khusus judol.
 const USER_FILE = './user.json'
