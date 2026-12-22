@@ -10,9 +10,19 @@ module.exports = (api) => {
 const core = api.core
 
 async function cmdWallet(c) {
-  const { NEED_DAFTAR, THIN, bankSettle, bankWalletBlock, pinjolSettle, pinjolWalletBlock, playerSelf, rp } = core
+  const { NEED_DAFTAR, THIN, bankSettle, bankWalletBlock, findPlayerTarget, pinjolSettle, pinjolWalletBlock, playerMention, playerSelf, rp, userData } = core
+  const { arg, m, msg, send, reply } = c
   const me = await playerSelf(c)
-  if (!me.key) return c.reply(NEED_DAFTAR)
+  // .wallet [nomor/@tag] atau reply pesan orang: lihat wallet orang lain (tanpa auto-debet).
+  const firstTok = String(arg || '').split(/\s+/).filter(Boolean)[0] || ''
+  const t = await findPlayerTarget(c, firstTok.startsWith('@') ? '' : firstTok)
+  if (t.error) return reply(t.error)
+  if (!t.none && (!me.key || t.key !== me.key)) {
+    if (!t.key) return reply('❌ Pengguna itu belum terdaftar.')
+    const rec = userData[t.key]
+    return send({ text: `💰 *WALLET*\n${THIN}\n👤 ${playerMention(rec, t.mention)}\nSaldo: *${rp(rec.wallet)}*\n${THIN}\n⚠️ Uang di minigame ini hanya angka dalam game dan tidak bernilai di dunia nyata.`, mentions: t.mention ? [t.mention] : [] }, { quoted: msg })
+  }
+  if (!me.key) return reply(NEED_DAFTAR)
   const pr = pinjolSettle(me.key)
   const prBank = bankSettle(me.key)
   return c.reply(`💰 *WALLET*\n${THIN}\nSaldo: *${rp(me.rec.wallet)}*\n${THIN}\n🏛️ Pemerintah bisa mengirim bansos ke walletmu kapan saja tanpa pemberitahuan.\n⚠️ Uang di minigame ini hanya angka dalam game dan tidak bernilai di dunia nyata. Dilarang keras menjual-belikan uang game dengan uang asli.` + pinjolWalletBlock(me.key, pr) + bankWalletBlock(me.key, prBank))
@@ -47,6 +57,7 @@ async function cmdTransfer(c) {
   src.wallet -= amount
   dst.wallet = Math.min(WALLET_MAX, dst.wallet + got)
   userSave()
+  api.medali?.catat?.(me.key, 'transfer')
   log(`💸 transfer ${me.key} -> ${t.key}: ${amount}${p.all ? ' (all)' : ''}${tax ? ` (pajak ${tax})` : ''}`)
   const who = playerMention(dst, t.mention)
   const body = `💸 *TRANSFER BERHASIL*\n${THIN}\nKe: ${who}\nDikirim: ${rp(amount)}\n` +
@@ -268,6 +279,7 @@ async function cmdRedeem(c) {
   if (r.quota <= 0) redeemCodes.delete(code)
   redeemFails.delete(me.key)
   userSave()
+  api.medali?.catat?.(me.key, 'redeem')
   log(`🎟️ .redeem ${r.code} ${me.key} +${me.rec.wallet - before} (sisa kuota ${Math.max(0, r.quota)})`)
   return reply(`🎟️ *REDEEM BERHASIL*\n${THIN}\nKode: ${r.code}\n💰 +${rp(me.rec.wallet - before)} masuk ke walletmu.\nSaldo: ${rp(me.rec.wallet)}` + pinjolTail(pr))
 }
@@ -290,7 +302,7 @@ return {
   menuOrder: 1,
   menus: {
     ekonomi: (cf) => `_Wallet_
-▸ *.wallet* — cek saldo (perlu .daftar)
+▸ *.wallet [nomor/@tag]* — cek saldo sendiri atau orang lain lewat nomor/tag/reply (perlu .daftar)
 ▸ *.daily* — Rp60.000 + XP tiap 24 jam, XP naik mengikuti streak (perlu .daftar)
 ▸ *.bansos* — klaim bansos mingguan (perlu .daftar; sekali tiap ${core.PENGATURAN.v.bansos_cooldown_hari} hari)
 ▸ *.transferwallet <nomor/@tag> <jumlah/all>* — kirim saldo (perlu .daftar)

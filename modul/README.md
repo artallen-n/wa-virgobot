@@ -4,7 +4,7 @@
 
 Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` diabaikan loader. Modul yang rusak hanya dilewati (`❌ Modul X gagal dimuat`), bot tidak crash.
 
-## Modul fitur (59)
+## Modul fitur (60)
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
@@ -35,7 +35,8 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `translate/` | .translate (`asal\|tujuan :: teks`; pilihan AI atau biasa; jatah AI `limit_translate_ai_harian`) | non-direct |
 | `perbaiki/` | .perbaiki (tata bahasa, ejaan, dan tanda baca diperbaiki AI; bahasa dideteksi otomatis, tidak diterjemahkan; wajib `.daftar`, jatah `limit_perbaiki_harian`, panjang `perbaiki_maks_karakter`) | non-direct |
 | `akun/` | .daftar .profile .setbio .deluser .resetall | non-direct |
-| `wallet/` | .wallet .daily .bansos .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | non-direct |
+| `medali/` | .medali (lihat medali & `.medali on/off` untuk tampil di profil; 20 keluarga medali, sebagian bertingkat I–V termasuk Pendaki Level, Tukang Tobat, Sultan, Dermawan; medali dinamis dicek `sync`, event via `api.medali.catat` dari wallet (redeem/transfer), judi (tobat), fx, inves, gacha, balap; daftar belum didapat hanya untuk owner; data `medali.json`) | non-direct |
+| `wallet/` | .wallet (saldo sendiri, atau `.wallet @tag`/reply pesan untuk lihat wallet orang lain) .daily .bansos .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | non-direct |
 | `judi/` | .slot .tobat .settingslot .kirimbansos (owner; `.bansos` untuk pemain ada di `wallet/`) | non-direct |
 | `pinjol/` | .pinjol .bayarpinjol (bunga 20%/hari, tempo 24 jam; limit berjenjang hingga Rp100 juta) | non-direct |
 | `bank/` | .bank (subperintah `info`/`simpan`/`tarik`/`deposito`/`cair`/`pinjam`/`bayar`; tabungan bunga kecil maks Rp2 miliar, deposito berjangka terkunci maks Rp1 miliar dengan opsi `.bank cair paksa` denda 5% + blokir 7 hari, pinjaman bank resmi; mesin `_inti/bank.js`, data di `dataplayerjudol.json: bank`) | non-direct |
@@ -45,7 +46,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `fx/` | .fx .cekfx .tarikfx | non-direct |
 | `balap/` | .balap (balap kuda, hanya grup, taruhan lewat `api.wager`) | non-direct |
 | `gacha/` | .gacha .koleksi .pajang .copot (alias `.gachafumo`; gacha fumo; data `fumo.json`; daftar & tier dari `_inti/datafumo.js`; peluang Biasa 90% / Rare 9% / Legendaris 1%, pity 150; animasi kapsul + pilihan 1x/10x) | non-direct |
-| `rpg/` (+`data-fumo.js` `data-item.js` `data-map.js` `data-yokai.js`) | .rpg (semua subperintah di bawah `.rpg`: `stat`/`fumo` = detail stat satu fumo, `bantuan` `tim` `petualangan` `adu` `terima` `tolak` `tukar` `store` `beli` `item` `pakai` `pasang` `lepas` `upgradeitem` `upgrade` `bintang`; tim tambah/keluar/kosong/auto, item auto; toko item bernomor + `.rpg beli <nomor|nama> [jumlah]` (alias `.rpg store buy` untuk `.rpg store beli`); item pakai non-tempur bisa untuk banyak fumo sekaligus (`.rpg pakai <item> <fumo...>` / `all` = fumo di tim, satu item per fumo yang perlu dipulihkan) termasuk item stamina `Nazrin's Energy Cheese`; item alat tiap salinan punya level sendiri, upgrade satu salinan butuh Kristal Youkai + RPG Coin; data `rpg.json`; material Serpihan Yokai dari petualangan dibatasi `rpg_material_harian`, Kristal Youkai drop langka petualangan; biaya/XP naik level & bintang beda per rarity-Biasa acuan, Rare & Legendaris makin mahal/lama; hadiah XP petualangan berskala level fumo/RPG, bonus naik level RPG berskala level; stat & data fumo dari `_inti/datafumo.js`; Batch 3 dari 3) | non-direct |
+| `rpg/` (+`data-fumo.js` `data-item.js` `data-map.js` `data-yokai.js`) | .rpg .toprpg (`.toprpg` = 10 power tim fumo tertinggi, `.toprpg wallet` = 10 RPG Coin terbanyak; adu PvP menampilkan kedua tim sebagai fumo; semua subperintah di bawah `.rpg`: `stat`/`fumo` = detail stat satu fumo, `bantuan` `tim` `petualangan` `adu` `terima` `tolak` `tukar` `store` `beli` `item` `pakai` `pasang` `lepas` `upgradeitem` `upgrade` `bintang`; tim tambah/keluar/kosong/auto, item auto; toko item bernomor + `.rpg beli <nomor|nama> [jumlah]` (alias `.rpg store buy` untuk `.rpg store beli`); item pakai non-tempur bisa untuk banyak fumo sekaligus (`.rpg pakai <item> <fumo...>` / `all` = fumo di tim, satu item per fumo yang perlu dipulihkan) termasuk item stamina `Nazrin's Energy Cheese`; item alat tiap salinan punya level sendiri, upgrade satu salinan butuh Kristal Youkai + RPG Coin; data `rpg.json`; material Serpihan Yokai dari petualangan dibatasi `rpg_material_harian`, Kristal Youkai drop langka petualangan; biaya/XP naik level & bintang beda per rarity-Biasa acuan, Rare & Legendaris makin mahal/lama; hadiah XP petualangan berskala level fumo/RPG, bonus naik level RPG berskala level; stat & data fumo dari `_inti/datafumo.js`; Batch 3 dari 3) | non-direct |
 | `blackjack/` | .bj | non-direct |
 | `suit/` | .suit (gratis, taruhan, atau `all` = seluruh wallet penantang) | non-direct |
 | `tictactoe/` | .ttt | non-direct |

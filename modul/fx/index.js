@@ -742,6 +742,7 @@ module.exports = (api) => {
     me.rec.wallet -= amount
     api.userSave() // wallet dipotong dulu, baru posisi disimpan: crash di antaranya paling jauh uang hilang, bukan tergandakan
     persist()
+    api.medali?.catat?.(me.key, 'fx')
     scanNeeded = true
     // -----
     api.log(`💱 .fx ${me.key} ${dirLabel(dir)} ${pair} x${opt.lev} ${amount}`)

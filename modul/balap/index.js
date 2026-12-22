@@ -230,6 +230,7 @@ module.exports = (api) => {
         }
       }
       api.log(`🏇 balap ${r.jid}: menang ${r.horses[winner].name}, ${bets.length} pemain${res.refund ? ' (refund)' : `, pot ${res.pot}, potongan ${res.house}`}`)
+      if (r.horses[winner]?.haru) for (const b of bets) if (b.horse === winner) api.medali?.catat?.(b.key, 'balap_haru_menang')
       const medals = ['🥇', '🥈', '🥉']
       const rank = order.map((h, i) => `${medals[i] || `${i + 1}.`} ${NUM[h]} ${r.horses[h].name}`).join('\n')
       let tail = `🏆 *Juara: ${NUM[winner]} ${r.horses[winner].name}*\n${rank}\n──────────\n`
@@ -283,6 +284,7 @@ module.exports = (api) => {
     }
     const name = String(me.rec.nama || 'Pemain').slice(0, 40)
     r.bets.set(me.key, { key: me.key, name, amount, horse, hold: lock.id })
+    if (r.horses[horse]?.haru) api.medali?.catat?.(me.key, 'balap_haru')
     api.log(`🏇 balap taruhan ${me.key} ${amount} kuda ${horse + 1}`)
     const left = Math.max(0, Math.ceil((r.endAt - Date.now()) / 1000))
     return reply(`✅ *${name}* memasang *${api.rp(amount)}* di ${NUM[horse]} *${r.horses[horse].name}*.\n👥 ${r.bets.size} pemain · 💰 Pot ${api.rp(potOf(r))} · ⏳ ${left} dtk`)

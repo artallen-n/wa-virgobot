@@ -401,6 +401,7 @@ module.exports = (api) => {
     me.rec.wallet -= amount
     api.userSave() // wallet dipotong dulu, baru posisi: crash di antaranya paling jauh uang hilang, bukan tergandakan
     persist()
+    api.medali?.catat?.(me.key, 'inves')
     // -----
     api.log(`📈 .inves ${me.key} ${coin} ${amount}`)
     const fresh = !bag || !bag[coin] || bag[coin].modal === amount

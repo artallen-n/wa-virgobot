@@ -160,6 +160,7 @@ module.exports = (api) => {
       bag.tarik += count
       api.userSave()
       persist()
+      api.medali?.catat?.(key, 'gacha')
       api.log(`🧸 .gacha ${key} x${count}: ${pulls.map((p) => p.name).join(',')}`)
       const best = pulls.some((p) => p.tier === 'legend') ? '🎉 *LEGENDARIS!*\n' : ''
       const finalText = `🧸 *GACHA FUMO* (${count}x)\n${api.THIN}\n${best}${lines.join('\n')}\n${api.THIN}\n💸 Biaya: ${api.rp(cost)}\n🎯 Pity: ${bag.pity}/${PITY_MAX}${bag.pity >= PITY_MAX ? ' — tarikan berikutnya pasti Legendaris!' : ''}\n💰 Saldo: ${api.rp(rec.wallet)}` + tail

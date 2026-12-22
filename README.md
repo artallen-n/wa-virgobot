@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.2.4-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.55%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.58%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -48,9 +48,9 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🎵 **Musik** | `.play` `.spotify` | Cari dan kirim lagu dari judul/link |
 | 🛠️ **Alat gambar** | `.hd` `.rembg` `.crop` `.qr` `.qrscan` | Perbesar gambar anime (waifu2x / Real-CUGAN), hapus background, potong rasio bebas, buat & baca QR |
 | 🖼️ **Cari gambar** | `.pin` `.pixiv` `.danbooru` `.gelbooru` `.kodenuklir` `.sauce` | Pinterest, Pixiv (termasuk animasi ugoira yang dikirim sebagai video; saat `.nsfw` aktif: campuran SFW/NSFW acak; hasil AI disembunyikan kecuali `pixiv_tampilkan_ai = ya`), Danbooru & Gelbooru (cari tag atau unduh gambar/video/GIF dari link post; API key di `start.bat`), gallery nhentai jadi PDF (`.kodenuklir`/`.nhentai`), dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe). Konten dewasa memakai `.nsfw` per grup (admin grup/owner) atau bawaan bot (owner) |
-| 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain (menampilkan statistik berapa kali main slot yang tetap tersimpan setelah `.tobat` bila pernah main, dan status sudah vasektomi bila sudah), XP, dan level |
-| 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.bank` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, bansos mingguan, transfer, bank (tabungan berbunga kecil, deposito berjangka, pinjaman bank resmi), slot, pinjaman pinjol (limit hingga Rp100 juta), investasi koin, forex (pasar buatan atau harga asli) |
-| 🎮 **Game** | `.balap` `.gacha` `.rpg` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakhewan` `.tebaktouhou` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo (alias `.gachafumo`), Fumo RPG (detail stat tiap fumo lewat `.rpg stat`, tim manual/auto, item auto, katalog item bernomor `.rpg store` / `.rpg beli` (alias `.rpg store buy` untuk `.rpg store beli`), item pakai non-tempur bisa untuk banyak fumo sekaligus (`.rpg pakai <item> <fumo...>` / `all` = fumo di tim, termasuk item stamina `Nazrin's Energy Cheese`), upgrade item per salinan pakai Kristal Youkai, upgrade level & bintang dengan biaya/XP beda per rarity—Biasa < Rare < Legendaris, hadiah XP petualangan berskala level fumo/RPG, bonus naik level RPG berskala level, tukar RPG Coin, petualangan lawan yokai, adu PvP antar pemain), blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk kuis Touhou Project dan latihan soal CPNS: TWK, TIU, TKP) |
+| 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.medali` `.level` `.toplevel` | Profil pemain (menampilkan statistik berapa kali main slot yang tetap tersimpan setelah `.tobat` bila pernah main, status sudah vasektomi bila sudah, jumlah utang gabungan bank + pinjol bila ada, dan medali yang sedang aktif), medali/achievement (`.medali`, `.medali on/off` untuk tampil di profil; daftar medali yang belum didapat bersifat rahasia kecuali owner), XP, dan level |
+| 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.bank` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual (`.wallet [nomor/@tag]` atau reply pesan untuk lihat wallet orang lain), bonus harian dengan streak + XP, bansos mingguan, transfer, bank (tabungan berbunga kecil, deposito berjangka, pinjaman bank resmi), slot, pinjaman pinjol (limit hingga Rp100 juta), investasi koin, forex (pasar buatan atau harga asli) |
+| 🎮 **Game** | `.balap` `.gacha` `.rpg` `.toprpg` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakhewan` `.tebaktouhou` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo (alias `.gachafumo`), Fumo RPG (detail stat tiap fumo lewat `.rpg stat`, tim manual/auto, item auto, katalog item bernomor `.rpg store` / `.rpg beli` (alias `.rpg store buy` untuk `.rpg store beli`), item pakai non-tempur bisa untuk banyak fumo sekaligus (`.rpg pakai <item> <fumo...>` / `all` = fumo di tim, termasuk item stamina `Nazrin's Energy Cheese`), upgrade item per salinan pakai Kristal Youkai, upgrade level & bintang dengan biaya/XP beda per rarity—Biasa < Rare < Legendaris, hadiah XP petualangan berskala level fumo/RPG, bonus naik level RPG berskala level, tukar RPG Coin, petualangan lawan yokai, adu PvP antar pemain (kedua tim tampil sebagai fumo), papan `.toprpg` (10 power tim tertinggi) dan `.toprpg wallet` (10 RPG Coin terbanyak)), blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk kuis Touhou Project dan latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.antispam` `.bungkam` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link (perintah ber-link seperti `.dl`/`.pixiv`/`.danbooru`/`.gelbooru` tetap jalan; link dari member biasa dihapus), anti-spam (peringatan lalu kick di grup; di chat pribadi oleh owner: peringatan lalu blokir kontak), bungkam (hapus semua pesan seseorang), sakelar fitur iseng, sambutan anggota baru |
 | ⚙️ **Pengaturan (owner)** | `.aktif` `.nonaktif` `.listgrup` `.keluardarigrup` `.blacklist` `.whitelist` `.antitlp` `.privatebot` `.setpack` `.setlimitsa` `.setfps` `.tgsetfps` `.setppbot` `.bc` `.listbc` | Aktifkan bot per grup, keluar dari grup lewat daftar, blokir pengguna, batasi chat pribadi ke nomor terdaftar, tolak telepon, mode privat, ganti foto profil bot, siaran ke grup pilihan, fps animasi `.tg` |
@@ -306,6 +306,10 @@ Hukuman untuk anggota yang mengganggu: **semua pesan** orang yang dibungkam di g
 - Uang hadiahnya tetap Rp60.000; yang naik hanya XP. Kalau XP-nya membuatmu naik level, hadiah level-up ikut masuk wallet.
 - Streak yang sedang berjalan tampil di `.profile` (`🔥 Streak Daily`); kalau sudah hangus tampil 0 hari.
 - Pemain sudahmati tidak bisa klaim, dan baris streak tidak tampil di profilnya.
+
+### Medali `.medali`
+
+`.medali` menampilkan medali/achievement yang sudah kamu dapat beserta cara mendapatkannya. Aktifkan atau sembunyikan baris medali di profil dengan `.medali on` / `.medali off` (bawaan aktif). Ada 20 keluarga medali, sebagian bertingkat I–V (mis. Pure Jabar Bloodline, The Lucky Fate Gambler, Old Money, Streak Warrior, Pendaki Level, Tukang Tobat, Sultan). Selain itu ada medali Dermawan (transfer pertama kali). Daftar medali yang belum didapat bersifat rahasia; hanya owner yang melihat daftar lengkapnya di `.medali`. Medali yang syaratnya berupa data pemain bersifat dinamis: tingkatnya dihitung ulang dari data terkini, jadi bisa naik, turun, atau hilang bila syaratnya tidak lagi terpenuhi (mis. Pure Jabar Bloodline sesuai jumlah slot, Old Money sesuai tabungan bank, Sultan sesuai wallet, Pendaki Level sesuai level, Streak Warrior setelah streak putus, King of Galbay setelah lunas, Administrator setelah diunadmin). Medali event (pernah melakukan sesuatu) tetap dimiliki. Luck Catcher berubah menjadi Saksi Keajaiban bila Cahaya Musim Semi menang di `.balap`.
 
 ### Kuis `.tebakastronomi`, `.tebakanatomi`, `.tebakpribahasa`
 
@@ -686,11 +690,11 @@ wa-virgobot/
 ├─ package-lock.json      kunci versi dependensi
 └─ modul/
    ├─ _inti/              mesin bersama (stiker, unduh, data pemain, taruhan, ...)
-   ├─ <fitur>/index.js    59 modul fitur, satu folder per fitur
+   ├─ <fitur>/index.js    60 modul fitur, satu folder per fitur
    └─ _contoh/            template fitur baru
 ```
 
-File yang **dibuat otomatis saat pertama dibutuhkan atau diubah** (tidak ikut repo; mis. `config.json` baru muncul saat pengaturan pertama diubah lewat perintah): `auth/`, `auth_backup/`, `tmp/`, `config.json`, `pengaturan.ini`, `user.json`, `dataplayerjudol.json`, `taruhan.json`, `afk.json`, `inves.json`, `fx.json`, `fumo.json`, `rpg.json`, `status.json`, `ai_config.json`, `limit_harian.json`, `bot.lock`.
+File yang **dibuat otomatis saat pertama dibutuhkan atau diubah** (tidak ikut repo; mis. `config.json` baru muncul saat pengaturan pertama diubah lewat perintah): `auth/`, `auth_backup/`, `tmp/`, `config.json`, `pengaturan.ini`, `user.json`, `dataplayerjudol.json`, `taruhan.json`, `afk.json`, `inves.json`, `fx.json`, `fumo.json`, `rpg.json`, `medali.json`, `status.json`, `ai_config.json`, `limit_harian.json`, `bot.lock`.
 
 ---
 

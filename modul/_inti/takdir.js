@@ -33,6 +33,7 @@ function organResolve(key) {
     core.judolSave()
     return { dead: true }
   }
+  j.organSelamat = Math.min(ORGAN_MAX, (j.organSelamat || 0) + 1)
   rec.wallet = Math.min(core.WALLET_MAX, rec.wallet + ORGAN_PRIZE)
   core.userSave(); core.judolSave()
   return { dead: false, balance: rec.wallet }

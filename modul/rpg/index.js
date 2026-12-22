@@ -662,6 +662,7 @@ module.exports = (api) => {
       `▸ *.rpg petualangan <map>* — lawan yokai, cari hadiah`,
       `▸ *.rpg adu @user* — tantang pemain (grup)`,
       `▸ *.rpg terima* / *.rpg tolak* — jawab tantangan`,
+      `▸ *.toprpg* — 10 power tim tertinggi · *.toprpg wallet* — 10 RPG Coin terbanyak`,
       '',
       '🛒 *Item*',
       `▸ *.rpg store* — katalog item bernomor`,
@@ -1707,6 +1708,8 @@ module.exports = (api) => {
   // Mesin pertarungan otomatis untuk dua sisi: fighters (side 'tim') vs musuh (side 'musuh').
   // opsi = { tim: [item tim], musuh: [item tim] } untuk efek item tim (perisai/kebangkitan).
   function mesinTempur(fighters, musuh, skillsTim, skillsMusuh, rnd = Math.random, opsi = {}) {
+    const ikonMusuh = opsi.ikonMusuh || '👹'
+    const ikonSide = (side) => (side === 'tim' ? '🧸' : ikonMusuh)
     const salin = (arr) => arr.map((x) => ({ ...x }))
     const itemSisi = {
       tim: (opsi.tim || []).filter((it) => it && it.jenisTim),
@@ -1716,7 +1719,7 @@ module.exports = (api) => {
     const logItemAwal = { tim: [], musuh: [] }
     for (const side of ['tim', 'musuh']) {
       const arr = side === 'tim' ? fighters : musuh
-      const ic = side === 'tim' ? '🧸' : '👹'
+      const ic = ikonSide(side)
       for (const it of itemSisi[side]) {
         if (it.jenisTim !== 'perisai') continue
         const persen = Math.max(1, Number(it.perisaiPersen) || 20)
@@ -1751,7 +1754,7 @@ module.exports = (api) => {
           const lawan = side === 'tim' ? musuh : fighters
           const pelaku = kawan.filter((x) => x.hp > 0).sort((a, b) => b.atk - a.atk)[0]
           if (!pelaku) continue
-          const ic = side === 'tim' ? '🧸' : '👹'
+          const ic = ikonSide(side)
           if (sk.tipe === 'serangan') {
             const hidup = lawan.filter((x) => x.hp > 0)
             const target = sk.target === 'semua' ? hidup : hidup.slice(0, 1)
@@ -1789,7 +1792,7 @@ module.exports = (api) => {
         let info = `   💥 ${dmg} dmg · ${seranganFumo(a.nama)}`
         if (serap) info += `\n   🛡️ ${serap} ditahan perisai`
         if (t.hp <= 0) info += `\n   💀 ${t.nama} tumbang`
-        log.push(`${a.side === 'tim' ? '🧸' : '👹'} ${a.nama} → ${t.nama}\n${info}`)
+        log.push(`${ikonSide(a.side)} ${a.nama} → ${t.nama}\n${info}`)
       }
       // Item tim kebangkitan: sekali per battle, saat seluruh tim tumbang.
       for (const side of ['tim', 'musuh']) {
@@ -1799,7 +1802,7 @@ module.exports = (api) => {
         reviveDipakai[side] = true
         const persen = Math.max(1, Number(revive[side].revivePersen) || 20)
         for (const a of arr) a.hp = Math.max(1, Math.floor((a.maks * persen) / 100))
-        log.push(`${side === 'tim' ? '🧸' : '👹'} ✨ *${revive[side].nama}* aktif!\n   Semua fumo bangkit dengan ${persen}% HP`)
+        log.push(`${ikonSide(side)} ✨ *${revive[side].nama}* aktif!\n   Semua fumo bangkit dengan ${persen}% HP`)
       }
       ronde.push({ round: nomor, log, tim: salin(fighters), musuh: salin(musuh) })
     }
@@ -1867,7 +1870,7 @@ module.exports = (api) => {
     const skA = skillAktif(timA)
     const skB = skillAktif(timB)
     return {
-      ...mesinTempur(fighters, musuh, skA, skB, rnd, { tim: itemTimList(recA), musuh: itemTimList(recB) }),
+      ...mesinTempur(fighters, musuh, skA, skB, rnd, { tim: itemTimList(recA), musuh: itemTimList(recB), ikonMusuh: '🧸' }),
       skill: [...skA.map((s) => s.nama), ...skB.map((s) => s.nama)],
       tim: timA.slice(),
     }
@@ -1922,9 +1925,9 @@ module.exports = (api) => {
     return animasiTempur(c, awalText, buatFrame, sim, finalText)
   }
   function aduFrame(namaA, namaB, state, judul) {
-    const lines = ['⚔️ *ADU FUMO*', `🧸 *${namaA}*`, `   vs 👹 *${namaB}*`, THIN, judul]
+    const lines = ['⚔️ *ADU FUMO*', `🧸 *${namaA}*`, `   vs 🧸 *${namaB}*`, THIN, judul]
     if (state) {
-      lines.push('', `🧸 *${namaA}*`, framePasukan(state.tim, '🧸'), '', `👹 *${namaB}*`, framePasukan(state.musuh, '👹'))
+      lines.push('', `🧸 *${namaA}*`, framePasukan(state.tim, '🧸'), '', `🧸 *${namaB}*`, framePasukan(state.musuh, '🧸'))
       const log = state.log || []
       if (log.length) {
         lines.push('', `📜 *Ronde ${state.round}*`, ...logTampil(log))
@@ -1938,7 +1941,7 @@ module.exports = (api) => {
     const lines = [
       '⚔️ *ADU FUMO*',
       `🧸 *${namaA}*`,
-      `   vs 👹 *${namaB}*`,
+      `   vs 🧸 *${namaB}*`,
       THIN,
       `🏆 *${pemenang}* menang!`,
       `   ${sim.ronde.length} ronde`,
@@ -1946,8 +1949,8 @@ module.exports = (api) => {
       `🧸 *Tim ${namaA}*`,
       framePasukan(akhir.tim, '🧸'),
       '',
-      `👹 *Tim ${namaB}*`,
-      framePasukan(akhir.musuh, '👹'),
+      `🧸 *Tim ${namaB}*`,
+      framePasukan(akhir.musuh, '🧸'),
       THIN,
       '🎁 *HASIL ADU*',
       ...rewardLines,
@@ -2239,6 +2242,52 @@ module.exports = (api) => {
     }
   }
 
+  // ----- Top RPG: power tim (semua fumo) & wallet RPG Coin -----
+  const powerRpg = (rec) => {
+    const tim = (rec?.tim || []).filter((n) => FUMO[n])
+    const tot = totalTim(rec, tim)
+    return BOBOT_STAT.hp * tot.hp + BOBOT_STAT.atk * tot.atk + BOBOT_STAT.def * tot.def + BOBOT_STAT.spd * tot.spd
+  }
+  async function cmdTopRpg(c, rest) {
+    const mode = String(rest || '').trim().toLowerCase().split(/\s+/)[0] || ''
+    if (mode && mode !== 'wallet' && mode !== 'koin') {
+      return c.reply('⚔️ Gunakan: *.toprpg* untuk top power atau *.toprpg wallet* untuk top RPG Coin.')
+    }
+    const d = load()
+    const users = api.userData
+    const me = await api.playerSelf(c)
+    const myKey = me.key || null
+    const medal = ['🥇', '🥈', '🥉']
+    if (mode === 'wallet' || mode === 'koin') {
+      const semua = Object.entries(d)
+        .map(([key, rec]) => ({ key, rec, u: users[key] }))
+        .filter((x) => x.u)
+        .sort((a, b) => (b.rec.koin || 0) - (a.rec.koin || 0) || String(a.u.nama || '').localeCompare(String(b.u.nama || '')))
+      if (!semua.length) return c.reply('🪙 Belum ada pemain Fumo RPG.')
+      const list = semua.slice(0, 10)
+      const lines = ['🪙 *TOP WALLET FUMO RPG*', THIN, '_RPG Coin (🪙) terbanyak_', '']
+      lines.push(...list.map((x, i) => `${medal[i] || `${i + 1}.`} ${x.u.nama || 'Pemain'} — 🪙 ${(x.rec.koin || 0).toLocaleString('id-ID')} RPG Coin · Lv ${x.rec.rpgLevel || 1}`))
+      if (myKey && d[myKey]) {
+        const pos = semua.findIndex((x) => x.key === myKey) + 1
+        lines.push('', THIN, `Kamu: ${pos ? `#${pos} · ` : ''}🪙 ${(d[myKey].koin || 0).toLocaleString('id-ID')} RPG Coin`)
+      }
+      return c.reply(lines.join('\n'))
+    }
+    const semua = Object.entries(d)
+      .map(([key, rec]) => ({ key, rec, u: users[key], power: powerRpg(rec) }))
+      .filter((x) => x.u)
+      .sort((a, b) => b.power - a.power || (b.rec.rpgLevel || 1) - (a.rec.rpgLevel || 1) || String(a.u.nama || '').localeCompare(String(b.u.nama || '')))
+    if (!semua.length) return c.reply('⚔️ Belum ada pemain Fumo RPG.')
+    const list = semua.slice(0, 10)
+    const lines = ['⚔️ *TOP POWER FUMO RPG*', THIN, '_Kekuatan total tim fumo_', '']
+    lines.push(...list.map((x, i) => `${medal[i] || `${i + 1}.`} ${x.u.nama || 'Pemain'} — ⚡ ${x.power.toLocaleString('id-ID')} power · Lv ${x.rec.rpgLevel || 1}`))
+    if (myKey && d[myKey]) {
+      const pos = semua.findIndex((x) => x.key === myKey) + 1
+      lines.push('', THIN, `Kamu: ${pos ? `#${pos} · ` : ''}⚡ ${powerRpg(d[myKey]).toLocaleString('id-ID')} power`)
+    }
+    return c.reply(lines.join('\n'))
+  }
+
   const SUBS = {
     bantuan: cmdBantuan,
     stat: cmdStat,
@@ -2261,6 +2310,7 @@ module.exports = (api) => {
   }
 
   async function run(c) {
+    if (c.cmd === '.toprpg') return cmdTopRpg(c, String(c.arg || ''))
     const raw = String(c.arg || '').trim()
     const toks = raw.split(/\s+/).filter(Boolean)
     const sub = (toks[0] || '').toLowerCase()
@@ -2288,6 +2338,8 @@ module.exports = (api) => {
 ▸ *.rpg tim [nama...]* — lihat/tambah tim (keluar/kosong/auto) (maks ${V().rpg_tim_maks})
 ▸ *.rpg petualangan <map>* — bertarung lawan yokai, cari hadiah & drop item
 ▸ *.rpg adu @user* · *.rpg terima* / *.rpg tolak* — adu PvP antar pemain (grup)
+▸ *.toprpg* — 10 power tim Fumo RPG tertinggi
+▸ *.toprpg wallet* — 10 RPG Coin terbanyak
 ▸ *.rpg store* — katalog item bernomor · *.rpg beli <nomor|nama> [jumlah]* — beli item
 ▸ *.rpg item* — tas item · *.rpg item auto* — pasang item otomatis
 ▸ *.rpg pakai <item> <fumo...>* — pakai item (HP/stamina, bisa banyak fumo / all = fumo tim)
@@ -2298,7 +2350,7 @@ module.exports = (api) => {
 ▸ *.rpg upgradeitem <item> [salinan]* — naikkan level 1 salinan item (Kristal Youkai + RPG Coin)
 ▸ *.rpg tukar <jumlah>* — tukar wallet jadi RPG Coin (1 🪙 = ${api.rp(V().rpg_harga_coin)})`,
     },
-    cmds: ['.rpg'],
+    cmds: ['.rpg', '.toprpg'],
     run,
     flush,
     abortPrivate,
@@ -2306,6 +2358,6 @@ module.exports = (api) => {
     abortUser,
     abortAll,
     expose: { profileLine, go: rpgGo },
-    _sim: { load, recOf, bantuanText, statusText, timText, storeText, itemText, rpgGo, skillAktif, biayaUpgrade, biayaMaterialLevel, biayaBintang, biayaUpgradeItem, biayaMaterialUpgradeItem, xpPetualangan, hadiahLevelRpg, totalHadiahLevelRpg, MAX_XP, MATERIAL_ID, KRISTAL_ID, ITEM_SALINAN_MAKS, BINTANG_MAKS, jumlahMaterial, pakaiMaterial, tambahMaterial, jumlahItem, tambahItemKeTas, pakaiItemStok, levelsOf, levelSalinan, salinanDipakai, salinanTidakTerpakai, salinanTerbaik, daftarToko, materialHarianSisa, MAPS, simulasi, simulasiAdu, mesinTempur, itemTimList, pakaiItemTim, simpanHpPasukan, staminaSekarang, setStamina, hpSekarang, setHp, statFumo, tambahXpFumo, tambahXpRpg, totalTim, timAuto, autoItem, kekuatanDasar, cmdTim, cmdItem, cmdPakai, cmdUpgrade, cmdBintang, cmdPetualangan, cmdAdu, cmdTerima, cmdTolak, cmdStore, cmdBeli, cmdUpgradeItem, petaText, battleFrame, teksHasil, aduFrame, teksHasilAdu, animasiPertarungan, animasiAdu, BATTLE_EDIT_MAKS, BATTLE_LOG_MAKS, XP_PVP, pendingAdu, cmdStat, statText, statListText, itemPasangFumo, logTampil },
+    _sim: { load, recOf, bantuanText, statusText, timText, storeText, itemText, rpgGo, skillAktif, biayaUpgrade, biayaMaterialLevel, biayaBintang, biayaUpgradeItem, biayaMaterialUpgradeItem, xpPetualangan, hadiahLevelRpg, totalHadiahLevelRpg, MAX_XP, MATERIAL_ID, KRISTAL_ID, ITEM_SALINAN_MAKS, BINTANG_MAKS, jumlahMaterial, pakaiMaterial, tambahMaterial, jumlahItem, tambahItemKeTas, pakaiItemStok, levelsOf, levelSalinan, salinanDipakai, salinanTidakTerpakai, salinanTerbaik, daftarToko, materialHarianSisa, MAPS, simulasi, simulasiAdu, mesinTempur, itemTimList, pakaiItemTim, simpanHpPasukan, staminaSekarang, setStamina, hpSekarang, setHp, statFumo, tambahXpFumo, tambahXpRpg, totalTim, timAuto, autoItem, kekuatanDasar, cmdTim, cmdItem, cmdPakai, cmdUpgrade, cmdBintang, cmdPetualangan, cmdAdu, cmdTerima, cmdTolak, cmdTopRpg, cmdStore, cmdBeli, cmdUpgradeItem, petaText, battleFrame, teksHasil, aduFrame, teksHasilAdu, animasiPertarungan, animasiAdu, BATTLE_EDIT_MAKS, BATTLE_LOG_MAKS, XP_PVP, pendingAdu, cmdStat, statText, statListText, itemPasangFumo, logTampil },
   }
 }
