@@ -7,7 +7,11 @@ const core = api.core
 const profileText = (rec, dead, isOwnerRole, key) =>
   {
   const { THIN, rp } = core
+  const j = key ? core.judolGet(key) : null
+  const totalSpin = Math.max(0, Math.floor(Number(j?.totalSpin) || 0))
   return `👤 *PROFIL*\n${THIN}\n📛 Username: ${rec.nama || 'Pengguna'}\n⚧️ Gender: ${rec.gender}\n🎖️ Role: ${isOwnerRole ? 'Owner' : 'Anggota'}\n💰 Wallet: ${rp(rec.wallet)}\n📈 Level: ${rec.level | 0} (${rec.xp | 0} XP)\n` +
+  (totalSpin > 0 ? `🎰 Main slot: ${totalSpin} kali\n` : '') +
+  (j?.sudahvasektomi ? '🩺 Vasektomi: Sudah\n' : '') +
   ((key && !dead && api.wallet?.profileLine(key)) ? `${api.wallet.profileLine(key)}\n` : '') + // streak .daily (modul wallet)
   ((key && api.gacha?.profileLine(key)) ? `${api.gacha.profileLine(key)}\n` : '') + // baris pajangan fumo (modul gacha)
   ((key && api.rpg?.profileLine(key)) ? `${api.rpg.profileLine(key)}\n` : '') + // baris Fumo RPG (modul rpg)

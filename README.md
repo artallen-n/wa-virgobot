@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.2.4-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.51%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.53%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -48,7 +48,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🎵 **Musik** | `.play` `.spotify` | Cari dan kirim lagu dari judul/link |
 | 🛠️ **Alat gambar** | `.hd` `.rembg` `.crop` `.qr` `.qrscan` | Perbesar gambar anime (waifu2x / Real-CUGAN), hapus background, potong rasio bebas, buat & baca QR |
 | 🖼️ **Cari gambar** | `.pin` `.pixiv` `.danbooru` `.gelbooru` `.kodenuklir` `.sauce` | Pinterest, Pixiv (termasuk animasi ugoira yang dikirim sebagai video; saat `.nsfw` aktif: campuran SFW/NSFW acak; hasil AI disembunyikan kecuali `pixiv_tampilkan_ai = ya`), Danbooru & Gelbooru (cari tag atau unduh gambar/video/GIF dari link post; API key di `start.bat`), gallery nhentai jadi PDF (`.kodenuklir`/`.nhentai`), dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe). Konten dewasa memakai `.nsfw` per grup (admin grup/owner) atau bawaan bot (owner) |
-| 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain, XP, dan level |
+| 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.level` `.toplevel` | Profil pemain (menampilkan statistik berapa kali main slot yang tetap tersimpan setelah `.tobat` bila pernah main, dan status sudah vasektomi bila sudah), XP, dan level |
 | 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.slot` `.pinjol` `.inves` `.fx` | Saldo virtual, bonus harian dengan streak + XP, bansos mingguan, transfer, slot, pinjaman, investasi koin, forex (pasar buatan atau harga asli) |
 | 🎮 **Game** | `.balap` `.gacha` `.rpg` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakhewan` `.tebaktouhou` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo (alias `.gachafumo`), Fumo RPG (detail stat tiap fumo lewat `.rpg stat`, tim manual/auto, item auto, katalog item bernomor `.rpg store` / `.rpg beli` (alias `.rpg store buy` untuk `.rpg store beli`), item pakai non-tempur bisa untuk banyak fumo sekaligus (`.rpg pakai <item> <fumo...>` / `all` = fumo di tim, termasuk item stamina `Nazrin's Energy Cheese`), upgrade item per salinan pakai Kristal Youkai, upgrade level & bintang dengan biaya/XP beda per rarity—Biasa < Rare < Legendaris, hadiah XP petualangan berskala level fumo/RPG, bonus naik level RPG berskala level, tukar RPG Coin, petualangan lawan yokai, adu PvP antar pemain), blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk kuis Touhou Project dan latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |

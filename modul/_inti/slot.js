@@ -167,6 +167,7 @@ function slotExecute(key, bet) {
     outcome = sp.outcome
     reels = slotAdaptiveReels(sp.outcome, sp.hi)
   }
+  j.totalSpin = Math.max(0, Math.floor(Number(j.totalSpin) || 0)) + 1 // statistik semua mode untuk .profile; tidak dihapus .tobat
   const mult = outcome === 'jackpot' ? SLOT_MULT_JACKPOT : outcome === 'big' ? SLOT_MULT_BIG : outcome === 'win' ? SLOT_MULT_WIN : outcome === 'push' ? 1 : 0
   rec.wallet = Math.min(core.WALLET_MAX, rec.wallet - bet + bet * mult)
   j.streak = mult > 1 ? j.streak + 1 : 0 // combo menang berturut-turut; seri dan kalah mereset

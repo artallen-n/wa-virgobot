@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **58 modul fitur**, **106 kunci `pengaturan.ini`** (86 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.580 baris, versi menu `1.5.51 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **58 modul fitur**, **106 kunci `pengaturan.ini`** (86 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.580 baris, versi menu `1.5.53 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -204,9 +204,9 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `ai/` | .ai .aimodel .aiprompt .aitemp | hiburan, pengaturan | non-direct; Ollama → API; wajib `.daftar` (pemain sudahmati tetap boleh); limit `limit_ai_harian`, panjang pertanyaan `ai_maks_karakter` (bawaan 600), **tanpa wallet**; `ai_config.json`; bisa lihat foto/stiker/video (satu frame); §9.9 |
 | `translate/` (+`bahasa.js`) | .translate | lainnya | non-direct; pilihan AI/biasa lewat `gameAsk` (`translate` di `balasan.js`); AI lewat `api.ai.teks` (expose modul `ai`); jatah `limit_translate_ai_harian`; biasa = Google → MyMemory; §9.13 |
 | `perbaiki/` | .perbaiki | lainnya | non-direct; perbaiki tata bahasa, ejaan, dan tanda baca dengan AI (`api.ai.teks`; bahasa dideteksi otomatis, tidak diterjemahkan); wajib `.daftar`; jatah `limit_perbaiki_harian`; panjang teks `perbaiki_maks_karakter`; tanpa `.daftar` ditolak `NEED_DAFTAR`; jatah dikembalikan bila AI gagal/sibuk; §9.13 |
-| `akun/` | .daftar .profile .setbio .deluser .resetall | akun, rahasia | non-direct; memakai `api.gacha.profileLine`, `api.rpg.profileLine`, dan `api.wallet.profileLine`; `.deluser` menghapus semua data satu pemain (termasuk hook & game aktif); `.resetall` (owner asli) menghapus semua data pemain; §9.13 |
+| `akun/` | .daftar .profile .setbio .deluser .resetall | akun, rahasia | non-direct; memakai `api.gacha.profileLine`, `api.rpg.profileLine`, dan `api.wallet.profileLine`; `.profile` juga menampilkan `🎰 Main slot: N kali` hanya bila `judol.totalSpin > 0` (tetap ada setelah `.tobat`) dan `🩺 Vasektomi: Sudah` hanya bila sudah vasektomi; `.deluser`/`.resetall` ikut menghapus entri judol; `.deluser` menghapus semua data satu pemain (termasuk hook & game aktif); `.resetall` (owner asli) menghapus semua data pemain; §9.10, §9.13 |
 | `wallet/` | .wallet .daily .bansos .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | ekonomi, pengaturan | non-direct; `.daily` = streak + XP lewat `api.level.addXp` (§9.13); `.bansos` = klaim mingguan, nominal masuk vs diumumkan (`[bansos]`) (§9.13); alias `.addwallet` / `.removewallet` / `.delwallet` di §9.16 |
-| `judi/` | .slot .tobat .settingslot .kirimbansos | ekonomi, rahasia | non-direct; mesin `_inti/slot.js`, `taruhan.js`; §9.10 |
+| `judi/` | .slot .tobat .settingslot .kirimbansos | ekonomi, rahasia | non-direct; mesin `_inti/slot.js`, `taruhan.js`; `dataplayerjudol.json` menyimpan `totalSpin` (semua `.slot` semua mode, untuk `.profile`, tidak dihapus `.tobat`) terpisah dari `spin` (khusus mode adaptif); §9.10 |
 | `pinjol/` | .pinjol .bayarpinjol | ekonomi | non-direct; mesin `_inti/pinjol.js` |
 | `takdir/` | .vasektomi .jualorgan .revive | rahasia | non-direct; mesin `_inti/takdir.js`; `.jualorgan` bisa ditutup lewat `pengaturan.ini` `[takdir] jualorgan_aktif = tidak` (dibalas pesan barikade polisi); saat aktif peluang bertahan hidup 5% (meninggal 95%); §9.13 |
 | `level/` | .level .toplevel | akun | non-direct; `onAny` (XP); `expose` level |

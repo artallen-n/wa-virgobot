@@ -106,6 +106,8 @@ function judolLoad() {
     if (!v || typeof v !== 'object') continue
     judolData[k] = {
       spin: Number.isFinite(v.spin) && v.spin > 0 ? Math.floor(v.spin) : 0,
+      // totalSpin = statistik semua .slot (semua mode) untuk profil; spin khusus mode adaptif. Data lama diisi dari spin.
+      totalSpin: Number.isFinite(v.totalSpin) && v.totalSpin > 0 ? Math.floor(v.totalSpin) : Number.isFinite(v.spin) && v.spin > 0 ? Math.floor(v.spin) : 0,
       streak: Number.isFinite(v.streak) && v.streak > 0 ? Math.floor(v.streak) : 0,
       kalah: Number.isFinite(v.kalah) && v.kalah > 0 ? Math.floor(v.kalah) : 0,
       lastBet: Number.isFinite(v.lastBet) && v.lastBet > 0 ? Math.floor(v.lastBet) : 0,
@@ -130,7 +132,7 @@ const judolSave = () => {
 const judolGet = (key) => judolLoad()[key] || null
 function judolEnsure(key) {
   const d = judolLoad()
-  if (!d[key]) d[key] = { spin: 0, streak: 0, kalah: 0, lastBet: 0, bansos: false, tobat: 0, sudahmati: false, sudahvasektomi: false, daily: 0, dailyStreak: 0, bansosKlaim: 0, jualorgan: 0, revive: 0, pinjol: pinjolClean(null) }
+  if (!d[key]) d[key] = { spin: 0, totalSpin: 0, streak: 0, kalah: 0, lastBet: 0, bansos: false, tobat: 0, sudahmati: false, sudahvasektomi: false, daily: 0, dailyStreak: 0, bansosKlaim: 0, jualorgan: 0, revive: 0, pinjol: pinjolClean(null) }
   return d[key]
 }
 // ----- Identitas pengirim & target -----
