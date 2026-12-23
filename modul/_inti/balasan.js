@@ -155,7 +155,7 @@ async function playerReply(c, gKey) {
       if (res.error) return await reply('🏥 Tidak ada lagi organ yang tersisa untuk dijual.')
       core.log(`🏥 .jualorgan ${entry.data.userKey} -> ${res.dead ? 'meninggal' : 'selamat'}`)
       if (res.dead) return await reply('🔪 Kamu menjual organmu ke tempat ilegal dan sayang kamu tidak selamat.\n☠️ Slot tidak lagi bisa kamu mainkan.')
-      return await reply(`🏥 Kamu menjual organmu ke tempat ilegal dan ajaibnya kamu selamat!\n💰 Kamu menerima *${core.rp(core.ORGAN_PRIZE)}*.\nSaldo: ${core.rp(res.balance)}`)
+      return await reply(`🏥 Kamu menjual organmu ke tempat ilegal dan ajaibnya kamu selamat!\n💰 Kamu menerima *${core.rp(res.hadiah ?? core.ORGAN_PRIZE)}*.\nSaldo: ${core.rp(res.balance)}`)
     }
   } catch (e) {
     core.log(`❌ balasan pilihan gagal: ${String(e.message).split('\n')[0]}`)

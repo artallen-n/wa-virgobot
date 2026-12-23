@@ -4,12 +4,25 @@
 module.exports = (core) => {
 const VASEKTOMI_BONUS = 500000
 const ORGAN_MAX = 5
-const ORGAN_DEATH = 0.95 // peluang meninggal; bertahan hidup 5%
-const ORGAN_PRIZE = 50000000
+const ORGAN_DEATH = 0.95 // bawaan lama: peluang meninggal (bertahan hidup 5%); nilai aktif lewat organPeluang()
+const ORGAN_PRIZE = 50000000 // bawaan lama; nilai aktif lewat organHadiah()
+const ORGAN_PELUANG_BAWAAN = 5 // persen bertahan hidup; bisa disetel lewat pengaturan.ini [takdir] jualorgan_peluang
+const ORGAN_HADIAH_BAWAAN = 50000000 // rupiah hadiah kalau selamat; bisa disetel lewat pengaturan.ini [takdir] jualorgan_hadiah
 const REVIVE_MAX = 3 // batas berapa kali satu pemain boleh dihidupkan lagi (hanya ritual yang BERHASIL dihitung); angkanya sengaja tidak pernah ditampilkan ke pemain
 const REVIVE_BIAYA_BAWAAN = 70000000 // bawaan persembahan penuh; bisa disetel lewat pengaturan.ini [takdir] revive_biaya
 // persembahan penuh dari wallet orang yang menghidupkan = ritual berhasil 100% (dibaca saat dipakai supaya selalu nilai setelan)
 const reviveBiaya = () => { const v = Math.floor(Number(core.PENGATURAN?.v?.revive_biaya)); return Number.isFinite(v) && v > 0 ? v : REVIVE_BIAYA_BAWAAN }
+// peluang bertahan hidup .jualorgan dalam persen 0-100 (dibaca saat dipakai supaya selalu nilai setelan)
+const organPeluang = () => {
+  const raw = core.PENGATURAN?.v?.jualorgan_peluang
+  const v = Number(raw)
+  return raw !== undefined && raw !== null && Number.isFinite(v) && v >= 0 && v <= 100 ? v : ORGAN_PELUANG_BAWAAN
+}
+// hadiah rupiah .jualorgan kalau selamat (dibaca saat dipakai)
+const organHadiah = () => {
+  const v = Math.floor(Number(core.PENGATURAN?.v?.jualorgan_hadiah))
+  return Number.isFinite(v) && v > 0 ? v : ORGAN_HADIAH_BAWAAN
+}
 // ----- Vasektomi -----
 function vasektomiExecute(key) {
   const rec = core.userData[key]
@@ -31,15 +44,16 @@ function organResolve(key) {
   if (j.sudahmati) return { error: 'dead' }
   if (j.jualorgan >= ORGAN_MAX) return { error: 'habis' }
   j.jualorgan += 1
-  if (Math.random() < ORGAN_DEATH) {
+  if (Math.random() * 100 >= organPeluang()) {
     j.sudahmati = true
     core.judolSave()
     return { dead: true }
   }
+  const hadiah = organHadiah()
   j.organSelamat = Math.min(ORGAN_MAX, (j.organSelamat || 0) + 1)
-  rec.wallet = Math.min(core.WALLET_MAX, rec.wallet + ORGAN_PRIZE)
+  rec.wallet = Math.min(core.WALLET_MAX, rec.wallet + hadiah)
   core.userSave(); core.judolSave()
-  return { dead: false, balance: rec.wallet }
+  return { dead: false, balance: rec.wallet, hadiah }
 }
 // ----- Revive -----
 // Dilakukan ORANG LAIN (pembayar) terhadap pemain yang sudah meninggal (target, j.sudahmati === true).
@@ -98,5 +112,5 @@ function registerDone(rec) {
 // Role dihitung saat profil dilihat (tidak disimpan): owner / owner asli / owner sementara = Owner, sisanya Anggota
 const playerIsOwner = (rec) => rec.ids.some((id) => core.OWNER_IDS.includes(id) || core.ownerAliasSet.has(id) || core.testOwnerSet.has(id) || core.testAliasSet.has(id))
 
-return { VASEKTOMI_BONUS, ORGAN_MAX, ORGAN_DEATH, ORGAN_PRIZE, REVIVE_MAX, reviveBiaya, vasektomiExecute, organResolve, reviveExecute, reviveCek, reviveDanaEfektif, revivePeluang, revivePersenTeks, registerPlayer, registerDone, playerIsOwner }
+return { VASEKTOMI_BONUS, ORGAN_MAX, ORGAN_DEATH, ORGAN_PRIZE, ORGAN_PELUANG_BAWAAN, ORGAN_HADIAH_BAWAAN, organPeluang, organHadiah, REVIVE_MAX, reviveBiaya, vasektomiExecute, organResolve, reviveExecute, reviveCek, reviveDanaEfektif, revivePeluang, revivePersenTeks, registerPlayer, registerDone, playerIsOwner }
 }

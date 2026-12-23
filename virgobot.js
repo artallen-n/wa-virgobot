@@ -76,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.62 alpha'
+const BOT_VERSION = '1.5.63 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -380,6 +380,8 @@ const intiCore = {
   get JUDOL_FILE() { return JUDOL_FILE },
   get ORGAN_MAX() { return ORGAN_MAX },
   get ORGAN_PRIZE() { return ORGAN_PRIZE },
+  get organHadiah() { return organHadiah },
+  get organPeluang() { return organPeluang },
   get ORGAN_TEXT_2() { return ORGAN_TEXT_2 },
   get ORGAN_TUTUP_TEXT() { return ORGAN_TUTUP_TEXT },
   get OWNER_IDS() { return OWNER_IDS },
@@ -528,7 +530,7 @@ const { QR_MAX_BYTES, QRSCAN_SIZES, QRSCAN_MAX_REPLY } = qrInti
 const afkInti = require('./modul/_inti/afk')(intiCore)
 const { pushNames, senderNums, rememberPushName, fmtAfkDur, AFK_REASON_MAX, afkReindex, afkLoad, afkSave, afkFind, afkHapus, afkReset, afkOnMessage } = afkInti
 const { USER_FILE, JUDOL_FILE, WAGER_FILE, START_WALLET, WALLET_MAX, BIO_MAX, BIO_MAX_LINES, GENDER_CUSTOM_MAX, TRANSFER_MIN, DEAD_TAX, GAME_WAIT_MS, NEED_DAFTAR, rp } = require('./modul/_inti/dasar')(intiCore)
-const { VASEKTOMI_BONUS, ORGAN_MAX, ORGAN_DEATH, ORGAN_PRIZE, REVIVE_MAX, reviveBiaya, vasektomiExecute, organResolve, reviveExecute, reviveCek, reviveDanaEfektif, revivePeluang, revivePersenTeks, registerPlayer, registerDone, playerIsOwner } = require('./modul/_inti/takdir')(intiCore)
+const { VASEKTOMI_BONUS, ORGAN_MAX, ORGAN_DEATH, ORGAN_PRIZE, organPeluang, organHadiah, REVIVE_MAX, reviveBiaya, vasektomiExecute, organResolve, reviveExecute, reviveCek, reviveDanaEfektif, revivePeluang, revivePersenTeks, registerPlayer, registerDone, playerIsOwner } = require('./modul/_inti/takdir')(intiCore)
 const { SLOT_MIN_BET, SLOT_COOLDOWN_MS, slotExecute, slotText, slotReplyError, slotSecretHint } = require('./modul/_inti/slot')(intiCore)
 const { PINJOL_LIMITS, PINJOL_MIN, PINJOL_TOTAL_MAX, pinjolOf, pinjolState, pinjolSettle, pinjolQuote, pinjolAmbil, pinjolBayar, pinjolDur, pinjolLevelText, pinjolTail, pinjolStatusText, pinjolWalletBlock, pinjolInfoText, pinjolErrorText, pinjolTermsText, pinjolCairText } = require('./modul/_inti/pinjol')(intiCore)
 const { BANK_DAY_MS, BANK_TABUNGAN_MAX, BANK_TABUNGAN_BUNGA, BANK_TABUNGAN_MIN, BANK_DEPOSITO_TENOR, BANK_DEPOSITO_BUNGA, BANK_DEPOSITO_MIN, BANK_DEPOSITO_MAX, BANK_DEPOSITO_DENDA, BANK_DEPOSITO_BLOKIR_HARI, BANK_PINJAMAN_ADMIN, BANK_PINJAMAN_BUNGA, BANK_PINJAMAN_TEMPO_HARI, BANK_PINJAMAN_MAX_HARI, BANK_PINJAMAN_LIMITS, BANK_PINJAMAN_MIN, BANK_PINJAMAN_TOTAL_MAX, bankClean, bankOf, bankTabunganAccrue, bankLoanState, bankLoanLunas, bankSettle, bankTail, bankLoanStatusText, bankLevelText, bankSimpan, bankTarik, bankDepositoBuka, bankDepositoCair, bankLoanQuote, bankLoanAmbil, bankLoanBayar, bankWalletBlock, bankInfoText, bankDur, bankPersen } = require('./modul/_inti/bank')(intiCore)
@@ -637,6 +639,8 @@ modApi.core = {
   get ORGAN_DEATH() { return ORGAN_DEATH },
   get ORGAN_MAX() { return ORGAN_MAX },
   get ORGAN_PRIZE() { return ORGAN_PRIZE },
+  get organHadiah() { return organHadiah },
+  get organPeluang() { return organPeluang },
   get ORGAN_TEXT_1() { return ORGAN_TEXT_1 },
   get ORGAN_TUTUP_TEXT() { return ORGAN_TUTUP_TEXT },
   get PINJOL_LIMITS() { return PINJOL_LIMITS },

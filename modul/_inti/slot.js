@@ -200,7 +200,7 @@ const SLOT_HINT_VASEKTOMI = [
 ]
 const SLOT_HINT_ORGAN = [
   `💡 *Tips keuangan:* pasar gelap katanya mau beli ginjal. Kalau nekat, ketik *.jualginjal* (alias *.jualorgan*).`,
-  `💡 *Bisikan pasar gelap:* "Ginjalmu masih bagus, lho. ${core.rp(core.ORGAN_PRIZE)} menunggu." Ketik *.jualginjal* kalau nyali lebih besar dari ginjal.`,
+  `💡 *Bisikan pasar gelap:* "Ginjalmu masih bagus, lho. ${core.rp(core.organHadiah ? core.organHadiah() : core.ORGAN_PRIZE)} menunggu." Ketik *.jualginjal* kalau nyali lebih besar dari ginjal.`,
 ]
 function slotSecretHint(key) {
   if (Math.random() >= SLOT_HINT_P) return ''

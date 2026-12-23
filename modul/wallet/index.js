@@ -232,34 +232,70 @@ const redeemCodes = new Map()
 
 const redeemFails = new Map()
 
-async function cmdSetRedeem(c) {
-  const { THIN, log, parseAmount, rp } = core
-  const { arg, isOwner, from, reply } = c
-  if (!isOwner) return reply('❌ Khusus owner.')
-  const usage = '🎟️ Gunakan: *.setredeem <jumlah>|<kode>|<kuota>*\nContoh: .setredeem 50000|PROMO123|10\n• jumlah: wallet per klaim (boleh 50k / 1jt)\n• kode: 3-30 karakter huruf/angka/-/_ tanpa spasi\n• kuota: berapa pemain yang boleh klaim\nKode hanya disimpan di memori dan hangus saat bot restart.'
-  const parts = arg.split('|').map((x) => x.trim())
-  if (parts.length !== 3) return reply(usage)
+function redeemUsage(cmd, extra = '') {
+  return `🎟️ Gunakan: *.${cmd} <jumlah>|<kode>|<kuota>*\nContoh: .${cmd} 50000|PROMO123|10\n• jumlah: wallet per klaim (boleh 50k / 1jt)\n• kode: 3-30 karakter huruf/angka/-/_ tanpa spasi\n• kuota: berapa pemain yang boleh klaim\n${extra}Kode hanya disimpan di memori dan hangus saat bot restart.`
+}
+
+function parseRedeemArgs(cmd, arg) {
+  const { parseAmount } = core
+  const usage = redeemUsage(cmd)
+  const parts = String(arg || '').split('|').map((x) => x.trim())
+  if (parts.length !== 3) return { error: usage }
   const amount = parseAmount(parts[0])
   const code = parts[1]
   const quota = /^\d{1,7}$/.test(parts[2]) ? Number(parts[2]) : 0
-  if (!amount) return reply('❌ Jumlah wallet tidak valid.\n\n' + usage)
-  if (!/^[A-Za-z0-9_-]{3,30}$/.test(code)) return reply('❌ Kode harus 3-30 karakter huruf/angka/-/_ tanpa spasi.\n\n' + usage)
-  if (!quota || quota > REDEEM_QUOTA_MAX) return reply(`❌ Kuota harus angka 1-${REDEEM_QUOTA_MAX}.\n\n` + usage)
+  if (!amount) return { error: '❌ Jumlah wallet tidak valid.\n\n' + usage }
+  if (!/^[A-Za-z0-9_-]{3,30}$/.test(code)) return { error: '❌ Kode harus 3-30 karakter huruf/angka/-/_ tanpa spasi.\n\n' + usage }
+  if (!quota || quota > REDEEM_QUOTA_MAX) return { error: `❌ Kuota harus angka 1-${REDEEM_QUOTA_MAX}.\n\n` + usage }
   const old = redeemCodes.get(code.toLowerCase())
-  if (old) return reply(`❌ Kode *${old.code}* masih aktif (sisa kuota ${old.quota}). Pakai kode lain.`)
-  redeemCodes.set(code.toLowerCase(), { code, amount, quota, used: new Set() })
+  if (old) return { error: `❌ Kode *${old.code}* masih aktif (sisa kuota ${old.quota}). Pakai kode lain.` }
+  return { amount, code, quota }
+}
+
+async function cmdSetRedeem(c) {
+  const { THIN, log, rp } = core
+  const { arg, isOwner, from, reply } = c
+  if (!isOwner) return reply('❌ Khusus owner.')
+  const v = parseRedeemArgs('setredeem', arg)
+  if (v.error) return reply(v.error)
+  const { amount, code, quota } = v
+  redeemCodes.set(code.toLowerCase(), { code, amount, quota, used: new Set(), pembuat: from })
   log(`🎟️ .setredeem ${code} ${amount} x${quota} oleh ${from}`)
   return reply(`✅ *KODE REDEEM DIBUAT*\n${THIN}\n🎟️ Kode: *${code}* (tidak peka huruf besar/kecil)\n💰 Hadiah: ${rp(amount)} per pemain\n👥 Kuota: ${quota} pemain\n⚠️ Hanya di memori, hangus kalau bot mati/restart.\nPemain klaim dengan: *.redeem ${code}*`)
 }
 
+// .buatdaget <jumlah>|<kode>|<kuota> — pemain terdaftar membuat kode daget dari walletnya sendiri.
+// Total biaya = jumlah × kuota dipotong di muka dari wallet pembuat; kode hanya di memori.
+async function cmdBuatDaget(c) {
+  const { NEED_DAFTAR, THIN, judolGet, log, pinjolSettle, pinjolTail, playerSelf, rp, userSave } = core
+  const { arg, from, reply } = c
+  const me = await playerSelf(c)
+  if (!me.key) return reply(NEED_DAFTAR)
+  if (judolGet(me.key)?.sudahmati) return reply('💀 Kamu sudah meninggal dunia. Arwah tidak bisa membuat kode daget.')
+  const usage = redeemUsage('buatdaget', '💰 Total dipotong dari walletmu: jumlah × kuota.\n')
+  const v = parseRedeemArgs('buatdaget', arg)
+  if (v.error) return reply(v.error)
+  const { amount, code, quota } = v
+  const total = amount * quota
+  if (!Number.isSafeInteger(total) || total <= 0) return reply('❌ Total biaya tidak valid.\n\n' + usage)
+  const pr = pinjolSettle(me.key) // auto-debet pinjol dulu, seperti perintah game lain
+  const before = me.rec.wallet
+  if (before < total) return reply(`❌ Saldo tidak cukup. Total biaya ${rp(total)} (${rp(amount)} × ${quota}), saldo kamu ${rp(before)}.` + pinjolTail(pr))
+  me.rec.wallet = before - total
+  redeemCodes.set(code.toLowerCase(), { code, amount, quota, used: new Set(), pembuat: me.key })
+  userSave()
+  log(`🎟️ .buatdaget ${code} ${amount} x${quota} oleh ${from} (-${total})`)
+  return reply(`✅ *KODE DAGET DIBUAT*\n${THIN}\n🎟️ Kode: *${code}* (tidak peka huruf besar/kecil)\n💰 Hadiah: ${rp(amount)} per pemain\n👥 Kuota: ${quota} pemain\n💸 Dipotong dari walletmu: ${rp(total)}\n💰 Saldo: ${rp(me.rec.wallet)}\n⚠️ Hanya di memori, hangus kalau bot mati/restart.\nPemain klaim dengan: *.daget ${code}*` + pinjolTail(pr))
+}
+
 async function cmdRedeem(c) {
   const { DEAD_TEXT, NEED_DAFTAR, THIN, WALLET_MAX, fmtAfkDur, judolGet, log, pinjolSettle, pinjolTail, playerSelf, rp, userSave } = core
-  const { arg, reply } = c
+  const { arg, cmd = '.redeem', reply } = c
   const me = await playerSelf(c)
   if (!me.key) return reply(NEED_DAFTAR)
   if (judolGet(me.key)?.sudahmati) return reply(DEAD_TEXT.redeem)
-  const code = arg.split(/\s+/)[0].toLowerCase()
-  if (!code) return reply('🎟️ Gunakan: *.redeem <kode>*')
+  const code = String(arg || '').split(/\s+/)[0].toLowerCase()
+  if (!code) return reply(`🎟️ Gunakan: *${cmd} <kode>*`)
   const pr = pinjolSettle(me.key) // auto-debet pinjol dulu, seperti perintah game lain
   const now = Date.now()
   let f = redeemFails.get(me.key)
@@ -280,8 +316,8 @@ async function cmdRedeem(c) {
   redeemFails.delete(me.key)
   userSave()
   api.medali?.catat?.(me.key, 'redeem')
-  log(`🎟️ .redeem ${r.code} ${me.key} +${me.rec.wallet - before} (sisa kuota ${Math.max(0, r.quota)})`)
-  return reply(`🎟️ *REDEEM BERHASIL*\n${THIN}\nKode: ${r.code}\n💰 +${rp(me.rec.wallet - before)} masuk ke walletmu.\nSaldo: ${rp(me.rec.wallet)}` + pinjolTail(pr))
+  log(`🎟️ ${cmd} ${r.code} ${me.key} +${me.rec.wallet - before} (sisa kuota ${Math.max(0, r.quota)})`)
+  return reply(`🎟️ *${cmd === '.daget' ? 'DAGET' : 'REDEEM'} BERHASIL*\n${THIN}\nKode: ${r.code}\n💰 +${rp(me.rec.wallet - before)} masuk ke walletmu.\nSaldo: ${rp(me.rec.wallet)}` + pinjolTail(pr))
 }
 
 const HANDLERS = {
@@ -290,6 +326,8 @@ const HANDLERS = {
   '.transferwallet': cmdTransfer,
   '.bansos': cmdBansos,
   '.redeem': cmdRedeem,
+  '.daget': cmdRedeem,
+  '.buatdaget': cmdBuatDaget,
   '.topsultan': cmdTopSultan,
   '.topbottom': cmdTopBottom,
   '.tambahwallet': cmdWalletAdmin,
@@ -307,6 +345,8 @@ return {
 ▸ *.bansos* — klaim bansos mingguan (perlu .daftar; sekali tiap ${core.PENGATURAN.v.bansos_cooldown_hari} hari)
 ▸ *.transferwallet <nomor/@tag> <jumlah/all>* — kirim saldo (perlu .daftar)
 ▸ *.redeem <kode>* — tukar kode, sekali per pemain (perlu .daftar)
+▸ *.daget <kode>* — tukar kode daget buatan pemain, sekali per pemain (perlu .daftar)
+▸ *.buatdaget <jumlah>|<kode>|<kuota>* — buat kode daget dari walletmu, total jumlah × kuota dipotong (perlu .daftar)
 ▸ *.topsultan* — 10 saldo tertinggi (alias ${aliasTeks('.topsultan', { tebal: true, pemisah: ' / ' })})
 ▸ *.topbottom* — 10 saldo terendah di atas Rp0 (alias ${aliasTeks('.topbottom', { tebal: true, pemisah: ' / ' })})`,
     pengaturan: (cf) => `▸ *.tambahwallet <nomor/@tag> <jumlah>* — tambah saldo uji (owner; alias ${aliasTeks('.tambahwallet', { tebal: true, pemisah: ' / ' })})

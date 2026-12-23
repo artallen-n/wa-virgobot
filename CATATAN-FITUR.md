@@ -201,6 +201,18 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Peluang bertahan hidup:** `ORGAN_DEATH` di `_inti/takdir.js` dinaikkan `0,9` → **`0,95`** (bertahan hidup 5%). Menu rahasia `.jualorgan` membaca `1 - ORGAN_DEATH` dan menampilkan status pasar buka/tutup.
 - **Verifikasi:** `node --check` semua file JS lulus; contoh bersih memuat 103 kunci (83+20) tanpa peringatan, `PENGATURAN.v` 129 entri; `jualorgan_aktif = tidak` → `cmdJualOrgan` & `organResolve` mengembalikan pesan/`tutup` tanpa mengubah wallet/data; `jualorgan_aktif = ya`/tidak ada kunci → alur tetap jalan dengan peluang meninggal 0,95.
 
+### `.jualorgan` — peluang & hadiah bisa disetel (`pengaturan.ini` `[takdir]`)
+
+- **Kunci angka baru:** `jualorgan_peluang` (persen bertahan hidup 0–100, desimal boleh, bawaan `5`) dan `jualorgan_hadiah` (rupiah hadiah kalau selamat, rentang 1–1e12, bawaan `50000000`) di `DEFS` (`baca-pengaturan.js`) dan `pengaturan.contoh.ini` bagian `[takdir]`. Jumlah kunci `pengaturan.ini` 107 → **109** (89 angka + 20 teks), `PENGATURAN.v` 136 entri. Restart untuk berlaku.
+- **Mesin:** `organPeluang()` dan `organHadiah()` di `_inti/takdir.js` (pola sama dengan `reviveBiaya()`) dibaca saat perintah dipakai; `organResolve` memakai `Math.random() * 100 >= organPeluang()` (0 = selalu meninggal, 100 = selalu selamat), menambah wallet dengan `organHadiah()`, dan mengembalikan `hadiah` supaya `balasan.js` menampilkan nominal yang benar. Konstanta `ORGAN_DEATH`/`ORGAN_PRIZE` dipertahankan sebagai nilai bawaan lama. Menu rahasia `.jualorgan` (`modul/takdir/index.js`) dan bisikan `.slot` (`_inti/slot.js`) membaca nilai setelan lewat getter `core.organPeluang`/`core.organHadiah` (intiCore + modApi.core).
+- **Verifikasi:** `node --check` semua file JS lulus; contoh bersih memuat 109 kunci (89+20) tanpa peringatan; `jualorgan_peluang = 100` → selalu selamat dengan hadiah `jualorgan_hadiah`; `jualorgan_peluang = 0` → selalu meninggal; tanpa kunci → bawaan 5% / Rp50.000.000.
+
+### `.buatdaget` dan `.daget` — kode redeem buatan pemain (`modul/wallet/index.js`)
+
+- **Perintah baru:** `.buatdaget <jumlah>|<kode>|<kuota>` (pemain terdaftar; meninggal ditolak) dan `.daget <kode>` (klaim). Keduanya berada di modul `wallet` dan memakai peta memori `redeemCodes` yang sama dengan `.setredeem`/`.redeem`, jadi kode tidak bisa bentrok dan `.redeem`/`.daget` sama-sama bisa mengklaim kode dari kedua sumber. Semua kode hangus saat bot restart (tidak ada file data).
+- **Biaya:** total `jumlah × kuota` dipotong di muka dari wallet pembuat (setelah `pinjolSettle`, sama seperti `.redeem`); validasi saldo, kode 3–30 karakter `[A-Za-z0-9_-]`, kuota 1–`REDEEM_QUOTA_MAX` memakai `parseRedeemArgs` bersama. Klaim menambah wallet sekali per pemain (dibatasi `WALLET_MAX`), mengurangi kuota, dan mencatat medali `redeem` lewat `api.medali.catat` seperti `.redeem`.
+- **Verifikasi:** `node --check` lulus; pemain terdaftar `.buatdaget 50000|TES|2` → wallet berkurang Rp100.000, dua pemain lain `.daget TES` masing-masing +Rp50.000, klaim ketiga ditolak; saldo kurang/kode ganda/kuota salah ditolak; pemain belum daftar dibalas `NEED_DAFTAR`; kode hilang setelah restart.
+
 ### `.listgrup` dan `.aktif` dari chat pribadi (`modul/daftargrup/index.js`)
 
 - **Alur:** `.listgrup` (chat pribadi, owner asli) — atau `.aktif` tanpa nomor — → `groupFetchAllParticipating`, induk komunitas dibuang, urut nama → `.aktif 1,3` / `.nonaktif 2`. `.aktif`/`.nonaktif` tanpa nomor di chat pribadi = tampilkan daftar.
