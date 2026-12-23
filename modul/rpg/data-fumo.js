@@ -102,12 +102,24 @@ function statDasar(nama, level, bintang = 1) {
   return { hp: hitung(f.hp), atk: hitung(f.atk), def: hitung(f.def), spd: hitung(f.spd) }
 }
 
+// Batas stamina fumo naik bersama level & bintang: +2% per level, +5% per bintang di atas ⭐1.
+// Nilai dasar = rpg_stamina_maks (pengaturan.ini) untuk fumo Lv 1 ⭐1.
+// Batas HP tempur sudah naik lewat statDasar (hp +8% per level, +10% per bintang).
+const TUMBUH_STAMINA_LEVEL = 0.02
+const TUMBUH_STAMINA_BINTANG = 0.05
+function staminaMaksFumo(base, level = 1, bintang = 1) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1))
+  const b = Math.max(1, Math.min(BINTANG_MAKS, Math.floor(Number(bintang) || 1)))
+  const kali = (1 + TUMBUH_STAMINA_LEVEL * (lv - 1)) * (1 + TUMBUH_STAMINA_BINTANG * (b - 1))
+  return Math.max(1, Math.floor(Math.max(1, Number(base) || 1) * kali))
+}
+
 // XP level RPG pemain untuk naik dari level n ke n+1.
 const xpRpgButuh = (level) => Math.floor(80 * Math.pow(Math.max(1, level), 1.35))
 
-// Hadiah XP petualangan = hadiah dasar map x level pelaku (minimal 1).
+// Hadiah XP petualangan = XP per musuh map x level pelaku x jumlah musuh yang dikalahkan.
 // Kebutuhan XP naik lebih cepat (fumo level^1,25; RPG level^1,35), jadi makin tinggi level makin banyak run yang dibutuhkan.
-const xpPetualangan = (dasar, level) => Math.floor(Math.max(0, Number(dasar) || 0) * Math.max(1, Math.floor(Number(level) || 1)))
+const xpPetualangan = (dasar, level, jumlahMusuh = 1) => Math.floor(Math.max(0, Number(dasar) || 0) * Math.max(1, Math.floor(Number(level) || 1)) * Math.max(0, Math.floor(Number(jumlahMusuh) || 0)))
 
 // Hadiah tiap kenaikan level RPG: bonus XP fumo (untuk fumo tim) dan RPG Coin; stamina & HP semua fumo juga direset penuh.
 // Nilai dasar tetap 2/2 (kompatibilitas), tetapi hadiah nyata naik sesuai level yang dicapai agar tetap berarti di level tinggi.
@@ -136,4 +148,4 @@ const totalHadiahLevelRpg = (dari, sampai) => {
 // XP PvP: fumo tim pemenang mendapat XP_PVP; fumo level tertinggi pihak kalah kehilangan XP_PVP (xp minimal 0).
 const XP_PVP = 10
 
-module.exports = { TIER, POOL, FUMO, SERANGAN, seranganFumo, SKILL_KOMBO, skillAktif, TIER_MULT, tierDari, xpButuh, biayaUpgrade, biayaMaterialLevel, TUMBUH_PER_LEVEL, TUMBUH_BINTANG, BINTANG_MAKS, BIAYA_BINTANG, BIAYA_BINTANG_TIER, biayaBintang, statDasar, xpRpgButuh, xpPetualangan, HADIAH_LEVEL_RPG, hadiahLevelRpg, totalHadiahLevelRpg, XP_PVP }
+module.exports = { TIER, POOL, FUMO, SERANGAN, seranganFumo, SKILL_KOMBO, skillAktif, TIER_MULT, tierDari, xpButuh, biayaUpgrade, biayaMaterialLevel, TUMBUH_PER_LEVEL, TUMBUH_BINTANG, TUMBUH_STAMINA_LEVEL, TUMBUH_STAMINA_BINTANG, BINTANG_MAKS, BIAYA_BINTANG, BIAYA_BINTANG_TIER, biayaBintang, statDasar, staminaMaksFumo, xpRpgButuh, xpPetualangan, HADIAH_LEVEL_RPG, hadiahLevelRpg, totalHadiahLevelRpg, XP_PVP }

@@ -1,13 +1,13 @@
 // modul/rpg/index.js — Fumo RPG (Batch 1-3: fondasi, ekonomi, petualangan/PvE, PvP).
 // Semua perintah di bawah .rpg: .rpg, .rpg bantuan, .rpg stat/fumo, .rpg tim, .rpg petualangan, .rpg adu/terima/tolak,
-// .rpg tukar, .rpg store, .rpg item, .rpg pasang, .rpg lepas, .rpg upgradeitem, .rpg upgrade, .rpg bintang.
+// .rpg tukar, .rpg jual, .rpg store, .rpg item, .rpg pasang, .rpg lepas, .rpg upgradeitem, .rpg upgrade, .rpg bintang.
 // Data di rpg.json (kunci = kunci pemain di user.json):
 // { "<pemain>": { rpgLevel, rpgXp, koin, fumo: { "<nama>": { level, xp, bintang, stamina, staminaAt, hp, hpAt, pakai: { slot: id|null }, pakaiSalinan: { slot: 1.. } } },
 //   item: { "<id>": { jumlah, level, levels: [level tiap salinan] } untuk alat; { jumlah } untuk item lain },
 //   tim: [nama x maks], timItem: [id], adu: { terakhir, tanggal, menang }, materialHarian: { tanggal, jumlah } } }
 // Koleksi fumo tetap di fumo.json (modul gacha); modul ini memakai api.gacha.koleksi/pakaiDupe.
 // Batas yang bisa disetel (harga coin, maks level, maks tim, stamina, PvP) ada di pengaturan.ini [rpg].
-const { FUMO, seranganFumo, SKILL_KOMBO, skillAktif, biayaUpgrade, biayaMaterialLevel, BINTANG_MAKS, biayaBintang, statDasar, xpButuh, xpRpgButuh, xpPetualangan, hadiahLevelRpg, totalHadiahLevelRpg, XP_PVP } = require('./data-fumo')
+const { FUMO, seranganFumo, SKILL_KOMBO, skillAktif, biayaUpgrade, biayaMaterialLevel, BINTANG_MAKS, biayaBintang, statDasar, staminaMaksFumo, xpButuh, xpRpgButuh, xpPetualangan, hadiahLevelRpg, totalHadiahLevelRpg, XP_PVP } = require('./data-fumo')
 const { SLOTS, ITEMS, ITEM_BY_ID, SLOT_BY_ID, MATERIAL_ID, KRISTAL_ID, jenisItem, efekTotal, teksEfek, teksPakai, biayaUpgradeItem, biayaMaterialUpgradeItem } = require('./data-item')
 const { MAPS, cariMap } = require('./data-map')
 const { yokaiMap } = require('./data-yokai')
@@ -40,6 +40,7 @@ module.exports = (api) => {
     const v = V()
     return {
       hargaCoin: v.rpg_harga_coin,
+      hargaJualCoin: v.rpg_harga_jual_coin,
       timMaks: v.rpg_tim_maks,
       fumoLevelMaks: v.rpg_fumo_level_maks,
       itemLevelMaks: v.rpg_item_level_maks,
@@ -237,11 +238,13 @@ module.exports = (api) => {
               }
             }
           }
-          const stamMaks = V().rpg_stamina_maks
+          const level = intOf(f.level, 1, 9999, 1)
+          const bintang = intOf(f.bintang, 1, BINTANG_MAKS, 1)
+          const stamMaks = staminaMaksFumo(V().rpg_stamina_maks, level, bintang)
           fumo[nama] = {
-            level: intOf(f.level, 1, 9999, 1),
+            level,
             xp: intOf(f.xp, 0, MAX_XP, 0),
-            bintang: intOf(f.bintang, 1, BINTANG_MAKS, 1),
+            bintang,
             stamina: intOf(f.stamina, 0, stamMaks, stamMaks),
             staminaAt: intOf(f.staminaAt, 0, 1e15, 0),
             hp: intOf(f.hp, 0, 100, 100),
@@ -304,18 +307,21 @@ module.exports = (api) => {
     }
     return { rec: d[key], baru: false }
   }
+  // Batas stamina satu fumo mengikuti level & bintang (naik +2% per level, +5% per bintang).
+  const staminaMaksFumoOf = (st) => staminaMaksFumo(V().rpg_stamina_maks, st?.level || 1, st?.bintang || 1)
   const ensureFumo = (rec, nama) => {
     if (!rec.fumo[nama]) {
       const now = Date.now()
-      rec.fumo[nama] = { level: 1, xp: 0, bintang: 1, stamina: V().rpg_stamina_maks, staminaAt: now, hp: 100, hpAt: now, pakai: pakaiKosong(), pakaiSalinan: salinanKosong() }
+      rec.fumo[nama] = { level: 1, xp: 0, bintang: 1, stamina: staminaMaksFumo(V().rpg_stamina_maks, 1, 1), staminaAt: now, hp: 100, hpAt: now, pakai: pakaiKosong(), pakaiSalinan: salinanKosong() }
     }
     return rec.fumo[nama]
   }
 
   // ----- Stamina fumo (pulih bertahap sesuai rpg_stamina_pulih_menit) -----
+  // Pulih penuh dalam rpg_stamina_pulih_menit; batasnya staminaMaksFumoOf(st).
   function staminaSekarang(st, now = Date.now()) {
     const v = V()
-    const maks = Math.max(1, v.rpg_stamina_maks)
+    const maks = staminaMaksFumoOf(st)
     let cur = intOf(st.stamina, 0, maks, maks)
     if (cur >= maks) { st.stamina = maks; return maks }
     const perPoin = (Math.max(1, v.rpg_stamina_pulih_menit) * 60000) / maks
@@ -330,12 +336,8 @@ module.exports = (api) => {
     }
     return cur
   }
-  const detikPulih = () => {
-    const v = V()
-    return Math.max(1, Math.round((Math.max(1, v.rpg_stamina_pulih_menit) * 60) / Math.max(1, v.rpg_stamina_maks)))
-  }
   function setStamina(st, nilai, now = Date.now()) {
-    st.stamina = Math.max(0, Math.min(V().rpg_stamina_maks, Math.floor(Number(nilai) || 0)))
+    st.stamina = Math.max(0, Math.min(staminaMaksFumoOf(st), Math.floor(Number(nilai) || 0)))
     st.staminaAt = now
   }
 
@@ -389,9 +391,9 @@ module.exports = (api) => {
       st.level += 1
       naik += 1
     }
-    // Naik level fumo: health & stamina fumo itu penuh kembali.
+    // Naik level fumo: health & stamina fumo itu penuh kembali (batas stamina ikut naik).
     if (naik > 0) {
-      st.stamina = V().rpg_stamina_maks
+      st.stamina = staminaMaksFumoOf(st)
       st.staminaAt = now
       st.hp = 100
       st.hpAt = now
@@ -400,7 +402,6 @@ module.exports = (api) => {
   }
   // Tambah XP RPG pemain; tiap level naik: bonus RPG Coin + reset stamina semua fumo ke penuh. Mengembalikan jumlah level yang naik.
   function tambahXpRpg(rec, jumlah, now = Date.now()) {
-    const v = V()
     rec.rpgXp = Math.min(MAX_XP, rec.rpgXp + Math.max(0, Math.floor(jumlah)))
     let naik = 0
     while (rec.rpgLevel < 1e6 && rec.rpgXp >= xpRpgButuh(rec.rpgLevel)) {
@@ -410,7 +411,7 @@ module.exports = (api) => {
       const hadiah = hadiahLevelRpg(rec.rpgLevel)
       rec.koin = Math.min(MAX_KOIN, rec.koin + hadiah.koin)
       for (const st of Object.values(rec.fumo)) {
-        st.stamina = v.rpg_stamina_maks
+        st.stamina = staminaMaksFumoOf(st)
         st.staminaAt = now
         st.hp = 100
         st.hpAt = now
@@ -680,15 +681,18 @@ module.exports = (api) => {
       `▸ *.rpg bintang <fumo>* — naikkan bintang (maks ⭐${BINTANG_MAKS})`,
       '',
       '💱 *RPG Coin*',
-      `1 🪙 = ${api.rp(V().rpg_harga_coin)}`,
-      `Tukar wallet: *.rpg tukar <jumlah>*`,
+      `Beli coin: 1 🪙 = ${api.rp(V().rpg_harga_coin)}`,
+      `  *.rpg tukar <jumlah>* (wallet → coin)`,
+      `Jual coin: 1 🪙 = ${api.rp(V().rpg_harga_jual_coin)}`,
+      `  *.rpg jual <jumlah>* (coin → wallet)`,
       '',
       'ℹ️ *Catatan*',
       `• Level fumo: material + 🪙 (maks Lv ${v.fumoLevelMaks})`,
       `• Bintang fumo: dupe + material + 🪙`,
-      `• Tiap bintang +10% stat dasar fumo`,
+      `• Tiap level +8% & tiap bintang +10% stat dasar fumo`,
+      `• Batas stamina +2% per level & +5% per bintang; HP maks ikut stat`,
       `• Biaya & XP naik sesuai rarity: Biasa < Rare < Legendaris`,
-      `• Hadiah XP petualangan = hadiah map × level fumo (XP fumo) / level RPG (XP RPG)`,
+      `• Hadiah XP petualangan = XP per musuh × jumlah musuh × level fumo (XP fumo) / level RPG (XP RPG)`,
       `• Naik level RPG: bonus 🪙 & XP fumo tim (naik sesuai level) + pulihkan semua fumo`,
       `• Material *Serpihan Yokai*: dari *.rpg petualangan*`,
       `  Maks ${v.materialHarian > 0 ? `${v.materialHarian}/hari` : 'tanpa batas'}`,
@@ -723,10 +727,11 @@ module.exports = (api) => {
         const st = rec.fumo[n]
         const lv = st?.level || 1
         const bintang = Math.max(1, Math.min(BINTANG_MAKS, st?.bintang || 1))
+        const stMaks = st ? staminaMaksFumoOf(st) : v.staminaMaks
         const stm = st ? staminaSekarang(st) : v.staminaMaks
         const hp = st ? hpSekarang(st) : 100
         lines.push(`${i + 1}. *${n}* · Lv ${lv} ⭐${bintang}`)
-        lines.push(`   ⚡ ${stm}/${v.staminaMaks} · ❤️ ${hp}%`)
+        lines.push(`   ⚡ ${stm}/${stMaks} · ❤️ ${hp}%`)
       })
       const tot = totalTim(rec, rec.tim)
       lines.push('', '💪 *Power tim*')
@@ -778,10 +783,11 @@ module.exports = (api) => {
       const st = rec.fumo[n]
       const lv = st?.level || 1
       const b = Math.max(1, Math.min(BINTANG_MAKS, st?.bintang || 1))
+      const stMaks = st ? staminaMaksFumoOf(st) : v.staminaMaks
       const stm = st ? staminaSekarang(st, now) : v.staminaMaks
       const hp = st ? hpSekarang(st, now) : 100
       lines.push(`• *${n}* ×${owned[n]} · Lv ${lv} ⭐${b}`)
-      lines.push(`   ⚡ ${stm}/${v.staminaMaks} · ❤️ ${hp}%`)
+      lines.push(`   ⚡ ${stm}/${stMaks} · ❤️ ${hp}%`)
     }
     lines.push('', 'Lihat detail: *.rpg stat <nama fumo>*')
     return lines.join('\n')
@@ -802,6 +808,7 @@ module.exports = (api) => {
       spd: Math.max(0, total.spd - dasar.spd),
     }
     const now = Date.now()
+    const stMaks = st ? staminaMaksFumoOf(st) : v.staminaMaks
     const stm = st ? staminaSekarang(st, now) : v.staminaMaks
     const hpPersen = st ? hpSekarang(st, now) : 100
     const lines = [
@@ -822,7 +829,7 @@ module.exports = (api) => {
       lines.push(`_Item: ${bonusParts.join(' · ')}_`)
     }
     lines.push('', `📦 Koleksi: ${owned[nama] || 0} salinan`)
-    lines.push(`⚡ Stamina ${stm}/${v.staminaMaks} · ❤️ HP ${hpPersen}%`)
+    lines.push(`⚡ Stamina ${stm}/${stMaks} · ❤️ HP ${hpPersen}%`)
     const pasang = itemPasangFumo(st, rec)
     if (pasang.length) {
       lines.push('', '🎒 *Item terpasang*')
@@ -863,12 +870,13 @@ module.exports = (api) => {
     if (rec.tim.length) {
       rec.tim.forEach((n, i) => {
         const st = rec.fumo[n]
+        const stMaks = st ? staminaMaksFumoOf(st) : v.staminaMaks
         const cur = st ? staminaSekarang(st) : v.staminaMaks
         const hp = st ? hpSekarang(st) : 100
         const siap = cur >= v.staminaBattle
         const bintang = Math.max(1, Math.min(BINTANG_MAKS, st?.bintang || 1))
         lines.push(`${i + 1}. *${n}* · Lv ${st?.level || 1} ⭐${bintang}`)
-        lines.push(`   ⚡ ${cur}/${v.staminaMaks} · ❤️ ${hp}%`)
+        lines.push(`   ⚡ ${cur}/${stMaks} · ❤️ ${hp}%`)
         if (!siap) lines.push(`   ⚠️ _Stamina < ${v.staminaBattle}, tidak ikut tempur_`)
         const pasang = itemPasangFumo(st, rec)
         lines.push(`   🎒 ${pasang.length ? `${pasang.length} item terpasang` : '_tanpa item_'}`)
@@ -1178,7 +1186,7 @@ module.exports = (api) => {
     const me = p.me
     const v = cfg()
     const tok = String(rest || '').split(/\s+/).filter(Boolean)[0] || ''
-    if (!tok) return c.reply(`💱 Gunakan: *.rpg tukar <jumlah>*\nHarga: 1 RPG Coin = ${api.rp(v.hargaCoin)}\nContoh: .rpg tukar 10`)
+    if (!tok) return c.reply(`💱 Gunakan: *.rpg tukar <jumlah>* (beli RPG Coin dengan wallet)\nHarga beli: 1 RPG Coin = ${api.rp(v.hargaCoin)}\nContoh: .rpg tukar 10\n\nJual coin: *.rpg jual <jumlah>* (1 🪙 = ${api.rp(v.hargaJualCoin)})`)
     if (!/^\d+$/.test(tok)) return c.reply('❌ Jumlah RPG Coin harus angka bulat positif.')
     const jumlah = Number(tok)
     if (!Number.isSafeInteger(jumlah) || jumlah < 1 || jumlah > 1e7) return c.reply('❌ Jumlah RPG Coin tidak valid.')
@@ -1187,6 +1195,25 @@ module.exports = (api) => {
     if (me.rec.wallet < biaya) return c.reply(`❌ Saldo tidak cukup. ${jumlah} RPG Coin butuh ${api.rp(biaya)}, saldo kamu ${api.rp(me.rec.wallet)}.`)
     const teks = `💱 *TUKAR RPG COIN*\n${THIN}\nTukar *${jumlah} RPG Coin* dengan *${api.rp(biaya)}* dari walletmu?\n\nBalas pesan ini dengan angka:\n1 — Lanjut tukar\n2 — Batal\n(berlaku 1 menit)`
     return core.gameAsk(c, 'rpg', { userKey: me.key, jumlah }, teks)
+  }
+
+  // .rpg jual <jumlah> — jual RPG Coin balik ke wallet (konfirmasi balas angka lewat gameAsk tipe rpg).
+  async function cmdJual(c, rest) {
+    const p = await pemain(c)
+    if (p.err) return c.reply(p.err)
+    const me = p.me
+    const v = cfg()
+    const tok = String(rest || '').split(/\s+/).filter(Boolean)[0] || ''
+    if (!tok) return c.reply(`💱 Gunakan: *.rpg jual <jumlah>*\nHarga jual: 1 RPG Coin = ${api.rp(v.hargaJualCoin)}\nContoh: .rpg jual 10`)
+    if (!/^\d+$/.test(tok)) return c.reply('❌ Jumlah RPG Coin harus angka bulat positif.')
+    const jumlah = Number(tok)
+    if (!Number.isSafeInteger(jumlah) || jumlah < 1 || jumlah > 1e7) return c.reply('❌ Jumlah RPG Coin tidak valid.')
+    const total = jumlah * v.hargaJualCoin
+    if (!Number.isSafeInteger(total) || total <= 0) return c.reply('❌ Jumlah terlalu besar.')
+    const { rec } = recOf(me.key)
+    if (rec.koin < jumlah) return c.reply(`❌ RPG Coin tidak cukup. Kamu punya ${rec.koin} 🪙, ingin menjual ${jumlah} 🪙.`)
+    const teks = `💱 *JUAL RPG COIN*\n${THIN}\nJual *${jumlah} RPG Coin* jadi *${api.rp(total)}* ke walletmu?\n\nBalas pesan ini dengan angka:\n1 — Lanjut jual\n2 — Batal\n(berlaku 1 menit)`
+    return core.gameAsk(c, 'rpg', { userKey: me.key, jumlah, arah: 'jual' }, teks)
   }
 
   // Dipanggil dari modul/_inti/balasan.js setelah pemain memilih 1 (lanjut).
@@ -1198,7 +1225,21 @@ module.exports = (api) => {
     if (api.judolGet(key)?.sudahmati) return c.reply(DEAD)
     const v = cfg()
     const jumlah = Math.floor(Number(jumlahArg ?? d.jumlah))
-    if (!Number.isSafeInteger(jumlah) || jumlah < 1) return c.reply('❌ Jumlah RPG Coin tidak valid.')
+    if (!Number.isSafeInteger(jumlah) || jumlah < 1 || jumlah > 1e7) return c.reply('❌ Jumlah RPG Coin tidak valid.')
+    if (d?.arah === 'jual') {
+      const total = jumlah * v.hargaJualCoin
+      if (!Number.isSafeInteger(total) || total <= 0) return c.reply('❌ Jumlah terlalu besar.')
+      const { rec } = recOf(key)
+      if (rec.koin < jumlah) return c.reply(`❌ RPG Coin tidak cukup. Kamu punya ${rec.koin} 🪙, ingin menjual ${jumlah} 🪙.`)
+      const batas = Number(api.WALLET_MAX) || Number.MAX_SAFE_INTEGER
+      if (recUser.wallet + total > batas) return c.reply('❌ Wallet penuh. Jual lebih sedikit atau kosongkan dulu.')
+      rec.koin -= jumlah
+      recUser.wallet += total
+      api.userSave()
+      persist()
+      api.log(`⚔️ .rpg jual ${key} -${jumlah} coin (+${total} wallet)`)
+      return c.reply(`✅ *JUAL BERHASIL*\n${THIN}\n🪙 -${jumlah} RPG Coin\n💸 Diterima: ${api.rp(total)}\n💰 Saldo: ${api.rp(recUser.wallet)}\n🪙 RPG Coin: ${rec.koin}`)
+    }
     const biaya = jumlah * v.hargaCoin
     if (!Number.isSafeInteger(biaya)) return c.reply('❌ Jumlah terlalu besar.')
     if (recUser.wallet < biaya) return c.reply(`❌ Saldo tidak cukup. ${jumlah} RPG Coin butuh ${api.rp(biaya)}, saldo kamu ${api.rp(recUser.wallet)}.`)
@@ -1413,10 +1454,11 @@ module.exports = (api) => {
     for (const nama of target) {
       const ada = rec.fumo[nama]
       const st = ada || { level: 1, bintang: 1, pakai: pakaiKosong() }
+      const stMaks = staminaMaksFumoOf(st)
       const sebelumHp = ada ? hpSekarang(st, now) : 100
-      const sebelumStam = ada ? staminaSekarang(st, now) : V().rpg_stamina_maks
+      const sebelumStam = ada ? staminaSekarang(st, now) : stMaks
       const hpKurang = it.pulihHp > 0 && sebelumHp < 100
-      const stamKurang = it.pulihStamina > 0 && sebelumStam < V().rpg_stamina_maks
+      const stamKurang = it.pulihStamina > 0 && sebelumStam < stMaks
       if (!hpKurang && !stamKurang) { penuh.push(nama); continue }
       rencana.push({ nama, st, ada, sebelumHp, sebelumStam, hpKurang, stamKurang })
     }
@@ -1425,9 +1467,10 @@ module.exports = (api) => {
         const nama = target[0]
         const st = rec.fumo[nama]
         const hp = st ? hpSekarang(st, now) : 100
-        const stm = st ? staminaSekarang(st, now) : V().rpg_stamina_maks
-        if (it.pulihHp > 0 && it.pulihStamina > 0) return c.reply(`❤️ HP & ⚡ stamina *${nama}* sudah penuh (❤️${hp}% · ⚡${stm}/${V().rpg_stamina_maks}).`)
-        if (it.pulihStamina > 0) return c.reply(`⚡ Stamina *${nama}* sudah penuh (${stm}/${V().rpg_stamina_maks}).`)
+        const stMaks = st ? staminaMaksFumoOf(st) : V().rpg_stamina_maks
+        const stm = st ? staminaSekarang(st, now) : stMaks
+        if (it.pulihHp > 0 && it.pulihStamina > 0) return c.reply(`❤️ HP & ⚡ stamina *${nama}* sudah penuh (❤️${hp}% · ⚡${stm}/${stMaks}).`)
+        if (it.pulihStamina > 0) return c.reply(`⚡ Stamina *${nama}* sudah penuh (${stm}/${stMaks}).`)
         return c.reply(`❤️ HP *${nama}* sudah penuh (100%).`)
       }
       const label = it.pulihStamina > 0 && !(it.pulihHp > 0) ? '⚡ Stamina' : (it.pulihHp > 0 && it.pulihStamina > 0 ? '❤️ HP & ⚡ stamina' : '❤️ HP')
@@ -1450,7 +1493,7 @@ module.exports = (api) => {
         setHp(st, baris.hp1, now)
       }
       if (r.stamKurang) {
-        baris.stam1 = Math.min(V().rpg_stamina_maks, r.sebelumStam + it.pulihStamina)
+        baris.stam1 = Math.min(staminaMaksFumoOf(st), r.sebelumStam + it.pulihStamina)
         setStamina(st, baris.stam1, now)
       }
       hasil.push(baris)
@@ -1570,9 +1613,9 @@ module.exports = (api) => {
     if (!pakaiMaterial(rec, butuhMaterial)) return c.reply(`❌ Gagal memakai material *${ITEM_BY_ID[MATERIAL_ID].nama}*. Coba lagi.`)
     rec.koin -= biaya
     st.level += 1
-    // Naik level fumo memulihkan health & stamina fumo itu.
+    // Naik level fumo memulihkan health & stamina fumo itu (batas stamina ikut naik).
     const now = Date.now()
-    st.stamina = V().rpg_stamina_maks
+    st.stamina = staminaMaksFumoOf(st)
     st.staminaAt = now
     st.hp = 100
     st.hpAt = now
@@ -1615,9 +1658,9 @@ module.exports = (api) => {
     pakaiMaterial(rec, biaya.material)
     rec.koin -= biaya.koin
     st.bintang = b + 1
-    // Naik bintang memulihkan health & stamina fumo itu.
+    // Naik bintang memulihkan health & stamina fumo itu (batas stamina ikut naik).
     const now = Date.now()
-    st.stamina = V().rpg_stamina_maks
+    st.stamina = staminaMaksFumoOf(st)
     st.staminaAt = now
     st.hp = 100
     st.hpAt = now
@@ -1633,8 +1676,8 @@ module.exports = (api) => {
     MAPS.forEach((m, i) => {
       lines.push('', `${i + 1}. *${m.nama}*`)
       lines.push(`   _${m.kesulitan} · ${m.yokaiMin}–${m.yokaiMax} yokai_`)
-      lines.push(`   🎁 ${m.hadiah.xpFumo} XP fumo × level fumo`)
-      lines.push(`   ⭐ ${m.hadiah.xpRpg} XP RPG × level RPG`)
+      lines.push(`   🎁 ${xpPetualangan(m.hadiah.xpFumo, 1, m.yokaiMin)}–${xpPetualangan(m.hadiah.xpFumo, 1, m.yokaiMax)} XP fumo × level fumo (${m.hadiah.xpFumo}/musuh)`)
+      lines.push(`   ⭐ ${xpPetualangan(m.hadiah.xpRpg, 1, m.yokaiMin)}–${xpPetualangan(m.hadiah.xpRpg, 1, m.yokaiMax)} XP RPG × level RPG (${m.hadiah.xpRpg}/musuh)`)
       lines.push(`   🪙 ${m.hadiah.koin} · ⛏️ ${m.hadiah.material || 0} material`)
       const drops = []
       if (m.dropItem > 0) drops.push(`🎁 ${Math.round(m.dropItem * 1000) / 10}% item`)
@@ -1645,13 +1688,15 @@ module.exports = (api) => {
     lines.push('⚔️ *Aturan*')
     lines.push(`• Fumo perlu stamina minimal ${v.staminaBattle} untuk ikut`)
     lines.push(`• Menang: stamina tiap fumo -${v.staminaBattle}`)
-    lines.push('• Kalah: stamina fumo yang bertarung jadi 0')
+    lines.push(`• Kalah: stamina tiap fumo -${v.staminaBattle}, tanpa hadiah`)
     lines.push(`• Material harian: ${v.materialHarian > 0 ? `maks ${v.materialHarian}/hari` : 'tanpa batas'}`)
     if (v.materialHarian > 0) lines.push('  _Reset tiap ganti tanggal_')
-    lines.push('• Hadiah XP berskala level pelaku (fumo / RPG); map sulit tetap lebih besar')
+    lines.push('• Hadiah XP = XP per musuh × jumlah musuh dikalahkan × level pelaku')
+    lines.push('• Map lebih sulit: XP per musuh & hadiah lebih besar')
     lines.push(`• Drop *${ITEM_BY_ID[KRISTAL_ID].nama}* (upgrade item alat) tidak kena batas material harian`)
-    lines.push(`• Stamina pulih 1 poin tiap ${detikPulih()} detik`)
-    lines.push(`• 0→${v.staminaMaks} stamina = ${v.staminaPulihMenit} menit`)
+    lines.push('• Batas stamina naik +2% per level & +5% per bintang')
+    lines.push('• HP maks tempur ikut stat dasar (+8% per level, +10% per bintang)')
+    lines.push(`• Stamina pulih penuh dalam ${v.staminaPulihMenit} menit`)
     lines.push('• Health fumo (0-100%) tersimpan setelah battle')
     lines.push('• Pulih health sama lambatnya dengan stamina')
     lines.push('• Naik level/bintang fumo memulihkan fumo itu')
@@ -1861,7 +1906,7 @@ module.exports = (api) => {
       })
     }
     const skills = skillAktif(tim)
-    return { ...mesinTempur(fighters, musuh, skills, [], rnd, { tim: itemTimList(rec), musuh: [] }), skill: skills.map((s) => s.nama), tim: tim.slice() }
+    return { ...mesinTempur(fighters, musuh, skills, [], rnd, { tim: itemTimList(rec), musuh: [] }), jumlahMusuh: musuh.length, skill: skills.map((s) => s.nama), tim: tim.slice() }
   }
   // Simulasi PvP: tim A vs tim B.
   function simulasiAdu(recA, timA, recB, timB, rnd = Math.random) {
@@ -1986,20 +2031,21 @@ module.exports = (api) => {
       const kurang = ['⚡ *STAMINA TIM BELUM CUKUP*', THIN, `Minimal ${v.staminaBattle} stamina per fumo.`]
       for (const n of timSemua) {
         const st = ensureFumo(rec, n)
-        kurang.push(`• ${n}: ⚡ ${staminaSekarang(st, now)}/${v.staminaMaks}`)
+        kurang.push(`• ${n}: ⚡ ${staminaSekarang(st, now)}/${staminaMaksFumoOf(st)}`)
       }
-      kurang.push('', `Stamina pulih 1 poin tiap ${detikPulih()} detik.`)
+      kurang.push('', `Stamina pulih penuh dalam ${v.staminaPulihMenit} menit.`)
       return c.reply(kurang.join('\n'))
     }
     const sim = simulasi(rec, map, tim)
     const akhir = sim.ronde[sim.ronde.length - 1] || sim.awal
+    const jumlahMusuh = sim.jumlahMusuh || (akhir.musuh || []).length
     // Terapkan hasil & hadiah DULU, animasi hanya menampilkan hasil final (AGENTS.md §1 butir 12).
     const rewardLines = []
     if (lewat.length) {
       rewardLines.push(`⚡ Tidak ikut bertarung (stamina < ${v.staminaBattle})`)
       for (const n of lewat) {
         const st = ensureFumo(rec, n)
-        rewardLines.push(`   • ${n}: ⚡ ${staminaSekarang(st, now)}/${v.staminaMaks}`)
+        rewardLines.push(`   • ${n}: ⚡ ${staminaSekarang(st, now)}/${staminaMaksFumoOf(st)}`)
       }
     }
     // Health fumo setelah battle disimpan (persen 0-100 dari HP maks).
@@ -2015,17 +2061,18 @@ module.exports = (api) => {
       }
       for (const n of tim) {
         const st = ensureFumo(rec, n)
-        const xpFumoDapat = xpPetualangan(map.hadiah.xpFumo, st.level)
+        const xpFumoDapat = xpPetualangan(map.hadiah.xpFumo, st.level, jumlahMusuh)
         const naik = tambahXpFumo(st, xpFumoDapat, v.fumoLevelMaks, now, n)
         rewardLines.push(`🧸 ${n}: +${xpFumoDapat} XP`)
         rewardLines.push(naik ? `   → Lv ${st.level}! HP & stamina penuh` : `   ${st.xp}/${xpButuh(st.level, n)} XP`)
       }
-      const xpRpgDapat = xpPetualangan(map.hadiah.xpRpg, rec.rpgLevel)
+      const xpRpgDapat = xpPetualangan(map.hadiah.xpRpg, rec.rpgLevel, jumlahMusuh)
       const levelRpgAwal = rec.rpgLevel
       naikRpg = tambahXpRpg(rec, xpRpgDapat, now)
       rec.koin = Math.min(MAX_KOIN, rec.koin + map.hadiah.koin)
       rewardLines.unshift(`🎖️ +${xpRpgDapat} XP RPG · 🪙 +${map.hadiah.koin}`)
       rewardLines.splice(1, 0, naikRpg ? `🎉 Level RPG → Lv ${rec.rpgLevel}!` : `   XP RPG ${rec.rpgXp}/${xpRpgButuh(rec.rpgLevel)}`)
+      rewardLines.splice(0, 0, `👹 ${jumlahMusuh} musuh dikalahkan`)
       const materialDidapat = map.hadiah.material || 0
       if (materialDidapat > 0) {
         const sisaHarian = materialHarianSisa(rec)
@@ -2069,8 +2116,11 @@ module.exports = (api) => {
       }
       rewardLines.push(`⚡ Stamina tim -${v.staminaBattle} tiap fumo.`)
     } else {
-      for (const n of tim) setStamina(ensureFumo(rec, n), 0, now)
-      rewardLines.push('⚡ Stamina tim jadi 0 karena kalah. Tidak ada hadiah.')
+      for (const n of tim) {
+        const st = ensureFumo(rec, n)
+        setStamina(st, staminaSekarang(st, now) - v.staminaBattle, now)
+      }
+      rewardLines.push(`⚡ Stamina tim -${v.staminaBattle} tiap fumo. Tidak ada hadiah.`)
     }
     if (itemTimTerpakai.length) {
       rewardLines.push('🎒 Item tim habis (sekali pakai):')
@@ -2298,6 +2348,7 @@ module.exports = (api) => {
     terima: cmdTerima,
     tolak: cmdTolak,
     tukar: cmdTukar,
+    jual: cmdJual,
     store: cmdStore,
     beli: cmdBeli,
     item: cmdItem,
@@ -2348,7 +2399,8 @@ module.exports = (api) => {
 ▸ *.rpg upgrade <fumo>* — naikkan level fumo (material + RPG Coin)
 ▸ *.rpg bintang <fumo>* — naikkan bintang fumo (dupe + material + RPG Coin, maks ⭐${BINTANG_MAKS})
 ▸ *.rpg upgradeitem <item> [salinan]* — naikkan level 1 salinan item (Kristal Youkai + RPG Coin)
-▸ *.rpg tukar <jumlah>* — tukar wallet jadi RPG Coin (1 🪙 = ${api.rp(V().rpg_harga_coin)})`,
+▸ *.rpg tukar <jumlah>* — beli RPG Coin dengan wallet (1 🪙 = ${api.rp(V().rpg_harga_coin)})
+▸ *.rpg jual <jumlah>* — jual RPG Coin ke wallet (1 🪙 = ${api.rp(V().rpg_harga_jual_coin)})`,
     },
     cmds: ['.rpg', '.toprpg'],
     run,
@@ -2358,6 +2410,6 @@ module.exports = (api) => {
     abortUser,
     abortAll,
     expose: { profileLine, go: rpgGo },
-    _sim: { load, recOf, bantuanText, statusText, timText, storeText, itemText, rpgGo, skillAktif, biayaUpgrade, biayaMaterialLevel, biayaBintang, biayaUpgradeItem, biayaMaterialUpgradeItem, xpPetualangan, hadiahLevelRpg, totalHadiahLevelRpg, MAX_XP, MATERIAL_ID, KRISTAL_ID, ITEM_SALINAN_MAKS, BINTANG_MAKS, jumlahMaterial, pakaiMaterial, tambahMaterial, jumlahItem, tambahItemKeTas, pakaiItemStok, levelsOf, levelSalinan, salinanDipakai, salinanTidakTerpakai, salinanTerbaik, daftarToko, materialHarianSisa, MAPS, simulasi, simulasiAdu, mesinTempur, itemTimList, pakaiItemTim, simpanHpPasukan, staminaSekarang, setStamina, hpSekarang, setHp, statFumo, tambahXpFumo, tambahXpRpg, totalTim, timAuto, autoItem, kekuatanDasar, cmdTim, cmdItem, cmdPakai, cmdUpgrade, cmdBintang, cmdPetualangan, cmdAdu, cmdTerima, cmdTolak, cmdTopRpg, cmdStore, cmdBeli, cmdUpgradeItem, petaText, battleFrame, teksHasil, aduFrame, teksHasilAdu, animasiPertarungan, animasiAdu, BATTLE_EDIT_MAKS, BATTLE_LOG_MAKS, XP_PVP, pendingAdu, cmdStat, statText, statListText, itemPasangFumo, logTampil },
+    _sim: { load, recOf, bantuanText, statusText, timText, storeText, itemText, rpgGo, skillAktif, biayaUpgrade, biayaMaterialLevel, biayaBintang, biayaUpgradeItem, biayaMaterialUpgradeItem, xpPetualangan, staminaMaksFumo, staminaMaksFumoOf, hadiahLevelRpg, totalHadiahLevelRpg, MAX_XP, MATERIAL_ID, KRISTAL_ID, ITEM_SALINAN_MAKS, BINTANG_MAKS, jumlahMaterial, pakaiMaterial, tambahMaterial, jumlahItem, tambahItemKeTas, pakaiItemStok, levelsOf, levelSalinan, salinanDipakai, salinanTidakTerpakai, salinanTerbaik, daftarToko, materialHarianSisa, MAPS, simulasi, simulasiAdu, mesinTempur, itemTimList, pakaiItemTim, simpanHpPasukan, staminaSekarang, setStamina, hpSekarang, setHp, statFumo, tambahXpFumo, tambahXpRpg, totalTim, timAuto, autoItem, kekuatanDasar, cmdTim, cmdItem, cmdPakai, cmdUpgrade, cmdBintang, cmdJual, cmdPetualangan, cmdAdu, cmdTerima, cmdTolak, cmdTopRpg, cmdStore, cmdBeli, cmdUpgradeItem, petaText, battleFrame, teksHasil, aduFrame, teksHasilAdu, animasiPertarungan, animasiAdu, BATTLE_EDIT_MAKS, BATTLE_LOG_MAKS, XP_PVP, pendingAdu, cmdStat, statText, statListText, itemPasangFumo, logTampil },
   }
 }

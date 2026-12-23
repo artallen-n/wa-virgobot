@@ -4,7 +4,7 @@
 // Drop item: 0 = tidak pernah; hanya map Sulit yang punya peluang drop item langka (hanya item toko, bukan material).
 // Hadiah material (Serpihan Yokai) didapat setiap menang; jumlahnya naik sesuai kesulitan map.
 // Drop Kristal Youkai (material upgrade item alat): peluang kecil tiap menang, naik sesuai kesulitan map; tidak kena batas material harian.
-// hadiah.xpFumo dan hadiah.xpRpg adalah nilai dasar; xpPetualangan() di data-fumo.js mengalikannya dengan level fumo/RPG pelaku.
+// hadiah.xpFumo dan hadiah.xpRpg adalah XP per musuh yang dikalahkan; xpPetualangan() di data-fumo.js mengalikannya dengan level fumo/RPG pelaku dan jumlah musuh.
 const MAPS = [
   {
     id: 'hutan',
@@ -13,9 +13,9 @@ const MAPS = [
     kesulitan: 'Mudah',
     yokaiMin: 1,
     yokaiMax: 2,
-    hadiah: { xpFumo: 3, koin: 1, xpRpg: 5, material: 1 },
+    hadiah: { xpFumo: 2, koin: 2, xpRpg: 4, material: 2 },
     dropItem: 0,
-    dropKristal: 0.02, // peluang 2% dapat 1 Kristal Youkai
+    dropKristal: 0.03, // peluang 3% dapat 1 Kristal Youkai
   },
   {
     id: 'gunung',
@@ -24,9 +24,9 @@ const MAPS = [
     kesulitan: 'Sedang',
     yokaiMin: 2,
     yokaiMax: 4,
-    hadiah: { xpFumo: 6, koin: 2, xpRpg: 12, material: 2 },
+    hadiah: { xpFumo: 2, koin: 3, xpRpg: 5, material: 3 },
     dropItem: 0,
-    dropKristal: 0.05, // peluang 5%
+    dropKristal: 0.06, // peluang 6%
   },
   {
     id: 'istana',
@@ -35,9 +35,9 @@ const MAPS = [
     kesulitan: 'Sulit',
     yokaiMin: 3,
     yokaiMax: 6,
-    hadiah: { xpFumo: 12, koin: 4, xpRpg: 25, material: 3 },
-    dropItem: 0.03, // peluang 3% dapat 1 item acak, hanya di map Sulit
-    dropKristal: 0.10, // peluang 10% dapat 1 Kristal Youkai
+    hadiah: { xpFumo: 3, koin: 5, xpRpg: 7, material: 4 },
+    dropItem: 0.04, // peluang 4% dapat 1 item acak, hanya di map Sulit
+    dropKristal: 0.12, // peluang 12% dapat 1 Kristal Youkai
   },
   {
     id: 'mansion',
@@ -46,9 +46,9 @@ const MAPS = [
     kesulitan: 'Sulit',
     yokaiMin: 4,
     yokaiMax: 7,
-    hadiah: { xpFumo: 16, koin: 6, xpRpg: 32, material: 4 },
-    dropItem: 0.05, // peluang 5% dapat 1 item acak
-    dropKristal: 0.15, // peluang 15% dapat 1 Kristal Youkai
+    hadiah: { xpFumo: 4, koin: 7, xpRpg: 8, material: 5 },
+    dropItem: 0.06, // peluang 6% dapat 1 item acak
+    dropKristal: 0.18, // peluang 18% dapat 1 Kristal Youkai
   },
 ]
 
