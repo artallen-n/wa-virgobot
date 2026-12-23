@@ -250,8 +250,8 @@ const DAFTAR_USAGE = '📝 *Cara daftar*\n' +
   '• Punya nomor: *.daftar <nomor>*\n  Contoh: .daftar 628123456789 / .daftar 601123456789\n' +
   '• Nickname custom: *.daftar <nama>*\n  Contoh: .daftar Budi Santoso\n' +
   '• Username / nomor tersembunyi: *.daftar* saja (tanpa nomor)'
-const GENDER_TEXT = '📝 *PENDAFTARAN*\nPilih gender dengan membalas pesan ini dengan angka:\n1 — Cowok\n2 — Cewek\n3 — Custom (kamu ketik sendiri)\n\nℹ️ Salah pilih? Gender masih bisa diganti nanti dengan *.setgender*.\n(berlaku 1 menit)'
-const GENDER_CUSTOM_TEXT = `✍️ Balas pesan ini dengan gender custom kamu (maksimal ${core.GENDER_CUSTOM_MAX} karakter, satu baris).\n\nℹ️ Salah pilih? Gender masih bisa diganti nanti dengan *.setgender*.\n(berlaku 1 menit)`
+const GENDER_TEXT = '📝 *PENDAFTARAN*\nPilih gender dengan membalas pesan ini dengan angka:\n1 — Cowok\n2 — Cewek\n3 — Custom (kamu ketik sendiri)\n\n(berlaku 1 menit)'
+const GENDER_CUSTOM_TEXT = `✍️ Balas pesan ini dengan gender custom kamu (maksimal ${core.GENDER_CUSTOM_MAX} karakter, satu baris).\n\n(berlaku 1 menit)`
 const GENDER_UBAH_TEXT = '⚧️ *GANTI GENDER*\nPilih gender baru dengan membalas pesan ini dengan angka:\n1 — Cowok\n2 — Cewek\n3 — Custom (kamu ketik sendiri)\n\nℹ️ Gender bisa diganti lagi kapan saja dengan *.setgender*.\n(berlaku 1 menit)'
 const GENDER_UBAH_CUSTOM_TEXT = `✍️ Balas pesan ini dengan gender custom baru kamu (maksimal ${core.GENDER_CUSTOM_MAX} karakter, satu baris).\n\nℹ️ Gender bisa diganti lagi kapan saja dengan *.setgender*.\n(berlaku 1 menit)`
 const BANSOS_TEXT = '🚨 *PERINGATAN SISTEM NEGARA*\nKalau lanjut main judi, kamu *akan masuk database* dan *tidak akan bisa menerima bansos*.\n\nYakin tetap lanjut?\n\nBalas pesan ini dengan angka:\n1 — Lanjut, bansos urusan nanti\n2 — Batal, aku masih sayang bansos\n(berlaku 1 menit)'
