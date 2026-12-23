@@ -37,7 +37,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `akun/` | .daftar .profile .setbio .setnama .setgender .deluser .resetall | non-direct |
 | `medali/` | .medali (lihat medali & `.medali on/off` untuk tampil di profil; 21 keluarga medali, sebagian bertingkat I–V termasuk Pendaki Level, Tukang Tobat, Sultan, Necromancer, Dermawan; medali dinamis dicek `sync`, event via `api.medali.catat` dari wallet (redeem/transfer), judi (tobat), revive (balasan ritual), fx, inves, gacha, balap; daftar belum didapat hanya untuk owner; data `medali.json`) | non-direct |
 | `wallet/` | .wallet (saldo sendiri, atau `.wallet @tag`/reply pesan untuk lihat wallet orang lain) .daily .bansos .transferwallet .redeem .daget .buatdaget .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | non-direct |
-| `judi/` | .slot .tobat .settingslot .kirimbansos (owner; `.bansos` untuk pemain ada di `wallet/`) | non-direct |
+| `judi/` | .slot .slotstat .topslot .tobat .settingslot .kirimbansos (owner; `.bansos` untuk pemain ada di `wallet/`) | non-direct |
 | `pinjol/` | .pinjol .bayarpinjol (bunga 20%/hari, tempo 24 jam; limit berjenjang hingga Rp100 juta) | non-direct |
 | `bank/` | .bank (subperintah `info`/`simpan`/`tarik`/`deposito`/`cair`/`pinjam`/`bayar`; tabungan bunga kecil maks Rp2 miliar, deposito berjangka terkunci maks Rp1 miliar dengan opsi `.bank cair paksa` denda 5% + blokir 7 hari, pinjaman bank resmi; mesin `_inti/bank.js`, data di `dataplayerjudol.json: bank`) | non-direct |
 | `takdir/` | .vasektomi .jualorgan .revive | non-direct |

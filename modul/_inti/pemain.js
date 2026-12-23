@@ -98,6 +98,12 @@ function pinjolClean(v) {
     blacklist: aktif && v.blacklist === true,
   }
 }
+// Statistik pribadi .slot (semua mode; hanya dicatat, tidak memengaruhi hasil). Tidak dihapus .tobat.
+function slotStatClean(v) {
+  const n = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
+  v = v && typeof v === 'object' ? v : {}
+  return { menang: n(v.menang), seri: n(v.seri), kalah: n(v.kalah), jackpot: n(v.jackpot), besar: n(v.besar), untungMaks: n(v.untungMaks), comboMaks: n(v.comboMaks), taruhanMaks: n(v.taruhanMaks) }
+}
 let judolData = null
 function judolLoad() {
   if (judolData) return judolData
@@ -121,6 +127,7 @@ function judolLoad() {
       jualorgan: Number.isFinite(v.jualorgan) && v.jualorgan > 0 ? Math.min(core.ORGAN_MAX, Math.floor(v.jualorgan)) : 0,
       organSelamat: Number.isFinite(v.organSelamat) && v.organSelamat > 0 ? Math.min(core.ORGAN_MAX, Math.floor(v.organSelamat)) : 0, // jual organ yang selamat (untuk medali Lucky Fate)
       revive: Number.isFinite(v.revive) && v.revive > 0 ? Math.min(core.REVIVE_MAX, Math.floor(v.revive)) : 0,
+      slotStat: slotStatClean(v.slotStat),
       pinjol: pinjolClean(v.pinjol),
       bank: core.bankClean(v.bank),
     }
@@ -134,7 +141,7 @@ const judolSave = () => {
 const judolGet = (key) => judolLoad()[key] || null
 function judolEnsure(key) {
   const d = judolLoad()
-  if (!d[key]) d[key] = { spin: 0, totalSpin: 0, streak: 0, kalah: 0, lastBet: 0, bansos: false, tobat: 0, sudahmati: false, sudahvasektomi: false, daily: 0, dailyStreak: 0, bansosKlaim: 0, jualorgan: 0, organSelamat: 0, revive: 0, pinjol: pinjolClean(null), bank: core.bankClean(null) }
+  if (!d[key]) d[key] = { spin: 0, totalSpin: 0, streak: 0, kalah: 0, lastBet: 0, bansos: false, tobat: 0, sudahmati: false, sudahvasektomi: false, daily: 0, dailyStreak: 0, bansosKlaim: 0, jualorgan: 0, organSelamat: 0, revive: 0, slotStat: slotStatClean(null), pinjol: pinjolClean(null), bank: core.bankClean(null) }
   return d[key]
 }
 // ----- Identitas pengirim & target -----

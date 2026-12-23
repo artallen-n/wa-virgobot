@@ -6,20 +6,36 @@ const core = api.core
 // Hasil spin SELALU ditentukan & disimpan lebih dulu oleh slotExecute (sinkron), animasi hanya menampilkan hasil yang sudah final.
 // Animasi sama untuk semua mode/RTP/hasil (jumlah frame dan jeda tidak bergantung hasil), jadi tidak membocorkan setelan.
 const SLOT_SPIN_SYMBOLS = ['🍒', '🍋', '🔔', '⭐', '7️⃣', '💎']
+const SLOT_HIGH = ['⭐', '7️⃣', '💎']
 const SLOT_START_DELAY_MIN = 400 // jeda awal sebelum bot mulai membalas (di luar jeda "mengetik" milik send(): 1-2 dtk)
 const SLOT_START_DELAY_MAX = 1000
-const SLOT_FRAME_DELAY_MIN = 700 // jeda antar edit pesan
-const SLOT_FRAME_DELAY_MAX = 1100
+// Rencana animasi: JUMLAH frame selalu sama (7 keadaan pesan = 1 kirim + 6 edit termasuk hasil akhir), jeda makin lambat menuju gulungan terakhir.
+// Gulungan berhenti satu per satu dari kiri; yang belum berhenti masih berputar acak. Bagian kepala pesan (judul, garis, baris gulungan, garis)
+// sama persis dengan hasil akhir (slotText di _inti/slot.js), jadi tata letaknya tidak melompat saat hasil muncul.
+// Satu-satunya variasi: jeda sebelum hasil akhir diperpanjang (suspense) bila dua gulungan pertama kembar atau sama-sama simbol tinggi.
+// Itu hanya bergantung pada simbol yang SUDAH terlihat pemain, tidak pada mode/RTP/hasil, jadi tidak membocorkan setelan.
+const SLOT_PLAN = [
+  { locked: 0, note: 'MEMUTAR', wait: [0, 0] }, // frame 0 = pesan pertama
+  { locked: 0, note: 'MEMUTAR', wait: [600, 900] },
+  { locked: 1, note: 'REEL 1 TERKUNCI', wait: [700, 1000] },
+  { locked: 1, note: 'MELAMBAT', wait: [900, 1200] },
+  { locked: 2, note: 'REEL 2 TERKUNCI', wait: [1000, 1400] },
+  { locked: 2, note: null, wait: [900, 1200] }, // catatan diisi saat jalan (tegang / biasa)
+]
+const SLOT_WAIT_FINAL = [1100, 1500]
+const SLOT_WAIT_FINAL_TEGANG = [2000, 2600]
 const SLOT_ANIM_MAX_PARALLEL = 4 // animasi serentak maksimum; selebihnya langsung hasil akhir (identik) supaya WA tidak kebanjiran edit
 const slotBusy = new Set() // pemain yang .slot-nya sedang berjalan: .slot kedua dari pemain yang sama diabaikan sampai selesai
 let slotAnimating = 0
 const spinSym = () => SLOT_SPIN_SYMBOLS[Math.floor(Math.random() * SLOT_SPIN_SYMBOLS.length)]
+const slotTegang = (reels) => reels[0] === reels[1] || (SLOT_HIGH.includes(reels[0]) && SLOT_HIGH.includes(reels[1]))
+const SLOT_LINE = '━━━━━━━━━━━━━━━━' // sama dengan slotText
 // locked = jumlah gulungan (dari kiri) yang sudah berhenti di simbol aslinya; sisanya masih berputar acak.
-function slotFrame(reels, locked) {
+function slotFrame(reels, locked, idx, note) {
   let cells
   do { cells = reels.map((s, i) => (i < locked ? s : spinSym())) } while (cells[0] === cells[1] && cells[1] === cells[2]) // baris putaran tidak boleh kebetulan tampak seperti kemenangan palsu
-  const row = cells.join(' | ')
-  return `🎰 *SLOT MACHINE*\n${core.THIN}\n[ ${row} ]\n${core.THIN}\n🎰 Memutar...`
+  const bar = '▰'.repeat(idx + 1) + '▱'.repeat(SLOT_PLAN.length - idx - 1)
+  return `🎰 *SLOT MACHINE*\n${SLOT_LINE}\n▸ ${cells.join(' ┃ ')} ◂\n${SLOT_LINE}\n⚙️ ${note} ${bar}`
 }
 async function slotPlay(c, res, finalText) {
   const sockNow = () => api.getSock() || c.sock // soket bisa berganti saat reconnect
@@ -32,16 +48,20 @@ async function slotPlay(c, res, finalText) {
   }
   if (slotAnimating >= SLOT_ANIM_MAX_PARALLEL || api.isShuttingDown()) return c.reply(finalText)
   slotAnimating++
+  const tegang = slotTegang(res.reels)
+  const noteOf = (i) => SLOT_PLAN[i].note || (tegang ? 'TEGANG...' : 'REEL 3 BERHENTI...')
+  const frameAt = (i) => slotFrame(res.reels, SLOT_PLAN[i].locked, i, noteOf(i))
   let key = null
   try {
-    const sent = await c.send({ text: slotFrame(res.reels, 0) }, { quoted: c.msg })
+    const sent = await c.send({ text: frameAt(0) }, { quoted: c.msg })
     key = sent?.key || null
-    for (let locked = 1; locked <= 2 && key; locked++) {
-      await api.sleep(api.rand(SLOT_FRAME_DELAY_MIN, SLOT_FRAME_DELAY_MAX))
+    for (let i = 1; i < SLOT_PLAN.length && key; i++) {
+      await api.sleep(api.rand(SLOT_PLAN[i].wait[0], SLOT_PLAN[i].wait[1]))
       if (api.isShuttingDown()) break
-      try { await edit(key, slotFrame(res.reels, locked)) } catch (e) { core.log(`⚠️ .slot gagal edit animasi: ${String(e.message).split('\n')[0]}`); break }
+      try { await edit(key, frameAt(i)) } catch (e) { core.log(`⚠️ .slot gagal edit animasi: ${String(e.message).split('\n')[0]}`); break }
     }
-    if (key && !api.isShuttingDown()) await api.sleep(api.rand(SLOT_FRAME_DELAY_MIN, SLOT_FRAME_DELAY_MAX)) // jangan tunda shutdown demi frame terakhir
+    const w = tegang ? SLOT_WAIT_FINAL_TEGANG : SLOT_WAIT_FINAL
+    if (key && !api.isShuttingDown()) await api.sleep(api.rand(w[0], w[1])) // jangan tunda shutdown demi frame terakhir
     await finish(key)
   } finally { slotAnimating-- }
 }
@@ -74,6 +94,68 @@ async function cmdSlot(c) {
     log(`🎰 .slot ${me.key} taruhan ${bet} -> ${res.outcome}`)
     return await slotPlay(c, res, slotText(res) + slotSecretHint(me.key) + (pjTail || ''))
   } finally { slotBusy.delete(me.key) }
+}
+
+// Statistik pribadi .slot (data: judol.slotStat, dicatat di slotExecute). Hanya baca; tidak ada auto-debet.
+function slotStatBlock(j) {
+  const { rp } = core
+  const st = j?.slotStat || {}
+  const total = Math.max(0, Math.floor(Number(j?.totalSpin) || 0))
+  const catat = (st.menang || 0) + (st.seri || 0) + (st.kalah || 0)
+  if (!total) return null
+  let t = `🎰 Total spin: *${total}*\n`
+  if (catat > 0) {
+    const pct = (n) => `${Math.round((n / catat) * 100)}%`
+    t += `✅ Menang: ${st.menang} (${pct(st.menang)})  🤝 Seri: ${st.seri}  ❌ Kalah: ${st.kalah}\n`
+    t += `💎 Jackpot: ${st.jackpot}  🌟 Menang besar: ${st.besar}\n`
+    t += `🏆 Untung terbesar: ${st.untungMaks > 0 ? '+' + rp(st.untungMaks) : '-'}\n`
+    t += `🔥 Rekor combo: ${st.comboMaks > 0 ? st.comboMaks + 'x' : '-'}\n`
+    t += `💸 Taruhan terbesar: ${st.taruhanMaks > 0 ? rp(st.taruhanMaks) : '-'}\n`
+    if (catat < total) t += `_Rincian dihitung sejak fitur statistik aktif (${catat} dari ${total} spin)._\n`
+  } else t += `_Rincian menang/kalah mulai dihitung dari spin berikutnya._\n`
+  return t
+}
+
+async function cmdSlotStat(c) {
+  const { NEED_DAFTAR, THIN, findPlayerTarget, judolGet, playerMention, playerSelf, userData } = core
+  const { arg, msg, send, reply } = c
+  const me = await playerSelf(c)
+  const firstTok = String(arg || '').split(/\s+/).filter(Boolean)[0] || ''
+  const t = await findPlayerTarget(c, firstTok.startsWith('@') ? '' : firstTok)
+  if (t.error) return reply(t.error)
+  const other = !t.none && (!me.key || t.key !== me.key)
+  if (other && !t.key) return reply('❌ Pengguna itu belum terdaftar.')
+  if (!other && !me.key) return reply(NEED_DAFTAR)
+  const key = other ? t.key : me.key
+  const body = slotStatBlock(judolGet(key))
+  const nama = userData[key]?.nama || 'Pengguna'
+  if (!body) return reply(other ? `📊 *STATISTIK SLOT*\n${THIN}\n${nama} belum pernah main slot.` : `📊 *STATISTIK SLOT*\n${THIN}\nKamu belum pernah main slot. Coba *.slot 1000*`)
+  const who = other ? playerMention(userData[key], t.mention) : nama
+  return send({ text: `📊 *STATISTIK SLOT*\n${THIN}\n👤 ${who}\n${body}${THIN}\nPapan peringkat: *.topslot*`, mentions: other && t.mention ? [t.mention] : [] }, { quoted: msg })
+}
+
+// Papan peringkat: .topslot [untung|spin|combo]
+const TOPSLOT_MODE = {
+  untung: { judul: 'UNTUNG TERBESAR', ambil: (j) => j.slotStat?.untungMaks || 0, tampil: (n) => '+' + core.rp(n) },
+  spin: { judul: 'PALING RAJIN MAIN', ambil: (j) => j.totalSpin || 0, tampil: (n) => `${n} spin` },
+  combo: { judul: 'REKOR COMBO', ambil: (j) => j.slotStat?.comboMaks || 0, tampil: (n) => `${n}x berturut-turut` },
+}
+const TOPSLOT_ALIAS = { profit: 'untung', jackpot: 'untung', main: 'spin', total: 'spin', streak: 'combo' }
+async function cmdTopSlot(c) {
+  const { THIN, judolLoad, userLoad } = core
+  const tok = String(c.arg || '').trim().toLowerCase().split(/\s+/)[0] || 'untung'
+  const modeKey = TOPSLOT_MODE[tok] ? tok : TOPSLOT_ALIAS[tok]
+  if (!modeKey) return c.reply('🎰 Gunakan: *.topslot* (untung terbesar), *.topslot spin*, atau *.topslot combo*')
+  const mode = TOPSLOT_MODE[modeKey]
+  const users = userLoad()
+  const list = Object.entries(judolLoad())
+    .map(([k, j]) => ({ nama: users[k]?.nama, n: mode.ambil(j), daftar: users[k]?.daftar || 0 }))
+    .filter((x) => x.nama && x.n > 0)
+    .sort((a, b) => b.n - a.n || a.daftar - b.daftar)
+    .slice(0, 10)
+  if (!list.length) return c.reply('🎰 Belum ada data slot untuk papan peringkat ini.')
+  const medal = ['🥇', '🥈', '🥉']
+  return c.reply(`🎰 *TOP SLOT — ${mode.judul}*\n${THIN}\n` + list.map((x, i) => `${medal[i] || `${i + 1}.`} ${x.nama} — ${mode.tampil(x.n)}`).join('\n') + `\n${THIN}\nPilihan: *.topslot* · *.topslot spin* · *.topslot combo*`)
 }
 
 async function cmdKirimBansos(c) {
@@ -152,6 +234,8 @@ async function cmdTobat(c) {
 
 const HANDLERS = {
   '.slot': cmdSlot,
+  '.slotstat': cmdSlotStat,
+  '.topslot': cmdTopSlot,
   '.tobat': cmdTobat,
   '.settingslot': cmdSettingSlot,
   '.kirimbansos': cmdKirimBansos,
@@ -162,7 +246,9 @@ return {
   menuOrder: 2,
   menus: {
     ekonomi: (cf) => `_Judi_ (perlu .daftar)
-▸ *.slot <taruhan/all>* — min Rp1.000
+▸ *.slot <taruhan/all>* — min Rp1.000, animasi putar + combo + rekor
+▸ *.slotstat* — statistik slotmu (atau *.slotstat @user*)
+▸ *.topslot* — papan peringkat slot (untung / spin / combo)
 ▸ *.tobat* — hapus status judol agar bisa terima bansos (jeda 24 jam)`,
     rahasia: (cf) => `🎰 *.settingslot adaptif/normal/gacor/rtp <0-321>* — atur mesin slot (owner): adaptif = mode adaptif lama, normal = RTP 95, gacor = RTP 120, rtp = RTP bebas (preset: pelit=70, normal=95, adil=100, gacor=120, maks=321 = semua spin menang). Status sekarang: *${slotModeLabel(cf)}*. Tanpa argumen menampilkan status. Non-owner tidak dibalas.
 🏛️ *.kirimbansos <jumlah>* — kirim saldo ke semua pemain terdaftar tanpa pemberitahuan, pemain yang tercatat main slot dilewati (owner). Non-owner tidak dibalas.`,

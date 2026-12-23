@@ -173,18 +173,38 @@ function slotExecute(key, bet) {
   j.streak = mult > 1 ? j.streak + 1 : 0 // combo menang berturut-turut; seri dan kalah mereset
   j.kalah = outcome === 'lose' ? j.kalah + 1 : outcome === 'push' ? j.kalah : 0 // kalah beruntun untuk pity; seri tidak memutus
   j.lastBet = bet
+  // Statistik pribadi + rekor (semua mode, hanya dicatat): dipakai .slotstat, .topslot, dan baris rekor di slotText. Tidak mengubah hasil/saldo.
+  const untung = bet * (mult - 1)
+  const st = j.slotStat || (j.slotStat = { menang: 0, seri: 0, kalah: 0, jackpot: 0, besar: 0, untungMaks: 0, comboMaks: 0, taruhanMaks: 0 })
+  const untungLama = st.untungMaks; const comboLama = st.comboMaks
+  if (outcome === 'push') st.seri++
+  else if (outcome === 'lose') st.kalah++
+  else { st.menang++; if (outcome === 'jackpot') st.jackpot++; else if (outcome === 'big') st.besar++ }
+  if (untung > st.untungMaks) st.untungMaks = untung
+  if (j.streak > st.comboMaks) st.comboMaks = j.streak
+  if (bet > st.taruhanMaks) st.taruhanMaks = bet
+  const rekorUntung = untung > 0 && untungLama > 0 && untung > untungLama // rekor pertama kali tidak diumumkan
+  const rekorCombo = j.streak >= 3 && comboLama > 0 && j.streak > comboLama
   core.userSave(); core.judolSave()
-  return { outcome, mult, bet, reels, balance: rec.wallet, streak: j.streak }
+  return { outcome, mult, bet, reels, balance: rec.wallet, streak: j.streak, spinKe: j.totalSpin, rekorUntung, rekorCombo, comboLama }
 }
+// Teks hasil: SAMA untuk semua mode (AGENTS §1 butir 10). Hanya memakai gulungan, hasil, combo, dan rekor pribadi.
+// Tata letak: satu baris gulungan `▸ A ┃ B ┃ C ◂` (hanya simbol Unicode di pinggir, supaya rapi di semua HP) di antara dua garis, lalu hasil.
+// Bagian kepala (judul + garis + gulungan + garis) dibuat identik dengan frame animasi di judi/index.js (slotFrame).
+const SLOT_LINE = '━━━━━━━━━━━━━━━━'
+const SLOT_COMBO_MAX = 5 // panjang meter combo
 function slotText(r) {
-  const head = `🎰 *SLOT MACHINE*\n${core.THIN}\n[ ${r.reels.join(' | ')} ]\n${core.THIN}\n`
-  const line = r.outcome === 'jackpot' ? `💎 *JACKPOT ×${r.mult}!!* +${core.rp(r.bet * (r.mult - 1))}`
-    : r.outcome === 'big' ? `🌟 *MENANG BESAR ×${r.mult}!* +${core.rp(r.bet * (r.mult - 1))}`
-    : r.outcome === 'win' ? `✅ *MENANG ×${r.mult}!* +${core.rp(r.bet * (r.mult - 1))}`
-    : r.outcome === 'push' ? `🤝 *SERI.* Taruhan ${core.rp(r.bet)} kembali.`
-    : `❌ *Kalah.* -${core.rp(r.bet)}`
-  const combo = r.streak >= 2 ? `\n🔥 Combo menang ${r.streak}x berturut-turut!` : ''
-  return `${head}${line}${combo}\n💰 Saldo: ${core.rp(r.balance)}`
+  const gain = core.rp(r.bet * (r.mult - 1))
+  const [banner, amount] = r.outcome === 'jackpot' ? [`✨ 💎 *JACKPOT ×${r.mult}* 💎 ✨`, `▲ +${gain}`]
+    : r.outcome === 'big' ? [`🌟 *MENANG BESAR ×${r.mult}*`, `▲ +${gain}`]
+    : r.outcome === 'win' ? [`✅ *MENANG ×${r.mult}*`, `▲ +${gain}`]
+    : r.outcome === 'push' ? ['🤝 *SERI* — hampir menang!', `● ${core.rp(r.bet)} kembali`]
+    : ['❌ *KALAH*', `▼ -${core.rp(r.bet)}`]
+  let extra = ''
+  if (r.streak >= 2) { const n = Math.min(r.streak, SLOT_COMBO_MAX); extra += `\n🔥 Combo ×${r.streak} ${'▰'.repeat(n)}${'▱'.repeat(SLOT_COMBO_MAX - n)}` }
+  if (r.rekorCombo) extra += `\n🏆 Rekor combo baru!`
+  if (r.rekorUntung) extra += `\n🏆 Rekor untung baru!`
+  return `🎰 *SLOT MACHINE*\n${SLOT_LINE}\n▸ ${r.reels.join(' ┃ ')} ◂\n${SLOT_LINE}\n${banner}\n${amount}${extra}\n💰 Saldo: ${core.rp(r.balance)}`
 }
 function slotReplyError(res) {
   if (res.error === 'dead') return core.DEAD_TEXT.slot

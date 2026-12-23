@@ -116,6 +116,8 @@ const PERINTAH = {
   '.cekkoin': ['.cekcoin'],
   '.tarikinves': ['.tarikinvest'],
   '.slot': ['.mesinslot', '.spinslot'],
+  '.slotstat': ['.statslot', '.rekorslot'],
+  '.topslot': ['.rankslot', '.toprekorslot'],
   '.tobat': ['.taubat'],
   '.settingslot': ['.setslot'],
 
