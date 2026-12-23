@@ -4,7 +4,8 @@
 // Ditulis HANYA saat invest/tarik (dan sekali saat migrasi dari model lama).
 // Uang yang diinvestasikan keluar dari wallet dan disimpan terpisah, jadi tidak ikut .topsultan/.topwallet.
 const MIN_INVEST = 10000
-const FEE = 0.02 // biaya admin saat tarik, dari NILAI posisi (bukan dari untung), dibulatkan ke bawah
+const FEE = 0.003 // biaya admin 0,3% saat tarik, dari NILAI posisi (bukan dari untung), dibulatkan ke bawah
+const FEE_TEKS = `${String(+(FEE * 100).toFixed(2)).replace('.', ',')}%`
 const STEP_MS = 60 * 1000 // 1 langkah harga per menit, 24 jam sehari, tanpa henti
 const MAX_COINS = 2000 // pagar supaya inves.json tidak digelembungkan nama koin
 const MAX_POS_PER_PLAYER = 50
@@ -336,7 +337,7 @@ module.exports = (api) => {
       const ids = want ? [resolveId(bag, want)].filter((id) => id && bag[id]) : Object.keys(bag)
       if (want && !ids.length) return c.reply('❌ Koin itu tidak ada di posisimu. Ketik *.cekinves* untuk daftarnya.' + api.pinjolTail(pr))
       const body = ids.map((id) => lineOf(id, bag[id], now)).join('\n')
-      return c.reply(`📈 *POSISI INVESTASI*\n${api.THIN}\n${body}\n${api.THIN}\nHarga koin yang sama sama untuk semua pemain dan bergerak terus. *.cekkoin <koin>* lihat grafik, *.tarikinves <koin>* menarik (biaya admin ${FEE * 100}%).` + api.pinjolTail(pr))
+      return c.reply(`📈 *POSISI INVESTASI*\n${api.THIN}\n${body}\n${api.THIN}\nHarga koin yang sama sama untuk semua pemain dan bergerak terus. *.cekkoin <koin>* lihat grafik, *.tarikinves <koin>* menarik (biaya admin ${FEE_TEKS}).` + api.pinjolTail(pr))
     }
 
     if (cmd === '.tarikinves') {
@@ -370,14 +371,14 @@ module.exports = (api) => {
       api.log(`📈 .tarikinves ${me.key} ${names.join(',')} nilai ${gross} diterima ${got}`)
       return c.reply(
         `💸 *TARIK INVESTASI*\n${api.THIN}\nKoin: ${names.join(', ')}\n💼 Modal: ${api.rp(modal)}\n📊 Nilai saat ditarik: ${api.rp(gross)} (${pct(gross, modal)})\n` +
-        `🧾 Biaya admin ${FEE * 100}%: ${api.rp(fee)}\n✅ Masuk ke wallet: *${api.rp(got)}*\n💰 Saldo: ${api.rp(me.rec.wallet)}` + api.pinjolTail(pr))
+        `🧾 Biaya admin ${FEE_TEKS}: ${api.rp(fee)}\n✅ Masuk ke wallet: *${api.rp(got)}*\n💰 Saldo: ${api.rp(me.rec.wallet)}` + api.pinjolTail(pr))
     }
 
     // .inves <koin> <jumlah|all>  (satu kata saja ditolak di bawah)
     if (dead) return c.reply(api.DEAD_TEXT.inves)
     const toks = c.arg.split(/\s+/).filter(Boolean)
     if (!toks.length) {
-      return c.reply(`📈 *INVESTASI*\n${api.THIN}\nGunakan: *.inves <koin> <jumlah|all>* (minimal ${api.rp(MIN_INVEST)})\nContoh: .inves jocoin 50k atau .inves jocoin all\n• Nama koin bebas (2-12 huruf/angka, diawali huruf). Koin dibuat otomatis saat pertama kali ada yang menaruh dana\n• Boleh pegang lebih dari satu koin. Harga satu nama koin sama untuk semua pemain\n• Harga bergerak terus, 24 jam sehari. Tiap koin punya karakter sendiri (kalem atau liar), koin baru lebih liar\n• Naik turunnya adil (tanpa bias), tapi bisa rugi besar. Nilai tidak pernah jatuh di bawah ${FLOOR_MULT * 100}% harga awal. Dalam jangka panjang median koin cenderung melorot, sedikit yang meroket\n• *.cekkoin <koin>* lihat harga dan grafik, *.cekinves* lihat posisi, *.tarikinves <koin>* tarik (biaya admin ${FEE * 100}%)` + api.pinjolTail(pr))
+      return c.reply(`📈 *INVESTASI*\n${api.THIN}\nGunakan: *.inves <koin> <jumlah|all>* (minimal ${api.rp(MIN_INVEST)})\nContoh: .inves jocoin 50k atau .inves jocoin all\n• Nama koin bebas (2-12 huruf/angka, diawali huruf). Koin dibuat otomatis saat pertama kali ada yang menaruh dana\n• Boleh pegang lebih dari satu koin. Harga satu nama koin sama untuk semua pemain\n• Harga bergerak terus, 24 jam sehari. Tiap koin punya karakter sendiri (kalem atau liar), koin baru lebih liar\n• Naik turunnya adil (tanpa bias), tapi bisa rugi besar. Nilai tidak pernah jatuh di bawah ${FLOOR_MULT * 100}% harga awal. Dalam jangka panjang median koin cenderung melorot, sedikit yang meroket\n• *.cekkoin <koin>* lihat harga dan grafik, *.cekinves* lihat posisi, *.tarikinves <koin>* tarik (biaya admin ${FEE_TEKS})` + api.pinjolTail(pr))
     }
     // Hanya jumlah (atau hanya nama koin) tanpa pasangan: tolak dan beri panduan.
     if (toks.length === 1) {
@@ -416,7 +417,7 @@ module.exports = (api) => {
 ▸ *.inves <koin> <jumlah/all>* — min Rp10.000, contoh .inves jocoin 50k
 ▸ *.cekinves* — cek posisi
 ▸ *.cekkoin [koin]* — harga, perubahan, dan grafik koin
-▸ *.tarikinves <koin/all>* — tarik (admin ${FEE * 100}%)`,
+▸ *.tarikinves <koin/all>* — tarik (admin ${FEE_TEKS})`,
     },
     cmds: ['.inves', '.cekinves', '.cekkoin', '.tarikinves'],
     run,

@@ -1126,3 +1126,10 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Kunci:** `pengaturan.ini` 110 → **113** (93 angka + 20 teks), `PENGATURAN.v` 137 → **140**, `DEFS_ENV` tetap 27. Versi 1.5.71 alpha → **1.5.72 alpha**.
 - **Verifikasi:** `node --check` seluruh `virgobot.js`, `baca-pengaturan.js`, `modul/**/*.js` lulus; `muatPengaturan` contoh 113 kunci / 140 entri tanpa peringatan; simulasi `cmdCopet`/`cmdTopSultan`/`cmdTopBottom` dengan `core` tiruan (berhasil, gagal, jeda, jeda 0, wallet kosong/receh, arwah, diri sendiri, tanpa target, belum daftar, wallet penuh, ruang terbatas). Belum diuji di WhatsApp.
 
+
+## 9.30 Biaya admin inves/fx & batas bank bisa diatur (1.5.73 alpha)
+
+- **Biaya admin:** `.inves` 2% → **0,3%**, `.fx` 2% → **0,1%** (konstanta `FEE`; spread `.fx` tetap `fx_spread_persen`). Menggantikan angka 2% di catatan lama.
+- **Dampak:** biaya admin yang lebih kecil memperbesar keuntungan rata-rata pada risiko terbuka `.fx` di §9.12.
+- **Bank:** kunci baru `bank_tabungan_maks` / `bank_deposito_maks` (`[bank]`), minimal = bawaan lama, maks 1e12. `bankClean` kini memagari tabungan dengan `WALLET_MAX` dan bunga tidak pernah mengurangi saldo, supaya menurunkan batas tidak menghapus uang.
+- **Medali:** Old Money V tetap Rp2 miliar (`bankMax` di `modul/medali/index.js`), tidak mengikuti `bank_tabungan_maks`.

@@ -14,7 +14,7 @@ const DAILY_STREAK_WINDOW_MS = 48 * 60 * 60 * 1000
 module.exports = (api) => {
 const core = api.core
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
-const bankMax = () => Math.max(100000000, Math.floor(Number(core.BANK_TABUNGAN_MAX) || 2000000000))
+const bankMax = () => 2000000000 // Old Money V tetap Rp2 miliar, tidak mengikuti bank_tabungan_maks
 
 const MEDALI = [
   {

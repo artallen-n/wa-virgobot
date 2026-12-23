@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.2.4-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.72%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.73%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -230,9 +230,9 @@ Ubah pack stiker Telegram jadi **sticker pack WhatsApp** (`.tg`, satu pack per b
 | Ketik | Fungsi |
 |---|---|
 | `.bank` / `.bank info` | Cek tabungan, deposito, dan pinjaman bank |
-| `.bank simpan <jumlah\|all>` | Setor ke tabungan (min Rp10.000, batas **Rp2.000.000.000**), bunga kecil **0,05%/hari**, bisa ditarik kapan saja |
+| `.bank simpan <jumlah\|all>` | Setor ke tabungan (min Rp10.000, batas bawaan **Rp2.000.000.000**, bisa dinaikkan lewat `bank_tabungan_maks`), bunga kecil **0,05%/hari**, bisa ditarik kapan saja |
 | `.bank tarik <jumlah\|all>` | Tarik tabungan ke wallet |
-| `.bank deposito <jumlah> [7\|30]` | Buka deposito terkunci (min Rp50.000, maks **Rp1.000.000.000**, tenor bawaan 30 hari): bunga **1%** untuk 7 hari atau **5%** untuk 30 hari; hanya satu deposito aktif |
+| `.bank deposito <jumlah> [7\|30]` | Buka deposito terkunci (min Rp50.000, maks bawaan **Rp1.000.000.000** (`bank_deposito_maks`), tenor bawaan 30 hari): bunga **1%** untuk 7 hari atau **5%** untuk 30 hari; hanya satu deposito aktif |
 | `.bank cair` | Cairkan deposito yang sudah jatuh tempo (pokok + bunga masuk wallet) |
 | `.bank cair paksa` | Cairkan deposito lebih awal: bunga hangus, kena denda **5% dari pokok**, lalu deposito tidak bisa dibuka lagi selama **7 hari** |
 | `.bank pinjam <jumlah\|all>` | Pinjaman bank: limit mulai Rp100.000 hingga Rp2.000.000 per level, biaya admin **2%** dipotong di muka, bunga **0,5%/hari** dari pokok (mentok di hari ke-30), tempo **7 hari** |

@@ -15,7 +15,8 @@
 const { aliasTeks } = require('../_inti/alias')
 const { buatFeed, menitKini } = require('./harga')
 const MIN_FX = 10000
-const FEE = 0.02 // biaya admin saat tutup, dari NILAI posisi (bukan dari untung), dibulatkan ke bawah (sama seperti .inves)
+const FEE = 0.001 // biaya admin 0,1% saat tutup, dari NILAI posisi (bukan dari untung), dibulatkan ke bawah (spread dihitung terpisah)
+const FEE_TEKS = `${String(+(FEE * 100).toFixed(2)).replace('.', ',')}%`
 const LEV_DEFAULT = 5
 const LEV_MAX = 500 // batas mutlak; batas aktif dari pengaturan.ini (fx_leverage_maks, fx_leverage_maks_btc). nilai posisi = margin x (1 + arah x leverage x perubahan harga)
 const RUIN = 0.02 // nilai posisi <= 2% margin = likuidasi total (jarak harga = (1-RUIN)/leverage)
@@ -481,7 +482,7 @@ module.exports = (api) => {
   }
   const closedText = (now) => `🔒 *PASAR FOREX TUTUP*\n${api.THIN}\nForex tidak bisa dimainkan Sabtu-Minggu (WIB). Buka lagi ${fmtWIB(nextOpenMs(now))}.\n*.cekfx* tetap bisa dipakai untuk melihat posisi dan harga terakhir.`
   const usage = (pr) => `💱 *FOREX (${REAL ? 'HARGA ASLI' : 'FIKTIF'})*\n${api.THIN}\nGunakan: *.fx <beli|jual> <pair> <jumlah|all> [x<leverage>] [sl <nilai>] [tp <nilai>]*\nContoh: .fx beli eurusd 50k\n.fx jual usdjpy 100k x10 sl 2% tp 5%\n• *beli* untung kalau harga naik, *jual* untung kalau harga turun\n• Leverage x1-x${levCap} (BTC maks x${levCapBtc}), bisa ditulis x500 atau 1:500, default x${LEV_DEFAULT}; spread ${String(SPREAD * 100).replace('.', ',')}% dari ukuran posisi: harga bergerak 1% = margin berubah x%. Kalau harga melawan posisimu sekitar ${((1 - RUIN) * 100).toFixed(0)}% / leverage, margin habis (dilikuidasi)\n• *sl* (stop loss) dan *tp* (take profit) opsional. Nilai berakhiran % = persen dari harga masuk (contoh sl 2%), tanpa % = harga (contoh sl 1.0800). SL harus lebih dekat dari titik likuidasi\n• Pair: ${pairList()}\n• Satu posisi per pair per arah. Harga pair sama untuk semua pemain\n• *.fx ubah <pair> [beli|jual] [sl <nilai|masuk|off>] [tp <nilai|masuk|off>]* mengubah SL/TP posisi yang sudah berjalan (contoh: .fx ubah eurusd sl masuk)
-• *.cekfx* lihat posisi + semua pair naik/turun, *.cekfx <pair>* detail satu pair, *.tarikfx <pair|all>* tutup posisi (biaya admin ${FEE * 100}%)\n• ${REAL ? 'Harga mengikuti pasar dunia nyata: forex/emas tutup di akhir pekan dan libur, BTC 24 jam' : 'Pasar tutup Sabtu-Minggu (WIB): tidak bisa buka/tutup posisi'}` + api.pinjolTail(pr)
+• *.cekfx* lihat posisi + semua pair naik/turun, *.cekfx <pair>* detail satu pair, *.tarikfx <pair|all>* tutup posisi (biaya admin ${FEE_TEKS})\n• ${REAL ? 'Harga mengikuti pasar dunia nyata: forex/emas tutup di akhir pekan dan libur, BTC 24 jam' : 'Pasar tutup Sabtu-Minggu (WIB): tidak bisa buka/tutup posisi'}` + api.pinjolTail(pr)
 
   // Notifikasi: posisi yang kena SL/TP/likuidasi dikabari ke chat tempat posisi dibuka (satu kali per posisi).
   const NOTIF_TITLE = { sl: '🛑 *STOP LOSS KENA*', tp: '🎯 *TAKE PROFIT TERCAPAI*', liq: '💥 *POSISI DILIKUIDASI*' }
@@ -597,7 +598,7 @@ module.exports = (api) => {
       if (first && !want) return c.reply(`❌ Pair tidak dikenal. Pair: ${pairList()}` + tail)
       const keys = bag ? Object.keys(bag).filter((pk) => !want || pk.startsWith(`${want}:`)) : []
       let body = ''
-      if (keys.length) body += `💱 *POSISI FOREX*\n${api.THIN}\n${keys.map((pk) => lineOf(pk, bag[pk], ti)).join('\n')}\n${api.THIN}\n*.tarikfx <pair>* menutup posisi (biaya admin ${FEE * 100}%).\n\n`
+      if (keys.length) body += `💱 *POSISI FOREX*\n${api.THIN}\n${keys.map((pk) => lineOf(pk, bag[pk], ti)).join('\n')}\n${api.THIN}\n*.tarikfx <pair>* menutup posisi (biaya admin ${FEE_TEKS}).\n\n`
       else body += (want ? `ℹ️ Kamu tidak punya posisi di ${PAIRS[want].label}.\n\n` : 'ℹ️ Kamu belum punya posisi forex. Mulai dengan *.fx beli eurusd 50k*.\n\n')
       return c.reply(body + marketText(now, want) + tail)
     }
@@ -694,7 +695,7 @@ module.exports = (api) => {
       const trig = pulled.filter((r) => r.closed).map((r) => `${PAIRS[r.pair].label} ${dirLabel(r.dir)}: ${{ sl: '🛑 kena stop loss', tp: '🎯 take profit tercapai', liq: '💥 dilikuidasi' }[r.closed.reason]}`)
       return c.reply(
         `💸 *TUTUP POSISI FOREX*\n${api.THIN}\nPosisi: ${names.join(', ')}\n💼 Margin: ${api.rp(modal)}\n📊 Nilai saat ditutup: ${api.rp(gross)}\n` +
-        `🧾 Biaya admin ${FEE * 100}%: ${api.rp(fee)}\n↔️ Spread: ${api.rp(spread)}\n✅ Masuk ke wallet: *${api.rp(got)}*\n💰 Saldo: ${api.rp(me.rec.wallet)}` +
+        `🧾 Biaya admin ${FEE_TEKS}: ${api.rp(fee)}\n↔️ Spread: ${api.rp(spread)}\n✅ Masuk ke wallet: *${api.rp(got)}*\n💰 Saldo: ${api.rp(me.rec.wallet)}` +
         (trig.length ? `\n${trig.join('\n')}` : '') +
         (pulled.every((r) => r.closed && r.closed.reason === 'liq') ? '\n💥 Posisi sudah dilikuidasi, tidak ada yang bisa ditarik.' : '') +
         (heldText ? `\n\n⏸️ Belum ditutup:\n${heldText}` : '') + tail)
@@ -754,7 +755,7 @@ module.exports = (api) => {
       `📦 Ukuran posisi: ${api.rp(amount * p.lev)} · spread saat tutup ${api.rp(Math.floor(amount * p.lev * SPREAD))}\n` +
       `💰 Sisa saldo: ${api.rp(me.rec.wallet)}\n` +
       (p.sl == null ? `Tanpa stop loss. Tambahkan lain kali dengan: sl ${+Math.min(2, 50 / p.lev).toFixed(2)}%\n` : '') +
-      `Pantau dengan *.cekfx*, tutup dengan *.tarikfx ${pair} ${dir > 0 ? 'beli' : 'jual'}* (biaya admin ${FEE * 100}%).` + tail)
+      `Pantau dengan *.cekfx*, tutup dengan *.tarikfx ${pair} ${dir > 0 ? 'beli' : 'jual'}* (biaya admin ${FEE_TEKS}).` + tail)
   }
 
   return {
@@ -765,7 +766,7 @@ module.exports = (api) => {
 ▸ *.fx <beli/jual> <pair> <jumlah/all> [x<lev>] [sl <..>] [tp <..>]* — leverage x1-x${levCap}, BTC x${levCapBtc} (default x${LEV_DEFAULT}), min Rp10.000 (alias ${aliasTeks('.fx', { tebal: true, pemisah: ' / ' })})
 ▸ *.fx ubah <pair> [beli/jual] [sl <..>] [tp <..>]* — ubah SL/TP posisi berjalan
 ▸ *.cekfx [pair]* — posisi + semua pair naik/turun (alias ${aliasTeks('.cekfx', { tebal: true, pemisah: ' / ' })})
-▸ *.tarikfx <pair/all>* — tutup posisi (admin ${FEE * 100}%, alias ${aliasTeks('.tarikfx', { tebal: true, pemisah: ' / ' })})`,
+▸ *.tarikfx <pair/all>* — tutup posisi (admin ${FEE_TEKS}, alias ${aliasTeks('.tarikfx', { tebal: true, pemisah: ' / ' })})`,
     },
     cmds: ['.fx', '.cekfx', '.tarikfx'],
     run,

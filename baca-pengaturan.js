@@ -101,6 +101,9 @@ const DEFS = [
   ['copet_peluang', 25, 0, 100, false],
   ['copet_persen', 10, 0.1, 100, false],
   ['copet_cooldown_jam', 5, 0, 720, false],
+  // .bank (bagian [bank]): batas tabungan dan batas satu deposito (rupiah); minimal = bawaan, jadi hanya bisa dinaikkan
+  ['bank_tabungan_maks', 2000000000, 2000000000, 1000000000000, true],
+  ['bank_deposito_maks', 1000000000, 1000000000, 1000000000000, true],
   // .revive (bagian [takdir]): persembahan penuh (rupiah) = ritual berhasil 100%; dana lebih kecil = peluang sebanding
   ['revive_biaya', 70000000, 1000, 1000000000000, true],
   // .jualorgan (bagian [takdir]): peluang bertahan hidup (persen 0-100) dan hadiah rupiah kalau selamat

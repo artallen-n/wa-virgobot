@@ -6,13 +6,13 @@ module.exports = (core) => {
 // dan pinjaman bank (admin kecil, bunga rendah, tempo 7 hari, limit lebih kecil dari pinjol).
 // Semua data di j.bank (dataplayerjudol.json). Tidak ada timer: bunga & jatuh tempo dihitung dari waktu saat dipakai.
 const BANK_DAY_MS = 24 * 60 * 60 * 1000
-const BANK_TABUNGAN_MAX = 2000000000 // batas tabungan
+const BANK_TABUNGAN_MAX = core.PENGATURAN.v.bank_tabungan_maks // batas tabungan (pengaturan.ini [bank])
 const BANK_TABUNGAN_BUNGA = 0.0005 // 0,05% per hari (bunga kecil)
 const BANK_TABUNGAN_MIN = 10000
 const BANK_DEPOSITO_TENOR = [7, 30]
 const BANK_DEPOSITO_BUNGA = { 7: 0.01, 30: 0.05 } // total selama tenor
 const BANK_DEPOSITO_MIN = 50000
-const BANK_DEPOSITO_MAX = 1000000000 // batas satu deposito
+const BANK_DEPOSITO_MAX = core.PENGATURAN.v.bank_deposito_maks // batas satu deposito (pengaturan.ini [bank])
 const BANK_DEPOSITO_DENDA = 0.05 // denda cair lebih awal, dari pokok (bunga hangus)
 const BANK_DEPOSITO_BLOKIR_HARI = 7 // tidak bisa buka deposito baru setelah cair lebih awal
 const BANK_PINJAMAN_ADMIN = 0.02 // biaya admin, dipotong di muka dari jumlah pinjaman
@@ -41,7 +41,8 @@ const bankDur = (ms) => {
 function bankClean(v) {
   const n = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
   v = v && typeof v === 'object' ? v : {}
-  const tabungan = Math.min(BANK_TABUNGAN_MAX, n(v.tabungan))
+  // Dipagari WALLET_MAX, bukan batas tabungan: kalau batas diturunkan, saldo yang sudah disimpan tidak boleh terpotong
+  const tabungan = Math.min(core.WALLET_MAX, n(v.tabungan))
   const dRaw = v.deposito && typeof v.deposito === 'object' ? v.deposito : null
   const dTenor = dRaw ? Math.floor(Number(dRaw.tenor)) : 0
   const dMulai = dRaw ? n(dRaw.mulai) : 0
@@ -82,7 +83,7 @@ function bankTabunganAccrue(b, now = Date.now()) {
   b.tabunganSejak += hari * BANK_DAY_MS
   if (bunga <= 0) return 0
   const before = b.tabungan
-  b.tabungan = Math.min(BANK_TABUNGAN_MAX, b.tabungan + bunga)
+  b.tabungan = Math.max(before, Math.min(BANK_TABUNGAN_MAX, before + bunga))
   return b.tabungan - before
 }
 // Pinjaman bank: hari = hari berjalan (min 1, maks 30); bunga = 0,5% x pokok x hari; tagihan = pokok + bunga - dibayar.
