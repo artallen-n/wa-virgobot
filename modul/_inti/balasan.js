@@ -23,6 +23,8 @@ async function playerReply(c, gKey) {
       if (entry.data?.ubah) return await finishGenderChange(c, entry.data.key, g)
       return await finishRegister(c, entry.data, g)
     }
+    // .resetakun (modul/akun): jawabannya teks bebas atau angka, seluruh alurnya ada di modul itu
+    if (entry.type === 'resetakun') return await entry.data.balas(c, pick, finish)
     const valid = entry.type === 'gender' ? ['1', '2', '3'] : ['1', '2']
     if (!valid.includes(pick)) {
       if (core.canNotify(`gamehint:${from}`, 10000)) await reply(`Balas *pesan pilihan tadi* dengan angka ${valid.join(', ')}.`)

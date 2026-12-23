@@ -284,6 +284,7 @@ async function cmdBuatDaget(c) {
   me.rec.wallet = before - total
   redeemCodes.set(code.toLowerCase(), { code, amount, quota, used: new Set(), pembuat: me.key })
   userSave()
+  api.medali?.catat?.(me.key, 'daget', total)
   log(`🎟️ .buatdaget ${code} ${amount} x${quota} oleh ${from} (-${total})`)
   return reply(`✅ *KODE DAGET DIBUAT*\n${THIN}\n🎟️ Kode: *${code}* (tidak peka huruf besar/kecil)\n💰 Hadiah: ${rp(amount)} per pemain\n👥 Kuota: ${quota} pemain\n💸 Dipotong dari walletmu: ${rp(total)}\n💰 Saldo: ${rp(me.rec.wallet)}\n⚠️ Hanya di memori, hangus kalau bot mati/restart.\nPemain klaim dengan: *.daget ${code}*` + pinjolTail(pr))
 }
@@ -326,7 +327,8 @@ const HANDLERS = {
   '.transferwallet': cmdTransfer,
   '.bansos': cmdBansos,
   '.redeem': cmdRedeem,
-  '.daget': cmdRedeem,
+  // .daget berisi '|' = buat daget (jumlah|kode|kuota); tanpa '|' = klaim (kode tidak boleh memuat '|')
+  '.daget': (c) => (String(c.arg || '').includes('|') ? cmdBuatDaget(c) : cmdRedeem(c)),
   '.buatdaget': cmdBuatDaget,
   '.topsultan': cmdTopSultan,
   '.topbottom': cmdTopBottom,
@@ -346,7 +348,7 @@ return {
 ▸ *.transferwallet <nomor/@tag> <jumlah/all>* — kirim saldo (perlu .daftar)
 ▸ *.redeem <kode>* — tukar kode, sekali per pemain (perlu .daftar)
 ▸ *.daget <kode>* — tukar kode daget buatan pemain, sekali per pemain (perlu .daftar)
-▸ *.buatdaget <jumlah>|<kode>|<kuota>* — buat kode daget dari walletmu, total jumlah × kuota dipotong (perlu .daftar)
+▸ *.buatdaget <jumlah>|<kode>|<kuota>* — buat kode daget dari walletmu, total jumlah × kuota dipotong (perlu .daftar; alias ${aliasTeks('.buatdaget', { tebal: true, pemisah: ' / ' })} / *.daget <jumlah>|<kode>|<kuota>*)
 ▸ *.topsultan* — 10 saldo tertinggi (alias ${aliasTeks('.topsultan', { tebal: true, pemisah: ' / ' })})
 ▸ *.topbottom* — 10 saldo terendah di atas Rp0 (alias ${aliasTeks('.topbottom', { tebal: true, pemisah: ' / ' })})`,
     pengaturan: (cf) => `▸ *.tambahwallet <nomor/@tag> <jumlah>* — tambah saldo uji (owner; alias ${aliasTeks('.tambahwallet', { tebal: true, pemisah: ' / ' })})

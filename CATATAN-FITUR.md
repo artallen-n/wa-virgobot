@@ -51,6 +51,8 @@ Dokumen ini adalah lanjutan dari [`AGENTS.md`](AGENTS.md) §9. Isinya mencatat *
 - [9.24 `.slot` lebih seru: animasi suspense, statistik & papan peringkat (1.5.66 alpha)](#924-slot-lebih-seru-animasi-suspense-statistik--papan-peringkat-1566-alpha)
 - [9.25 `.slot` tampilan mekanis & ringkas (1.5.67 alpha)](#925-slot-tampilan-mekanis--ringkas-1567-alpha)
 - [9.26 `.slot` tampilan satu baris yang rapi (1.5.68 alpha)](#926-slot-tampilan-satu-baris-yang-rapi-1568-alpha)
+- [9.27 Medali Bos Daget & alias buat daget (1.5.69 alpha)](#927-medali-bos-daget--alias-buat-daget-1569-alpha)
+- [9.28 `.resetakun` (1.5.70 alpha)](#928-resetakun-1570-alpha)
 
 ---
 
@@ -1095,3 +1097,19 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Animasi:** tetap 7 keadaan pesan, gulungan berhenti satu per satu, catatan `⚙️ MEMUTAR / REEL 1 TERKUNCI / MELAMBAT / REEL 2 TERKUNCI / TEGANG... atau REEL 3 BERHENTI...` + bar `▰▱`; suspense, jeda, dan aturan "tidak boleh tampak menang palsu" sama dengan §9.24. Peluang, statistik, `.slotstat`, `.topslot` tidak berubah.
 - **Verifikasi:** `node --check` lulus; simulasi 300 spin: 7 keadaan pesan tiap spin, tidak ada frame putar yang tiga simbol sama, reel terkunci sama dengan hasil akhir, kepala pesan akhir identik dengan frame. **Belum diuji langsung di WhatsApp.**
 - **Versi:** 1.5.67 alpha → **1.5.68 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).
+
+## 9.27 Medali Bos Daget & alias buat daget (1.5.69 alpha)
+
+- **Medali Bos Daget I–V:** total `jumlah × kuota` dari semua daget yang dibuat pemain: Rp100 rb / 1 jt / 10 jt / 100 jt / 1 M. Disimpan di `medali.json` `hitung.daget`, dicatat lewat `catat(key, 'daget', total)` dari `cmdBuatDaget`. Daget sebelum update tidak terhitung (kode hanya di memori). `.setredeem` owner tidak dihitung.
+- **Alias:** `.setdaget` = `.buatdaget`. `.daget <jumlah>|<kode>|<kuota>` juga membuat daget; `.daget <kode>` tetap klaim (pembeda: ada `|`).
+- **Catatan:** pembuat masih bisa mengklaim dagetnya sendiri, jadi uang yang sama bisa diputar untuk menaikkan medali.
+- **Versi:** 1.5.68 alpha → **1.5.69 alpha**.
+
+## 9.28 `.resetakun` (1.5.70 alpha)
+
+- **Alur:** `.resetakun` → balas nama baru (`-` = tetap) → gender 1/2/3. `batal` atau tidak membalas 1 menit = batal, data tidak berubah.
+- **Direset:** wallet (ke `START_WALLET`), XP/level, bio, data judol (mati, revive, slot, pinjol, bank), inves, fx, gacha, rpg, medali. Sejak 1.5.71 alpha juga jeda `.daily`/`.bansos`.
+- **Tetap:** kunci/ID/nomor/tanggal daftar (kode redeem/daget yang sudah diklaim tetap tercatat), `limit_harian.json`, AFK.
+- **Jeda:** 7 hari (`rec.resetAkun` di `user.json`; wajib ada di normalisasi `userLoad`). Ditolak selama ada permainan bertaruh.
+- **Catatan:** utang pinjol/bank ikut terhapus, jadi uang pinjaman yang sudah dipindahkan (mis. lewat `.buatdaget`) tidak tertagih lagi.
+- **Versi:** 1.5.69 alpha → **1.5.70 alpha**; jeda `.daily`/`.bansos` ikut direset sejak **1.5.71 alpha**.

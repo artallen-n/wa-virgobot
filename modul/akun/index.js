@@ -4,6 +4,8 @@ const limit = require('../_inti/limitharian')
 module.exports = (api) => {
 const core = api.core
 
+const RESET_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000 // .resetakun: sekali per 7 hari per akun
+
 const profileText = (rec, dead, isOwnerRole, key) =>
   {
   const { THIN, bankLoanState, pinjolState, rp } = core
@@ -152,6 +154,104 @@ async function cmdSetgender(c) {
   return gameAsk(c, 'gender', { ubah: true, key: me.key }, GENDER_UBAH_TEXT)
 }
 
+// ----- .resetakun: pemain mereset akunnya sendiri ke kondisi awal -----
+// Alur: nama baru -> gender -> reset. Belum ada data yang diubah sebelum gender dipilih.
+// Yang DIPERTAHANKAN: kunci/ID/nomor/tanggal daftar, jatah harian (limit_harian.json), AFK.
+const resetSisa = (rec, now = Date.now()) => {
+  const last = Math.min(Number(rec.resetAkun) || 0, now) // waktu di masa depan dianggap baru saja
+  return last > 0 ? Math.max(0, last + RESET_COOLDOWN_MS - now) : 0
+}
+const resetTunggu = (ms) => {
+  const menit = Math.max(1, Math.ceil(ms / 60000))
+  const hari = Math.floor(menit / 1440)
+  const jam = Math.floor((menit % 1440) / 60)
+  return hari || jam ? `${hari} hari ${jam} jam` : `${menit} menit`
+}
+
+// Pesan penolakan, atau '' kalau boleh reset. Dicek di awal dan sekali lagi tepat sebelum reset dijalankan.
+function resetDitolak(key) {
+  const rec = core.userData[key]
+  if (!rec) return '❌ Data pemain tidak ditemukan.'
+  const sisa = resetSisa(rec)
+  if (sisa) return `⏳ Akun hanya bisa direset seminggu sekali. Coba lagi ${resetTunggu(sisa)} lagi.`
+  // taruhan berjalan harus selesai dulu, supaya reset tidak dipakai untuk kabur dari kekalahan
+  if (api.wager?.status?.(key)) return '❌ Kamu masih punya permainan bertaruh yang berjalan. Selesaikan dulu, baru reset akun.'
+  return ''
+}
+
+function resetAkun(key, nama, gender) {
+  const { START_WALLET, judolLoad, judolSave, log, userData, userDeleteHooks, userSave } = core
+  const rec = userData[key]
+  const ids = [...new Set([key, rec.nomor, ...(Array.isArray(rec.ids) ? rec.ids : [])].filter(Boolean).map(String))]
+  try { api.abortUserGames?.(key, ids) } catch (e) { log(`⚠️ .resetakun batalkan game: ${String(e.message).split('\n')[0]}`) }
+  // data minigame di modul (inves, fx, gacha, rpg, medali): pakai hook yang sama dengan .deluser
+  for (const f of userDeleteHooks) {
+    try { f(key, ids) } catch (e) { log(`⚠️ .resetakun hook modul: ${String(e.message).split('\n')[0]}`) }
+  }
+  try { api.wager?.forget?.(key) } catch (e) { log(`⚠️ .resetakun wager: ${String(e.message).split('\n')[0]}`) }
+  // data judol (mati, revive, slot, utang, bank, jeda .daily & .bansos, dll.) dihapus seluruhnya
+  delete judolLoad()[key]
+  judolSave()
+  if (nama !== rec.nama) { rec.nama = nama; rec.namaCustom = true }
+  Object.assign(rec, { gender, bio: '', wallet: START_WALLET, xp: 0, level: 0, resetAkun: Date.now() })
+  userSave()
+  log(`🔄 .resetakun ${key} (${rec.nama})`)
+  return rec
+}
+
+const RESET_GENDER_TEXT = '⚧️ *RESET AKUN (2/2)*\nPilih gender dengan membalas pesan ini dengan angka:\n1 — Cowok\n2 — Cewek\n3 — Custom (kamu ketik sendiri)\n\nAkun langsung direset setelah gender dipilih.\nBalas *batal* untuk membatalkan.\n(berlaku 1 menit)'
+
+// Tiap langkah dipanggil balasan.js saat pesan pilihan dibalas. finish(note) menutup pesan pilihan itu.
+const resetTanya = (c, key, langkah, nama, text) => core.gameAsk(c, 'resetakun', {
+  balas: async (cb, pick, finish) => {
+    if (pick.toLowerCase() === 'batal') {
+      finish('❎ Dibatalkan')
+      return cb.reply('❎ Reset akun dibatalkan. Datamu tidak berubah.')
+    }
+    return langkah(cb, pick, finish, key, nama)
+  },
+}, text)
+
+async function resetPilihNama(c, pick, finish, key) {
+  const rec = core.userData[key]
+  if (!rec) { finish('❎ Dibatalkan'); return c.reply('❌ Data pemain tidak ditemukan.') }
+  const nama = pick === '-' ? rec.nama : pick.replace(/[\u0000-\u001f\u007f*~`]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!nama || nama.length > 40) return c.reply('❌ Nama harus 1–40 karakter. Balas pesan tadi lagi, atau balas *batal*.')
+  finish(`✅ Nama: ${nama}`)
+  return resetTanya(c, key, resetPilihGender, nama, RESET_GENDER_TEXT)
+}
+
+async function resetPilihGender(c, pick, finish, key, nama) {
+  if (pick === '1' || pick === '2') return resetJalankan(c, finish, key, nama, pick === '1' ? 'Cowok' : 'Cewek')
+  if (pick === '3') {
+    finish('✅ Dipilih: custom')
+    return resetTanya(c, key, resetPilihCustom, nama, `✍️ Balas pesan ini dengan gender custom kamu (maksimal ${core.GENDER_CUSTOM_MAX} karakter, satu baris).\nBalas *batal* untuk membatalkan.\n\n(berlaku 1 menit)`)
+  }
+  return c.reply('Balas *pesan pilihan tadi* dengan angka 1, 2, 3, atau *batal*.')
+}
+
+async function resetPilihCustom(c, pick, finish, key, nama) {
+  const gender = pick.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/[ \t]+/g, ' ').trim()
+  if (!gender || pick.includes('\n') || gender.length > core.GENDER_CUSTOM_MAX) return c.reply(`❌ Gender custom harus 1–${core.GENDER_CUSTOM_MAX} karakter dalam satu baris. Balas pesan tadi lagi.`)
+  return resetJalankan(c, finish, key, nama, gender)
+}
+
+async function resetJalankan(c, finish, key, nama, gender) {
+  const tolak = resetDitolak(key)
+  if (tolak) { finish('❎ Dibatalkan'); return c.reply(tolak) }
+  finish(`✅ Dipilih: ${gender}`)
+  const rec = resetAkun(key, nama, gender)
+  return c.reply(`🔄 *AKUN DIRESET*\n${core.THIN}\n📛 Username: ${rec.nama}\n⚧️ Gender: ${rec.gender}\n💰 Saldo: ${core.rp(rec.wallet)}\n${core.THIN}\nSemua progres minigame kembali ke awal. Reset berikutnya bisa dilakukan 7 hari lagi.`)
+}
+
+async function cmdResetAkun(c) {
+  const me = await core.playerSelf(c)
+  if (!me.key) return c.reply(core.NEED_DAFTAR)
+  const tolak = resetDitolak(me.key)
+  if (tolak) return c.reply(tolak)
+  return resetTanya(c, me.key, resetPilihNama, me.rec.nama, `⚠️ *RESET AKUN (1/2)*\n${core.THIN}\nSemua progresmu akan *hilang permanen*: wallet, level/XP, bio, bank, utang, status meninggal, slot, jeda .daily/.bansos, investasi, forex, koleksi gacha, Fumo RPG, dan medali.\nHanya bisa dilakukan *seminggu sekali*.\n${core.THIN}\nBalas pesan ini dengan *nama baru* (maks. 40 karakter).\nBalas *-* untuk tetap memakai nama *${me.rec.nama || 'Pengguna'}*, atau *batal*.\n(berlaku 1 menit)`)
+}
+
 async function cmdDelUser(c) {
   const { afkHapus, findPlayerTarget, judolLoad, judolSave, log, playerIsOwner, playerWho, userData, userDeleteHooks, userFind, userIndex, userSave } = core
   const { m, arg, isOwner, realOwner, from, reply } = c
@@ -274,6 +374,7 @@ const HANDLERS = {
   '.setbio': cmdSetbio,
   '.setnama': cmdSetnama,
   '.setgender': cmdSetgender,
+  '.resetakun': cmdResetAkun,
   '.deluser': cmdDelUser,
   '.resetall': cmdResetAll,
 }
@@ -286,7 +387,8 @@ return {
 ▸ *.profile [nomor/@tag]* — lihat profil (alias ${aliasTeks('.profile', { tebal: true, pemisah: ' / ' })})
 ▸ *.setbio <teks>* — atur bio (maks. 250 karakter)
 ▸ *.setnama <nama>* — ganti nama profil (alias ${aliasTeks('.setnama', { tebal: true, pemisah: ' / ' })})
-▸ *.setgender* — ganti gender profil (alias ${aliasTeks('.setgender', { tebal: true, pemisah: ' / ' })})`,
+▸ *.setgender* — ganti gender profil (alias ${aliasTeks('.setgender', { tebal: true, pemisah: ' / ' })})
+▸ *.resetakun* — ulang akun dari awal (hapus semua progres minigame; seminggu sekali)`,
     rahasia: (cf) => `🗑️ *.deluser <nomor/@tag>* (alias ${aliasTeks('.deluser', { tebal: true, pemisah: ' / ' })}) — hapus SEMUA data satu pemain: user.json, dataplayerjudol.json, inves.json, fx.json, fumo.json, rpg.json, medali.json, limit_harian.json, afk.json, taruhan (owner).
 ♻️ *.resetall* — hapus SEMUA data pemain seperti bot baru (khusus owner asli).`,
   },

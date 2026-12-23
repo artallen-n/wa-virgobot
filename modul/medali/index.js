@@ -1,5 +1,5 @@
 // modul/medali/index.js — medali/achievement pemain. Tampil di .profile (kalau aktif) dan diatur lewat .medali on/off.
-// Data di medali.json: { "<pemain>": { pakai, milik: { <id>: { lv, waktu } }, hitung: { redeem, tobat, revive }, admin: [jid...], grup: [jid...] } }.
+// Data di medali.json: { "<pemain>": { pakai, milik: { <id>: { lv, waktu } }, hitung: { redeem, tobat, revive, daget }, admin: [jid...], grup: [jid...] } }.
 // Medali dinamis dicek ulang lewat sync(key) dari data pemain; medali event dicatat modul lain lewat api.medali.catat(key, event).
 // Daftar medali yang belum didapat bersifat rahasia: hanya owner yang melihatnya di .medali.
 const ROMAN = ['I', 'II', 'III', 'IV', 'V']
@@ -8,6 +8,7 @@ const REDEEM_MIN = 10
 const REDEEM_MAX_HITUNG = 100
 const TOBAT_MAX_HITUNG = 1000
 const REVIVE_MAX_HITUNG = 1000 // hitungan ritual .revive berhasil (milik pembayar) untuk Necromancer
+const DAGET_MAX_HITUNG = 1000000000000 // total uang (jumlah × kuota) daget yang dibuat pemain, untuk Bos Daget
 const DAILY_STREAK_WINDOW_MS = 48 * 60 * 60 * 1000
 
 module.exports = (api) => {
@@ -109,6 +110,12 @@ const MEDALI = [
     cara: () => 'Transfer wallet pertama kali',
   },
   {
+    id: 'bos_daget', nama: 'Bos Daget', ikon: '🧧',
+    tiers: [100000, 1000000, 10000000, 100000000, 1000000000],
+    cara: (t) => `Total uang daget yang kamu buat mencapai ${api.rp(t)}`,
+    caraSemua: `Total uang daget yang dibuat mencapai ${[100000, 1000000, 10000000, 100000000, 1000000000].map((t) => api.rp(t)).join(' / ')}`,
+  },
+  {
     id: 'traveler', nama: 'Traveler', ikon: '✈️',
     cara: () => 'Pakai bot ini di grup lain (minimal 2 grup)',
   },
@@ -127,7 +134,7 @@ const store = api.makeJsonStore('./medali.json', 'medali.json')
 let data = null
 let saves = 0
 
-const emptyEntry = () => ({ pakai: true, milik: {}, hitung: { redeem: 0, tobat: 0, revive: 0 }, admin: [], grup: [] })
+const emptyEntry = () => ({ pakai: true, milik: {}, hitung: { redeem: 0, tobat: 0, revive: 0, daget: 0 }, admin: [], grup: [] })
 const uniqStr = (v) => [...new Set((Array.isArray(v) ? v : []).filter((x) => typeof x === 'string' && x))]
 const normEntry = (raw) => {
   const e = emptyEntry()
@@ -144,6 +151,7 @@ const normEntry = (raw) => {
   e.hitung.redeem = Math.max(0, Math.min(REDEEM_MAX_HITUNG, Math.floor(Number(raw.hitung?.redeem) || 0)))
   e.hitung.tobat = Math.max(0, Math.min(TOBAT_MAX_HITUNG, Math.floor(Number(raw.hitung?.tobat) || 0)))
   e.hitung.revive = Math.max(0, Math.min(REVIVE_MAX_HITUNG, Math.floor(Number(raw.hitung?.revive) || 0)))
+  e.hitung.daget = Math.max(0, Math.min(DAGET_MAX_HITUNG, Math.floor(Number(raw.hitung?.daget) || 0)))
   e.admin = uniqStr(raw.admin)
   e.grup = uniqStr(raw.grup)
   return e
@@ -242,6 +250,8 @@ function sync(key) {
   a.pasangPersis('tukang_tobat', tierDari(MEDAL_BY_ID.tukang_tobat.tiers, hitungTobat))
   const hitungRevive = Math.max(0, Math.floor(Number(e.hitung.revive) || 0))
   a.pasangPersis('necromancer', tierDari(MEDAL_BY_ID.necromancer.tiers, hitungRevive))
+  const hitungDaget = Math.max(0, Math.floor(Number(e.hitung.daget) || 0))
+  a.pasangPersis('bos_daget', tierDari(MEDAL_BY_ID.bos_daget.tiers, hitungDaget))
   const hitungRedeem = Math.max(0, Math.floor(Number(e.hitung.redeem) || 0))
   a.pasangPersis('tukang_redeem', hitungRedeem >= REDEEM_MIN ? 1 : 0)
   const j = api.judolGet(key) || null
@@ -266,7 +276,7 @@ function sync(key) {
   return e
 }
 
-// Catat medali event dari modul lain: redeem, tobat, revive, transfer, fx, inves, gacha, balap_haru, balap_haru_menang.
+// Catat medali event dari modul lain: redeem, tobat, revive, daget, transfer, fx, inves, gacha, balap_haru, balap_haru_menang.
 function catat(key, event, nilai = 1) {
   if (!api.userData[key]) return false
   sync(key)
@@ -292,6 +302,13 @@ function catat(key, event, nilai = 1) {
       const next = Math.min(REVIVE_MAX_HITUNG, (e.hitung.revive || 0) + add)
       if (next !== e.hitung.revive) { e.hitung.revive = next; a.tandai() }
       a.pasangPersis('necromancer', tierDari(MEDAL_BY_ID.necromancer.tiers, e.hitung.revive))
+      break
+    }
+    case 'daget': {
+      const add = Math.max(0, Math.floor(Number(nilai) || 0)) // nilai = total uang daget (jumlah × kuota)
+      const next = Math.min(DAGET_MAX_HITUNG, (e.hitung.daget || 0) + add)
+      if (next !== e.hitung.daget) { e.hitung.daget = next; a.tandai() }
+      a.pasangPersis('bos_daget', tierDari(MEDAL_BY_ID.bos_daget.tiers, e.hitung.daget))
       break
     }
     case 'transfer': a.pasang('dermawan'); break

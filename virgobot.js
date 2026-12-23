@@ -76,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.68 alpha'
+const BOT_VERSION = '1.5.71 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -632,6 +632,7 @@ modApi.core = {
   get DAFTAR_USAGE() { return DAFTAR_USAGE },
   get DEAD_TAX() { return DEAD_TAX },
   get DEAD_TEXT() { return DEAD_TEXT },
+  get GENDER_CUSTOM_MAX() { return GENDER_CUSTOM_MAX },
   get GENDER_TEXT() { return GENDER_TEXT },
   get GENDER_UBAH_TEXT() { return GENDER_UBAH_TEXT },
   get GENDER_UBAH_CUSTOM_TEXT() { return GENDER_UBAH_CUSTOM_TEXT },
@@ -655,6 +656,7 @@ modApi.core = {
   get SLOT_MIN_BET() { return SLOT_MIN_BET },
   get SLOT_MODES() { return SLOT_MODES },
   get SLOT_MODE_LABEL() { return SLOT_MODE_LABEL },
+  get START_WALLET() { return START_WALLET },
   get TOBAT_COOLDOWN_MS() { return TOBAT_COOLDOWN_MS },
   get TRANSFER_MIN() { return TRANSFER_MIN },
   get VASEKTOMI_BONUS() { return VASEKTOMI_BONUS },

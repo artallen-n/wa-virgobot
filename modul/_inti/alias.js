@@ -101,6 +101,7 @@ const PERINTAH = {
   '.tambahwallet': ['.addwallet'],
   '.kurangiwallet': ['.removewallet', '.delwallet'],
   '.redeem': ['.tukarkode'],
+  '.buatdaget': ['.setdaget'],
   '.topsultan': ['.topwallet', '.terkaya'],
   '.topbottom': ['.topgembel', '.termiskin'],
   '.pinjol': ['.pinjam'],
