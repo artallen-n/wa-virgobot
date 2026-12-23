@@ -1,5 +1,5 @@
 // modul/medali/index.js — medali/achievement pemain. Tampil di .profile (kalau aktif) dan diatur lewat .medali on/off.
-// Data di medali.json: { "<pemain>": { pakai, milik: { <id>: { lv, waktu } }, hitung: { redeem, tobat }, admin: [jid...], grup: [jid...] } }.
+// Data di medali.json: { "<pemain>": { pakai, milik: { <id>: { lv, waktu } }, hitung: { redeem, tobat, revive }, admin: [jid...], grup: [jid...] } }.
 // Medali dinamis dicek ulang lewat sync(key) dari data pemain; medali event dicatat modul lain lewat api.medali.catat(key, event).
 // Daftar medali yang belum didapat bersifat rahasia: hanya owner yang melihatnya di .medali.
 const ROMAN = ['I', 'II', 'III', 'IV', 'V']
@@ -7,6 +7,7 @@ const ADMIN_CHECK_MS = 5 * 60 * 1000
 const REDEEM_MIN = 10
 const REDEEM_MAX_HITUNG = 100
 const TOBAT_MAX_HITUNG = 1000
+const REVIVE_MAX_HITUNG = 1000 // hitungan ritual .revive berhasil (milik pembayar) untuk Necromancer
 const DAILY_STREAK_WINDOW_MS = 48 * 60 * 60 * 1000
 
 module.exports = (api) => {
@@ -36,8 +37,14 @@ const MEDALI = [
     caraSemua: 'Jual organ dan selamat 1–5 kali',
   },
   {
+    id: 'necromancer', nama: 'Necromancer', ikon: '🔮',
+    tiers: [1, 3, 5, 10, 20],
+    cara: (t) => `Berhasil menghidupkan orang lain lewat .revive ${t} kali`,
+    caraSemua: 'Berhasil menghidupkan orang lain lewat .revive 1 / 3 / 5 / 10 / 20 kali',
+  },
+  {
     id: 'the_zombie', nama: 'The Zombie', ikon: '🧟',
-    cara: () => 'Pernah bangkit lewat .revive',
+    cara: () => 'Pernah dibangkitkan lewat .revive (ritual berhasil dari orang lain)',
   },
   {
     id: 'elite_global', nama: 'Elite Global', ikon: '🌍',
@@ -120,7 +127,7 @@ const store = api.makeJsonStore('./medali.json', 'medali.json')
 let data = null
 let saves = 0
 
-const emptyEntry = () => ({ pakai: true, milik: {}, hitung: { redeem: 0, tobat: 0 }, admin: [], grup: [] })
+const emptyEntry = () => ({ pakai: true, milik: {}, hitung: { redeem: 0, tobat: 0, revive: 0 }, admin: [], grup: [] })
 const uniqStr = (v) => [...new Set((Array.isArray(v) ? v : []).filter((x) => typeof x === 'string' && x))]
 const normEntry = (raw) => {
   const e = emptyEntry()
@@ -136,6 +143,7 @@ const normEntry = (raw) => {
   }
   e.hitung.redeem = Math.max(0, Math.min(REDEEM_MAX_HITUNG, Math.floor(Number(raw.hitung?.redeem) || 0)))
   e.hitung.tobat = Math.max(0, Math.min(TOBAT_MAX_HITUNG, Math.floor(Number(raw.hitung?.tobat) || 0)))
+  e.hitung.revive = Math.max(0, Math.min(REVIVE_MAX_HITUNG, Math.floor(Number(raw.hitung?.revive) || 0)))
   e.admin = uniqStr(raw.admin)
   e.grup = uniqStr(raw.grup)
   return e
@@ -232,6 +240,8 @@ function sync(key) {
   a.pasangPersis('sultan', tierDari(MEDAL_BY_ID.sultan.tiers, wallet))
   const hitungTobat = Math.max(0, Math.floor(Number(e.hitung.tobat) || 0))
   a.pasangPersis('tukang_tobat', tierDari(MEDAL_BY_ID.tukang_tobat.tiers, hitungTobat))
+  const hitungRevive = Math.max(0, Math.floor(Number(e.hitung.revive) || 0))
+  a.pasangPersis('necromancer', tierDari(MEDAL_BY_ID.necromancer.tiers, hitungRevive))
   const hitungRedeem = Math.max(0, Math.floor(Number(e.hitung.redeem) || 0))
   a.pasangPersis('tukang_redeem', hitungRedeem >= REDEEM_MIN ? 1 : 0)
   const j = api.judolGet(key) || null
@@ -256,7 +266,7 @@ function sync(key) {
   return e
 }
 
-// Catat medali event dari modul lain: redeem, tobat, transfer, fx, inves, gacha, balap_haru, balap_haru_menang.
+// Catat medali event dari modul lain: redeem, tobat, revive, transfer, fx, inves, gacha, balap_haru, balap_haru_menang.
 function catat(key, event, nilai = 1) {
   if (!api.userData[key]) return false
   sync(key)
@@ -275,6 +285,13 @@ function catat(key, event, nilai = 1) {
       const next = Math.min(TOBAT_MAX_HITUNG, (e.hitung.tobat || 0) + add)
       if (next !== e.hitung.tobat) { e.hitung.tobat = next; a.tandai() }
       a.pasangPersis('tukang_tobat', tierDari(MEDAL_BY_ID.tukang_tobat.tiers, e.hitung.tobat))
+      break
+    }
+    case 'revive': {
+      const add = Math.max(1, Math.floor(Number(nilai) || 1))
+      const next = Math.min(REVIVE_MAX_HITUNG, (e.hitung.revive || 0) + add)
+      if (next !== e.hitung.revive) { e.hitung.revive = next; a.tandai() }
+      a.pasangPersis('necromancer', tierDari(MEDAL_BY_ID.necromancer.tiers, e.hitung.revive))
       break
     }
     case 'transfer': a.pasang('dermawan'); break

@@ -35,7 +35,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `translate/` | .translate (`asal\|tujuan :: teks`; pilihan AI atau biasa; jatah AI `limit_translate_ai_harian`) | non-direct |
 | `perbaiki/` | .perbaiki (tata bahasa, ejaan, dan tanda baca diperbaiki AI; bahasa dideteksi otomatis, tidak diterjemahkan; wajib `.daftar`, jatah `limit_perbaiki_harian`, panjang `perbaiki_maks_karakter`) | non-direct |
 | `akun/` | .daftar .profile .setbio .setnama .setgender .deluser .resetall | non-direct |
-| `medali/` | .medali (lihat medali & `.medali on/off` untuk tampil di profil; 20 keluarga medali, sebagian bertingkat I–V termasuk Pendaki Level, Tukang Tobat, Sultan, Dermawan; medali dinamis dicek `sync`, event via `api.medali.catat` dari wallet (redeem/transfer), judi (tobat), fx, inves, gacha, balap; daftar belum didapat hanya untuk owner; data `medali.json`) | non-direct |
+| `medali/` | .medali (lihat medali & `.medali on/off` untuk tampil di profil; 21 keluarga medali, sebagian bertingkat I–V termasuk Pendaki Level, Tukang Tobat, Sultan, Necromancer, Dermawan; medali dinamis dicek `sync`, event via `api.medali.catat` dari wallet (redeem/transfer), judi (tobat), revive (balasan ritual), fx, inves, gacha, balap; daftar belum didapat hanya untuk owner; data `medali.json`) | non-direct |
 | `wallet/` | .wallet (saldo sendiri, atau `.wallet @tag`/reply pesan untuk lihat wallet orang lain) .daily .bansos .transferwallet .redeem .topsultan .topbottom .tambahwallet .kurangiwallet .setredeem | non-direct |
 | `judi/` | .slot .tobat .settingslot .kirimbansos (owner; `.bansos` untuk pemain ada di `wallet/`) | non-direct |
 | `pinjol/` | .pinjol .bayarpinjol (bunga 20%/hari, tempo 24 jam; limit berjenjang hingga Rp100 juta) | non-direct |

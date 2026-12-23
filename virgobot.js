@@ -76,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.60 alpha'
+const BOT_VERSION = '1.5.62 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -386,6 +386,13 @@ const intiCore = {
   get PINJOL_LIMITS() { return PINJOL_LIMITS },
   get PINJOL_TOTAL_MAX() { return PINJOL_TOTAL_MAX },
   get REVIVE_MAX() { return REVIVE_MAX },
+  get reviveExecute() { return reviveExecute },
+  get revivePersenTeks() { return revivePersenTeks },
+  get REVIVE_OK_TEXT() { return REVIVE_OK_TEXT },
+  get REVIVE_GAGAL_TEXT() { return REVIVE_GAGAL_TEXT },
+  get REVIVE_HABIS_TEXT() { return REVIVE_HABIS_TEXT },
+  get playerMention() { return playerMention },
+  get reviveBiaya() { return reviveBiaya },
   get SLOT_MIN_BET() { return SLOT_MIN_BET },
   get START_WALLET() { return START_WALLET },
   get THIN() { return THIN },
@@ -404,6 +411,8 @@ const intiCore = {
   get gachaGo() { return modApi.gacha?.go },
   get rpgGo() { return modApi.rpg?.go },
   get translateGo() { return modApi.translate?.go },
+  get medaliCatat() { return modApi.medali?.catat }, // dipakai ritual .revive (medali Necromancer)
+  get medaliSync() { return modApi.medali?.sync }, // dipakai ritual .revive supaya medali The Zombie langsung tercatat
   get gamePending() { return gamePending },
   get getMeta() { return getMeta },
   get isAdminP() { return isAdminP },
@@ -519,11 +528,11 @@ const { QR_MAX_BYTES, QRSCAN_SIZES, QRSCAN_MAX_REPLY } = qrInti
 const afkInti = require('./modul/_inti/afk')(intiCore)
 const { pushNames, senderNums, rememberPushName, fmtAfkDur, AFK_REASON_MAX, afkReindex, afkLoad, afkSave, afkFind, afkHapus, afkReset, afkOnMessage } = afkInti
 const { USER_FILE, JUDOL_FILE, WAGER_FILE, START_WALLET, WALLET_MAX, BIO_MAX, BIO_MAX_LINES, GENDER_CUSTOM_MAX, TRANSFER_MIN, DEAD_TAX, GAME_WAIT_MS, NEED_DAFTAR, rp } = require('./modul/_inti/dasar')(intiCore)
-const { VASEKTOMI_BONUS, ORGAN_MAX, ORGAN_DEATH, ORGAN_PRIZE, REVIVE_MAX, vasektomiExecute, organResolve, reviveExecute, registerPlayer, registerDone, playerIsOwner } = require('./modul/_inti/takdir')(intiCore)
+const { VASEKTOMI_BONUS, ORGAN_MAX, ORGAN_DEATH, ORGAN_PRIZE, REVIVE_MAX, reviveBiaya, vasektomiExecute, organResolve, reviveExecute, reviveCek, reviveDanaEfektif, revivePeluang, revivePersenTeks, registerPlayer, registerDone, playerIsOwner } = require('./modul/_inti/takdir')(intiCore)
 const { SLOT_MIN_BET, SLOT_COOLDOWN_MS, slotExecute, slotText, slotReplyError, slotSecretHint } = require('./modul/_inti/slot')(intiCore)
 const { PINJOL_LIMITS, PINJOL_MIN, PINJOL_TOTAL_MAX, pinjolOf, pinjolState, pinjolSettle, pinjolQuote, pinjolAmbil, pinjolBayar, pinjolDur, pinjolLevelText, pinjolTail, pinjolStatusText, pinjolWalletBlock, pinjolInfoText, pinjolErrorText, pinjolTermsText, pinjolCairText } = require('./modul/_inti/pinjol')(intiCore)
 const { BANK_DAY_MS, BANK_TABUNGAN_MAX, BANK_TABUNGAN_BUNGA, BANK_TABUNGAN_MIN, BANK_DEPOSITO_TENOR, BANK_DEPOSITO_BUNGA, BANK_DEPOSITO_MIN, BANK_DEPOSITO_MAX, BANK_DEPOSITO_DENDA, BANK_DEPOSITO_BLOKIR_HARI, BANK_PINJAMAN_ADMIN, BANK_PINJAMAN_BUNGA, BANK_PINJAMAN_TEMPO_HARI, BANK_PINJAMAN_MAX_HARI, BANK_PINJAMAN_LIMITS, BANK_PINJAMAN_MIN, BANK_PINJAMAN_TOTAL_MAX, bankClean, bankOf, bankTabunganAccrue, bankLoanState, bankLoanLunas, bankSettle, bankTail, bankLoanStatusText, bankLevelText, bankSimpan, bankTarik, bankDepositoBuka, bankDepositoCair, bankLoanQuote, bankLoanAmbil, bankLoanBayar, bankWalletBlock, bankInfoText, bankDur, bankPersen } = require('./modul/_inti/bank')(intiCore)
-const { makeJsonStore, userIndex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, GENDER_UBAH_TEXT, GENDER_UBAH_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, ORGAN_TUTUP_TEXT, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT } = require('./modul/_inti/pemain')(intiCore)
+const { makeJsonStore, userIndex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, GENDER_UBAH_TEXT, GENDER_UBAH_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, ORGAN_TUTUP_TEXT, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT, REVIVE_HABIS_TEXT, REVIVE_USAGE } = require('./modul/_inti/pemain')(intiCore)
 const { TOBAT_COOLDOWN_MS, tobatApply, wager, quiz, warnJudi } = require('./modul/_inti/taruhan')(intiCore)
 const { playerReply } = require('./modul/_inti/balasan')(intiCore)
 
@@ -633,7 +642,10 @@ modApi.core = {
   get PINJOL_LIMITS() { return PINJOL_LIMITS },
   get PINJOL_MIN() { return PINJOL_MIN },
   get PINJOL_TOTAL_MAX() { return PINJOL_TOTAL_MAX },
+  get reviveBiaya() { return reviveBiaya },
   get REVIVE_GAGAL_TEXT() { return REVIVE_GAGAL_TEXT },
+  get REVIVE_HABIS_TEXT() { return REVIVE_HABIS_TEXT },
+  get REVIVE_USAGE() { return REVIVE_USAGE },
   get REVIVE_OK_TEXT() { return REVIVE_OK_TEXT },
   get SLOT_COOLDOWN_MS() { return SLOT_COOLDOWN_MS },
   get SLOT_MIN_BET() { return SLOT_MIN_BET },
@@ -692,6 +704,10 @@ modApi.core = {
   get playerMention() { return playerMention },
   get playerSelf() { return playerSelf },
   get playerWho() { return playerWho },
+  get reviveCek() { return reviveCek },
+  get reviveDanaEfektif() { return reviveDanaEfektif },
+  get revivePeluang() { return revivePeluang },
+  get revivePersenTeks() { return revivePersenTeks },
   get reviveExecute() { return reviveExecute },
   get rp() { return rp },
   get slotExecute() { return slotExecute },

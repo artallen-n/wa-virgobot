@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.2.4-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.60%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.62%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -309,7 +309,7 @@ Hukuman untuk anggota yang mengganggu: **semua pesan** orang yang dibungkam di g
 
 ### Medali `.medali`
 
-`.medali` menampilkan medali/achievement yang sudah kamu dapat beserta cara mendapatkannya. Aktifkan atau sembunyikan baris medali di profil dengan `.medali on` / `.medali off` (bawaan aktif). Ada 20 keluarga medali, sebagian bertingkat I–V (mis. Pure Jabar Bloodline, The Lucky Fate Gambler, Old Money, Streak Warrior, Pendaki Level, Tukang Tobat, Sultan). Selain itu ada medali Dermawan (transfer pertama kali). Daftar medali yang belum didapat bersifat rahasia; hanya owner yang melihat daftar lengkapnya di `.medali`. Medali yang syaratnya berupa data pemain bersifat dinamis: tingkatnya dihitung ulang dari data terkini, jadi bisa naik, turun, atau hilang bila syaratnya tidak lagi terpenuhi (mis. Pure Jabar Bloodline sesuai jumlah slot, Old Money sesuai tabungan bank, Sultan sesuai wallet, Pendaki Level sesuai level, Streak Warrior setelah streak putus, King of Galbay setelah lunas, Administrator setelah diunadmin). Medali event (pernah melakukan sesuatu) tetap dimiliki. Luck Catcher berubah menjadi Saksi Keajaiban bila Cahaya Musim Semi menang di `.balap`.
+`.medali` menampilkan medali/achievement yang sudah kamu dapat beserta cara mendapatkannya. Aktifkan atau sembunyikan baris medali di profil dengan `.medali on` / `.medali off` (bawaan aktif). Ada 21 keluarga medali, sebagian bertingkat I–V (mis. Pure Jabar Bloodline, The Lucky Fate Gambler, Old Money, Streak Warrior, Pendaki Level, Tukang Tobat, Sultan, Necromancer). Selain itu ada medali Dermawan (transfer pertama kali). Daftar medali yang belum didapat bersifat rahasia; hanya owner yang melihat daftar lengkapnya di `.medali`. Medali yang syaratnya berupa data pemain bersifat dinamis: tingkatnya dihitung ulang dari data terkini, jadi bisa naik, turun, atau hilang bila syaratnya tidak lagi terpenuhi (mis. Pure Jabar Bloodline sesuai jumlah slot, Old Money sesuai tabungan bank, Sultan sesuai wallet, Pendaki Level sesuai level, Streak Warrior setelah streak putus, King of Galbay setelah lunas, Administrator setelah diunadmin). Medali event (pernah melakukan sesuatu) tetap dimiliki. Luck Catcher berubah menjadi Saksi Keajaiban bila Cahaya Musim Semi menang di `.balap`.
 
 ### Kuis `.tebakastronomi`, `.tebakanatomi`, `.tebakpribahasa`
 

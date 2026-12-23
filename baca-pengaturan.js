@@ -97,6 +97,8 @@ const DEFS = [
   ['bansos_klaim_nominal', 100000, 1, 1000000000, true],
   ['bansos_diumumkan', 800000, 1, 1000000000, true],
   ['bansos_cooldown_hari', 7, 1, 365, true],
+  // .revive (bagian [takdir]): persembahan penuh (rupiah) = ritual berhasil 100%; dana lebih kecil = peluang sebanding
+  ['revive_biaya', 70000000, 1000, 1000000000000, true],
   // .kiss/.pat/.colek (modul/iseng): jeda per pengirim (detik) dan umur balasan "back" (menit)
   ['iseng_cooldown_detik', 5, 0, 600, true],
   ['iseng_back_menit', 10, 1, 120, true],

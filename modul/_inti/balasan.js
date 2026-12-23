@@ -2,7 +2,7 @@
 // core.X = fungsi/variabel milik file lain, dibaca saat dipakai.
 
 module.exports = (core) => {
-// Balasan atas pesan pilihan (gender .daftar, bansos .slot, pilihan .gacha, pilihan .translate, persetujuan .pinjol, verifikasi .vasektomi dan .jualorgan)
+// Balasan atas pesan pilihan (gender .daftar, bansos .slot, pilihan .gacha, pilihan .translate, persetujuan .pinjol, verifikasi .vasektomi, .jualorgan, dan ritual .revive)
 async function playerReply(c, gKey) {
   const { sock, jid, from, text, reply } = c
   const entry = core.gamePending.get(gKey)
@@ -120,6 +120,26 @@ async function playerReply(c, gKey) {
       if (res.error) return await reply('❌ Data pemain tidak ditemukan.')
       core.log(`🏛️ .vasektomi ${entry.data.userKey}`)
       return await reply(`🏛️ *PROGRAM KB GUBERNUR*\nKamu datang ke kantor gubernur untuk vasektomi. Pak Gubernur menyalami, berfoto untuk baliho, lalu menyerahkan amplop.\n\n💰 Bonus *${core.rp(core.VASEKTOMI_BONUS)}* masuk ke wallet.\nSaldo: ${core.rp(res.balance)}`)
+    }
+    if (entry.type === 'revive') {
+      const { payerKey, targetKey, dana, mention } = entry.data
+      if (pick === '2') { finish('❎ Dibatalkan'); return await reply('Kamu meniup lilin dan membatalkan ritual. Persembahanmu aman.') }
+      finish('✅ Dipilih: yakin')
+      const res = core.reviveExecute(payerKey, targetKey, dana)
+      if (res.error === 'none') return await reply('❌ Data pemain tidak ditemukan.')
+      if (res.error === 'pembayarmati') return await reply('💀 Kamu sudah meninggal dunia. Arwah tidak bisa memimpin ritual untuk menghidupkan orang lain.')
+      if (res.error === 'diri') return await reply('🕯️ Arwah tidak bisa menghidupkan dirinya sendiri.')
+      if (res.error === 'hidup') return await reply('🕯️ Orang itu sudah tidak berada di alam baka. Ritual dibatalkan, tidak ada dana yang dipotong.')
+      if (res.error === 'habis') return await reply(core.REVIVE_HABIS_TEXT)
+      if (res.error === 'saldo') return await reply(`❌ Saldo tidak cukup untuk persembahan ${core.rp(dana)}. Saldo kamu ${core.rp(res.saldo)}. Ritual dibatalkan.`)
+      const rec = core.userData[targetKey]
+      const who = core.playerMention(rec, mention)
+      const persen = core.revivePersenTeks(res.peluang)
+      core.log(`${res.berhasil ? '✨' : '🕯️'} .revive ${payerKey} -> ${targetKey}: dana ${res.dana}, peluang ${persen}%, ${res.berhasil ? 'hidup kembali' : 'gagal'}`)
+      if (res.berhasil) { try { core.medaliCatat?.(payerKey, 'revive'); core.medaliSync?.(targetKey) } catch {} }
+      const body = (res.berhasil ? core.REVIVE_OK_TEXT : core.REVIVE_GAGAL_TEXT).replace('{nama}', who) +
+        `\n\n🔮 Persembahan: ${core.rp(res.dana)} (peluang berhasil ${persen}%)\n💰 Saldo kamu: ${core.rp(res.saldo)}`
+      return await c.send({ text: body, mentions: mention ? [mention] : [] }, { quoted: c.msg })
     }
     if (entry.type === 'organ1') {
       if (pick === '2') { finish('❎ Dibatalkan'); return await reply('Kamu pergi dari gang gelap itu. Kali ini.') }

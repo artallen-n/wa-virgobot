@@ -228,13 +228,13 @@ const gamePending = new Map() // `${chat}|${pengirim}|${idPesanBot}` -> { type, 
 const gameAsking = new Set() // `${chat}|${pengirim}` yang pesan pilihannya sedang dikirim
 const gameHasPending = (base) => gameAsking.has(base) || [...gamePending.keys()].some((k) => k.startsWith(base + '|'))
 const gameEdit = (sock, jid, key, text) => sock.sendMessage(jid, { text, edit: key }).catch((e) => core.log(`⚠️ Edit pesan pilihan gagal: ${e.message}`))
-async function gameAsk(c, type, data, text) {
+async function gameAsk(c, type, data, text, mentions) { // mentions (opsional): jid yang ditag di pesan pilihan
   const { sock, jid, from, reply } = c
   const base = `${jid}|${from}`
   if (gameHasPending(base)) return reply('❌ Masih ada pilihan yang belum dijawab. Balas pesan pilihan sebelumnya dulu.')
   gameAsking.add(base)
   try {
-    const sent = await reply(text)
+    const sent = mentions?.length ? await c.send({ text, mentions }, { quoted: c.msg }) : await reply(text)
     const key = `${base}|${sent.key.id}`
     const entry = { type, data, key: sent.key }
     entry.timer = setTimeout(() => {
@@ -272,9 +272,10 @@ const DEAD_TEXT = {
   fx: '💀 Kamu sudah meninggal dunia. Arwah tidak bisa membuka posisi forex baru (posisi lama masih bisa dicek dan ditarik).',
   taruhan: '💀 Kamu sudah meninggal dunia. Arwah dilarang bertaruh.',
 }
-const REVIVE_WARNING = '⚠️ Jangan mengulangi apa yang telah kamu lakukan sebelumnya.'
-const REVIVE_OK_TEXT = '✨ *KEAJAIBAN*\nKamu terbangun dari alam baka dan hidup kembali.\n\n' + REVIVE_WARNING
-const REVIVE_GAGAL_TEXT = '🕯️ Tidak ada yang terjadi. Arwahmu tetap berada di alam baka. Kamu telah diberi kesempatan dan menyia-nyiakan itu.\n\n' + REVIVE_WARNING
+const REVIVE_OK_TEXT = '✨ *KEAJAIBAN*\nRitual berhasil. {nama} terbangun dari alam baka dan hidup kembali.'
+const REVIVE_GAGAL_TEXT = '🕯️ Ritual gagal. Tidak ada yang terjadi, arwah {nama} tetap berada di alam baka dan persembahan hangus tanpa bekas.'
+const REVIVE_HABIS_TEXT = '🕯️ Alam baka menolak ritual ini. Arwah itu sudah terlalu sering dipanggil kembali. Tidak ada dana yang dipotong.'
+const REVIVE_USAGE = '🕯️ Gunakan: *.revive <nomor> [dana]* atau tag/reply arwahnya: *.revive @user [dana]*\nContoh: .revive @user 70jt (tanpa angka dana = 0, peluang berhasil 0%)'
 
-return { makeJsonStore, userStore, judolStore, userIndex, userReindex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameAsking, gameHasPending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, GENDER_UBAH_TEXT, GENDER_UBAH_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, ORGAN_TUTUP_TEXT, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_WARNING, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT }
+return { makeJsonStore, userStore, judolStore, userIndex, userReindex, userLoad, userDeleteHooks, userResetHooks, userSaveHooks, userSave, userFind, pinjolClean, judolLoad, judolSave, judolGet, judolEnsure, playerWho, playerSelf, findPlayerTarget, parseAmount, parseTargetAmount, playerMention, gamePending, gameAsking, gameHasPending, gameEdit, gameAsk, DAFTAR_USAGE, GENDER_TEXT, GENDER_CUSTOM_TEXT, GENDER_UBAH_TEXT, GENDER_UBAH_CUSTOM_TEXT, BANSOS_TEXT, ORGAN_TEXT_1, ORGAN_TEXT_2, ORGAN_TUTUP_TEXT, VASEKTOMI_TEXT, VASEKTOMI_SUDAH_TEXT, DEAD_TEXT, REVIVE_OK_TEXT, REVIVE_GAGAL_TEXT, REVIVE_HABIS_TEXT, REVIVE_USAGE }
 }

@@ -6,7 +6,10 @@ const VASEKTOMI_BONUS = 500000
 const ORGAN_MAX = 5
 const ORGAN_DEATH = 0.95 // peluang meninggal; bertahan hidup 5%
 const ORGAN_PRIZE = 50000000
-const REVIVE_MAX = 3 // batas .revive per pemain; angkanya sengaja tidak pernah ditampilkan ke pemain
+const REVIVE_MAX = 3 // batas berapa kali satu pemain boleh dihidupkan lagi (hanya ritual yang BERHASIL dihitung); angkanya sengaja tidak pernah ditampilkan ke pemain
+const REVIVE_BIAYA_BAWAAN = 70000000 // bawaan persembahan penuh; bisa disetel lewat pengaturan.ini [takdir] revive_biaya
+// persembahan penuh dari wallet orang yang menghidupkan = ritual berhasil 100% (dibaca saat dipakai supaya selalu nilai setelan)
+const reviveBiaya = () => { const v = Math.floor(Number(core.PENGATURAN?.v?.revive_biaya)); return Number.isFinite(v) && v > 0 ? v : REVIVE_BIAYA_BAWAAN }
 // ----- Vasektomi -----
 function vasektomiExecute(key) {
   const rec = core.userData[key]
@@ -39,17 +42,41 @@ function organResolve(key) {
   return { dead: false, balance: rec.wallet }
 }
 // ----- Revive -----
-// Hanya berlaku untuk pemain yang sudah meninggal (j.sudahmati === true). Pemain yang masih hidup tidak dibalas sama sekali.
-// Sinkron (tanpa await) supaya dua .revive beruntun tidak bisa melewati batas.
-function reviveExecute(key) {
-  if (!core.userData[key]) return { error: 'none' }
-  const j = core.judolGet(key)
+// Dilakukan ORANG LAIN (pembayar) terhadap pemain yang sudah meninggal (target, j.sudahmati === true).
+// Persembahan `dana` dipotong dari wallet pembayar; peluang berhasil = min(dana, reviveBiaya()) / reviveBiaya() (0% bila tanpa dana).
+// Dana selalu hangus, berhasil atau tidak. Hanya ritual yang berhasil menambah j.revive (hitungan batas REVIVE_MAX milik target).
+// Sinkron (tanpa await) supaya dua ritual beruntun tidak bisa melewati batas atau memotong saldo dua kali.
+const reviveDanaEfektif = (dana) => Math.max(0, Math.min(reviveBiaya(), Math.floor(Number(dana) || 0)))
+const revivePeluang = (dana) => reviveDanaEfektif(dana) / reviveBiaya() // 0..1
+const revivePersenTeks = (p) => String(Number((p * 100).toFixed(1))).replace('.', ',') // 0.375 -> "37,5"
+// Pemeriksaan tanpa efek samping (dipakai sebelum menanyakan konfirmasi dan lagi saat konfirmasi dijalankan)
+function reviveCek(payerKey, targetKey, dana) {
+  const payer = core.userData[payerKey]
+  const target = core.userData[targetKey]
+  if (!payer || !target) return { error: 'none' }
+  if (payerKey === targetKey) return { error: 'diri' }
+  if (core.judolGet(payerKey)?.sudahmati) return { error: 'pembayarmati' } // arwah tidak bisa memimpin ritual
+  const j = core.judolGet(targetKey)
   if (!j || !j.sudahmati) return { error: 'hidup' }
   if (j.revive >= REVIVE_MAX) return { error: 'habis' }
-  j.revive += 1
-  j.sudahmati = false
-  core.judolSave()
+  if (payer.wallet < reviveDanaEfektif(dana)) return { error: 'saldo', saldo: payer.wallet }
   return { ok: true }
+}
+function reviveExecute(payerKey, targetKey, dana) {
+  const cek = reviveCek(payerKey, targetKey, dana)
+  if (!cek.ok) return cek
+  const payer = core.userData[payerKey]
+  const bayar = reviveDanaEfektif(dana)
+  const peluang = revivePeluang(bayar)
+  payer.wallet -= bayar // saldo diubah lebih dulu, baru hasil ditentukan (AGENTS §1 butir 12)
+  const berhasil = peluang > 0 && Math.random() < peluang
+  if (berhasil) {
+    const j = core.judolGet(targetKey)
+    j.revive += 1
+    j.sudahmati = false
+  }
+  core.userSave(); core.judolSave()
+  return { ok: true, berhasil, dana: bayar, peluang, saldo: payer.wallet }
 }
 // ----- Pendaftaran -----
 function registerPlayer(from, d, gender) {
@@ -71,5 +98,5 @@ function registerDone(rec) {
 // Role dihitung saat profil dilihat (tidak disimpan): owner / owner asli / owner sementara = Owner, sisanya Anggota
 const playerIsOwner = (rec) => rec.ids.some((id) => core.OWNER_IDS.includes(id) || core.ownerAliasSet.has(id) || core.testOwnerSet.has(id) || core.testAliasSet.has(id))
 
-return { VASEKTOMI_BONUS, ORGAN_MAX, ORGAN_DEATH, ORGAN_PRIZE, REVIVE_MAX, vasektomiExecute, organResolve, reviveExecute, registerPlayer, registerDone, playerIsOwner }
+return { VASEKTOMI_BONUS, ORGAN_MAX, ORGAN_DEATH, ORGAN_PRIZE, REVIVE_MAX, reviveBiaya, vasektomiExecute, organResolve, reviveExecute, reviveCek, reviveDanaEfektif, revivePeluang, revivePersenTeks, registerPlayer, registerDone, playerIsOwner }
 }
