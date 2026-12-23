@@ -176,7 +176,7 @@ return {
   menus: {
     ekonomi: (cf) => `_Bank_ (perlu .daftar)
 ▸ *.bank* — cek tabungan, deposito & pinjaman bank
-▸ *.bank simpan <jumlah|all>* — setor tabungan, bunga ${core.bankPersen(core.BANK_TABUNGAN_BUNGA)}/hari, batas ${core.rp(core.BANK_TABUNGAN_MAX)}
+▸ *.bank simpan <jumlah|all>* — setor tabungan, bunga ${core.bankPersen(core.BANK_TABUNGAN_BUNGA)}/hari, batas ${core.rp(core.BANK_TABUNGAN_MAX)} (aman dari .copet)
 ▸ *.bank tarik <jumlah|all>* — tarik tabungan
 ▸ *.bank deposito <jumlah> [7|30]* — deposito terkunci (maks ${core.rp(core.BANK_DEPOSITO_MAX)}), bunga lebih tinggi (${core.bankPersen(core.BANK_DEPOSITO_BUNGA[7])} / ${core.bankPersen(core.BANK_DEPOSITO_BUNGA[30])})
 ▸ *.bank cair* — cairkan deposito yang sudah jatuh tempo

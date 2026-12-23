@@ -97,6 +97,10 @@ const DEFS = [
   ['bansos_klaim_nominal', 100000, 1, 1000000000, true],
   ['bansos_diumumkan', 800000, 1, 1000000000, true],
   ['bansos_cooldown_hari', 7, 1, 365, true],
+  // .copet (bagian [copet], modul/wallet): peluang berhasil (persen), persen wallet korban yang diambil, jeda antar copet (jam)
+  ['copet_peluang', 25, 0, 100, false],
+  ['copet_persen', 10, 0.1, 100, false],
+  ['copet_cooldown_jam', 5, 0, 720, false],
   // .revive (bagian [takdir]): persembahan penuh (rupiah) = ritual berhasil 100%; dana lebih kecil = peluang sebanding
   ['revive_biaya', 70000000, 1000, 1000000000000, true],
   // .jualorgan (bagian [takdir]): peluang bertahan hidup (persen 0-100) dan hadiah rupiah kalau selamat

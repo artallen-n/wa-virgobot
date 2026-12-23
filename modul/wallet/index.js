@@ -75,19 +75,121 @@ async function cmdTransfer(c) {
   return send({ text: body, mentions }, { quoted: msg })
 }
 
+// Total uang pemain = wallet + tabungan + deposito (pokok). Pinjaman tidak mengurangi; uang di .inves/.fx tidak dihitung.
+function totalUang(key, rec) {
+  const b = core.judolGet(key)?.bank
+  return rec.wallet + (b ? (b.tabungan || 0) + (b.deposito?.jumlah || 0) : 0)
+}
+const daftarTotal = () => Object.entries(core.userLoad()).map(([key, r]) => ({ r, total: totalUang(key, r) }))
+
 async function cmdTopSultan(c) {
-  const { THIN, rp, userLoad } = core
-  const list = Object.values(userLoad()).sort((a, b) => b.wallet - a.wallet || a.daftar - b.daftar).slice(0, 10)
+  const { THIN, rp } = core
+  const list = daftarTotal().sort((a, b) => b.total - a.total || a.r.daftar - b.r.daftar).slice(0, 10)
   if (!list.length) return c.reply('👑 Belum ada pemain terdaftar.')
   const medal = ['🥇', '🥈', '🥉']
-  return c.reply(`👑 *TOP SULTAN*\n${THIN}\n` + list.map((r, i) => `${medal[i] || `${i + 1}.`} ${r.nama || 'Pengguna'} — ${rp(r.wallet)}`).join('\n'))
+  return c.reply(`👑 *TOP SULTAN*\n${THIN}\nTotal uang = wallet + bank (tabungan & deposito):\n` + list.map((x, i) => `${medal[i] || `${i + 1}.`} ${x.r.nama || 'Pengguna'} — ${rp(x.total)}`).join('\n'))
 }
 
 async function cmdTopBottom(c) {
-  const { THIN, rp, userLoad } = core
-  const list = Object.values(userLoad()).filter((r) => r.wallet > 0).sort((a, b) => a.wallet - b.wallet || a.daftar - b.daftar).slice(0, 10)
-  if (!list.length) return c.reply('🪙 Belum ada pemain dengan saldo di atas Rp0.')
-  return c.reply(`🪙 *TOP GEMBEL*\n${THIN}\n10 pemain dengan saldo terendah (Rp0 tidak dihitung):\n` + list.map((r, i) => `${i + 1}. ${r.nama || 'Pengguna'} — ${rp(r.wallet)}`).join('\n'))
+  const { THIN, rp } = core
+  const list = daftarTotal().filter((x) => x.total > 0).sort((a, b) => a.total - b.total || a.r.daftar - b.r.daftar).slice(0, 10)
+  if (!list.length) return c.reply('🪙 Belum ada pemain dengan uang di atas Rp0.')
+  return c.reply(`🪙 *TOP GEMBEL*\n${THIN}\n10 pemain dengan total uang (wallet + bank) terendah (Rp0 tidak dihitung):\n` + list.map((x, i) => `${i + 1}. ${x.r.nama || 'Pengguna'} — ${rp(x.total)}`).join('\n'))
+}
+
+// 20 variasi kalimat hasil .copet (dipilih acak). who = tag/nama korban, jumlah = uang curian yang sudah diformat (rp).
+const COPET_BERHASIL = [
+  (who, jumlah) => `Dompet ${who} kamu rogoh diam-diam dan kabur membawa *${jumlah}*.`,
+  (who, jumlah) => `Di tengah keramaian, tanganmu lincah menyelip ke saku ${who}. Hasil rampasan: *${jumlah}*.`,
+  (who, jumlah) => `${who} sibuk main HP, kamu sikat *${jumlah}* tanpa ketahuan.`,
+  (who, jumlah) => `Sekali sentuh, dompet ${who} pindah tangan. Kamu dapat *${jumlah}*.`,
+  (who, jumlah) => `Kamu pura-pura menyenggol ${who}, lalu kabur membawa *${jumlah}*.`,
+  (who, jumlah) => `${who} baru sadar kehilangan uang setelah kamu menghilang di tikungan. Curian: *${jumlah}*.`,
+  (who, jumlah) => `Bak ninja pasar malam, kamu menyambar *${jumlah}* dari ${who}.`,
+  (who, jumlah) => `Resleting tas ${who} terbuka sendiri, katanya. Isinya *${jumlah}* sekarang milikmu.`,
+  (who, jumlah) => `Kamu menyamar jadi tukang parkir dan diam-diam memalak ${who}: *${jumlah}* masuk kantong.`,
+  (who, jumlah) => `Aksi mulus tanpa suara, *${jumlah}* milik ${who} berpindah ke sakumu.`,
+  (who, jumlah) => `${who} lengah sedetik, dan sedetik itu cukup untuk membawa kabur *${jumlah}*.`,
+  (who, jumlah) => `Kamu berbaur di antara kerumunan, lalu keluar membawa *${jumlah}* dari ${who}.`,
+  (who, jumlah) => `CCTV mati, satpam tidur, ${who} lengah. Kamu panen *${jumlah}*.`,
+  (who, jumlah) => `Kamu menawarkan jabat tangan, ${who} membalas, dan dompetnya ikut berjabat: *${jumlah}* hilang.`,
+  (who, jumlah) => `Jarimu secepat kilat. ${who} cuma merasakan angin lewat, *${jumlah}* sudah raib.`,
+  (who, jumlah) => `Pura-pura menanyakan arah, kamu menyikat *${jumlah}* dari ${who}.`,
+  (who, jumlah) => `${who} lagi asyik ngobrol, kamu asyik mengambil *${jumlah}*.`,
+  (who, jumlah) => `Operasi senyap berhasil. Target: ${who}. Hasil: *${jumlah}*.`,
+  (who, jumlah) => `Kamu menyelinap dari belakang ${who} dan pergi membawa *${jumlah}* tanpa jejak.`,
+  (who, jumlah) => `Copet profesional tidak meninggalkan bukti. ${who} kehilangan *${jumlah}*, kamu kebagian rezeki.`,
+]
+const COPET_GAGAL = [
+  (who) => `Kamu mencoba mencopet ${who}, tapi ketahuan dan dikejar massa. Tidak dapat apa-apa.`,
+  (who) => `Tanganmu baru masuk saku ${who}, langsung ditangkap. Kamu kabur dengan tangan kosong.`,
+  (who) => `${who} ternyata awas dan memegang dompetnya erat. Kamu mundur teratur.`,
+  (who) => `Kamu terpeleset kulit pisang saat mendekati ${who}. Aksi batal, harga diri ikut jatuh.`,
+  (who) => `Ada polisi lewat tepat saat kamu mengincar ${who}. Kamu pura-pura jadi turis.`,
+  (who) => `Dompet ${who} ternyata diikat rantai. Kamu menyerah.`,
+  (who) => `${who} menoleh tepat saat tanganmu terulur. Kamu pura-pura mengajak salaman, tidak dapat apa-apa.`,
+  (who) => `Anjing penjaga menggonggong keras, kamu lari terbirit-birit dari ${who}.`,
+  (who) => `Kamu merogoh saku ${who} yang salah, isinya cuma bungkus permen. Gagal.`,
+  (who) => `Warga sekitar berteriak "copet!" dan kamu kabur sebelum menyentuh uang ${who}.`,
+  (who) => `Aksimu terlalu mencolok, ${who} langsung curiga dan menjauh. Gagal.`,
+  (who) => `Tanganmu gemetar sampai ${who} sadar. Kamu pura-pura membetulkan kancing lalu pergi.`,
+  (who) => `Satpam mall menatapmu tajam. Kamu batalkan niat mencopet ${who}.`,
+  (who) => `${who} ternyata sabuk hitam. Tanganmu hampir patah, kamu mundur.`,
+  (who) => `Kamu salah ambil: yang tersentuh cuma kunci motor ${who}. Aksi gagal.`,
+  (who) => `Rekan kerja ${who} memergokimu. Kamu kabur sambil pura-pura tersesat.`,
+  (who) => `Lampu tiba-tiba menyala terang, aksi mencopet ${who} gagal total.`,
+  (who) => `Kamu kalah cepat dari refleks ${who}. Tamparan mendarat, uang tidak.`,
+  (who) => `Ibu-ibu pasar memergokimu mengincar ${who} dan menceramahimu panjang lebar. Kamu menyerah.`,
+  (who) => `Rencana sempurna, eksekusi berantakan. ${who} lolos dan kamu pulang tanpa hasil.`,
+]
+const acakDari = (a) => a[Math.floor(Math.random() * a.length)]
+
+// .copet @user/reply/nomor — curi persen tertentu dari WALLET orang lain (tabungan & deposito di .bank aman).
+// Peluang, persen yang diambil, dan jeda diatur di pengaturan.ini [copet]. Jeda berlaku setelah setiap aksi (berhasil maupun gagal).
+async function cmdCopet(c) {
+  const { NEED_DAFTAR, THIN, WALLET_MAX, bankDur, findPlayerTarget, judolEnsure, judolGet, judolSave, log, pinjolSettle, pinjolTail, playerMention, playerSelf, rp, userData, userSave } = core
+  const { arg, msg, send, reply } = c
+  const v = core.PENGATURAN.v
+  const me = await playerSelf(c)
+  if (!me.key) return reply(NEED_DAFTAR)
+  if (judolGet(me.key)?.sudahmati) return reply('💀 Kamu sudah meninggal dunia. Tangan arwah tembus dompet, tidak ada yang bisa dicopet.')
+  const usage = '🥷 Gunakan: *.copet @user* atau *.copet <nomor>*\nAtau reply pesan orangnya lalu ketik *.copet*\n🏦 Uang di tabungan/deposito *.bank* aman dari copet.'
+  const firstTok = String(arg || '').split(/\s+/).filter(Boolean)[0] || ''
+  const t = await findPlayerTarget(c, firstTok.startsWith('@') ? '' : firstTok)
+  if (t.error) return reply(t.error)
+  if (t.none) return reply(usage)
+  if (!t.key) return reply('❌ Target belum terdaftar.')
+  if (t.key === me.key) return reply('❌ Mencopet diri sendiri? Dompetmu aman, tenang saja.')
+  const dst = userData[t.key]
+  if (judolGet(t.key)?.sudahmati) return reply('☠️ Dompet arwah tidak bisa dicopet. Biarkan dia tenang.')
+  const pr = pinjolSettle(me.key) // auto-debet pinjol dulu, seperti perintah ekonomi lain
+  const j = judolEnsure(me.key)
+  const now = Date.now()
+  const cdMs = Math.round(v.copet_cooldown_jam * 3600000)
+  const last = j.copetTerakhir > 0 ? Math.min(j.copetTerakhir, now) : 0 // waktu di masa depan dianggap baru saja
+  if (cdMs > 0 && last && now - last < cdMs) {
+    return reply(`⏳ *COPET*\n${THIN}\nKamu baru saja beraksi, polisi masih berpatroli.\n⏰ Copet lagi: ${bankDur(last + cdMs - now)} lagi.` + pinjolTail(pr))
+  }
+  const who = playerMention(dst, t.mention)
+  const mentions = t.mention ? [t.mention] : []
+  const ruang = WALLET_MAX - me.rec.wallet
+  if (ruang <= 0) return reply(`❌ Walletmu sudah penuh (maksimal ${rp(WALLET_MAX)}), tidak ada tempat untuk uang curian.` + pinjolTail(pr))
+  const ambil = Math.floor(dst.wallet * v.copet_persen / 100)
+  if (dst.wallet <= 0) return send({ text: `🕳️ Dompet ${who} kosong melompong, tidak ada yang bisa dicopet.` + pinjolTail(pr), mentions }, { quoted: msg })
+  if (ambil < 1) return send({ text: `🪙 Isi dompet ${who} cuma receh, tidak layak dicopet.` + pinjolTail(pr), mentions }, { quoted: msg })
+  const amount = Math.min(ambil, ruang) // korban tidak kehilangan lebih dari yang bisa masuk ke wallet pencopet
+  const ok = Math.random() * 100 < v.copet_peluang
+  j.copetTerakhir = now
+  if (ok) {
+    dst.wallet -= amount
+    me.rec.wallet += amount
+    userSave()
+  }
+  judolSave()
+  log(`🥷 .copet ${me.key} -> ${t.key}: ${ok ? `+${amount}` : 'gagal'}`)
+  const jeda = cdMs > 0 ? `\n⏰ Copet lagi: ${bankDur(cdMs)} lagi.` : ''
+  if (!ok) return send({ text: `🚨 *COPET GAGAL*\n${THIN}\n${acakDari(COPET_GAGAL)(who)}` + jeda + pinjolTail(pr), mentions }, { quoted: msg })
+  return send({ text: `🥷 *COPET BERHASIL*\n${THIN}\n${acakDari(COPET_BERHASIL)(who, rp(amount))}\n💰 Saldo kamu: ${rp(me.rec.wallet)}` + jeda + `\n🏦 Uang di tabungan/deposito *.bank* aman dari copet.` + pinjolTail(pr), mentions }, { quoted: msg })
 }
 
 async function cmdWalletAdmin(c) {
@@ -332,6 +434,7 @@ const HANDLERS = {
   '.buatdaget': cmdBuatDaget,
   '.topsultan': cmdTopSultan,
   '.topbottom': cmdTopBottom,
+  '.copet': cmdCopet,
   '.tambahwallet': cmdWalletAdmin,
   '.kurangiwallet': cmdWalletAdmin,
   '.setredeem': cmdSetRedeem,
@@ -349,8 +452,9 @@ return {
 ▸ *.redeem <kode>* — tukar kode, sekali per pemain (perlu .daftar)
 ▸ *.daget <kode>* — tukar kode daget buatan pemain, sekali per pemain (perlu .daftar)
 ▸ *.buatdaget <jumlah>|<kode>|<kuota>* — buat kode daget dari walletmu, total jumlah × kuota dipotong (perlu .daftar; alias ${aliasTeks('.buatdaget', { tebal: true, pemisah: ' / ' })} / *.daget <jumlah>|<kode>|<kuota>*)
-▸ *.topsultan* — 10 saldo tertinggi (alias ${aliasTeks('.topsultan', { tebal: true, pemisah: ' / ' })})
-▸ *.topbottom* — 10 saldo terendah di atas Rp0 (alias ${aliasTeks('.topbottom', { tebal: true, pemisah: ' / ' })})`,
+▸ *.copet <@tag/nomor>* — curi ${String(core.PENGATURAN.v.copet_persen).replace('.', ',')}% wallet orang lain (peluang ${String(core.PENGATURAN.v.copet_peluang).replace('.', ',')}%, jeda ${String(core.PENGATURAN.v.copet_cooldown_jam).replace('.', ',')} jam; perlu .daftar; uang di .bank aman)
+▸ *.topsultan* — 10 total uang tertinggi, wallet + bank (alias ${aliasTeks('.topsultan', { tebal: true, pemisah: ' / ' })})
+▸ *.topbottom* — 10 total uang terendah di atas Rp0, wallet + bank (alias ${aliasTeks('.topbottom', { tebal: true, pemisah: ' / ' })})`,
     pengaturan: (cf) => `▸ *.tambahwallet <nomor/@tag> <jumlah>* — tambah saldo uji (owner; alias ${aliasTeks('.tambahwallet', { tebal: true, pemisah: ' / ' })})
 ▸ *.kurangiwallet <nomor/@tag> <jumlah/all>* — kurangi saldo uji (owner; alias ${aliasTeks('.kurangiwallet', { tebal: true, pemisah: ' / ' })})
 ▸ *.setredeem <jumlah>|<kode>|<kuota>* — buat kode, hangus saat restart (owner)`,

@@ -306,7 +306,8 @@ function bankInfoText(key, now = Date.now()) {
   const d = b.deposito
   let t = `🏦 *BANK VIRGO*\n${core.THIN}\n` +
     `💰 Tabungan: *${core.rp(b.tabungan)}* / ${core.rp(BANK_TABUNGAN_MAX)}\n` +
-    `   Bunga ${bankPersen(BANK_TABUNGAN_BUNGA)}/hari, bisa ditarik kapan saja.\n`
+    `   Bunga ${bankPersen(BANK_TABUNGAN_BUNGA)}/hari, bisa ditarik kapan saja.\n` +
+    `🛡️ Tabungan & deposito aman dari *.copet* (yang bisa dicopet hanya wallet).\n`
   if (d) {
     const bunga = Math.floor(d.jumlah * bankDepositoRate(d.tenor))
     t += `📜 Deposito: ${core.rp(d.jumlah)} (${d.tenor} hari, bunga ${core.rp(bunga)})\n` +

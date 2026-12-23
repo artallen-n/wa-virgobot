@@ -53,6 +53,7 @@ Dokumen ini adalah lanjutan dari [`AGENTS.md`](AGENTS.md) §9. Isinya mencatat *
 - [9.26 `.slot` tampilan satu baris yang rapi (1.5.68 alpha)](#926-slot-tampilan-satu-baris-yang-rapi-1568-alpha)
 - [9.27 Medali Bos Daget & alias buat daget (1.5.69 alpha)](#927-medali-bos-daget--alias-buat-daget-1569-alpha)
 - [9.28 `.resetakun` (1.5.70 alpha)](#928-resetakun-1570-alpha)
+- [9.29 `.copet` & top total uang wallet + bank (1.5.72 alpha)](#929-copet--top-total-uang-wallet--bank-1572-alpha)
 
 ---
 
@@ -1113,3 +1114,15 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Jeda:** 7 hari (`rec.resetAkun` di `user.json`; wajib ada di normalisasi `userLoad`). Ditolak selama ada permainan bertaruh.
 - **Catatan:** utang pinjol/bank ikut terhapus, jadi uang pinjaman yang sudah dipindahkan (mis. lewat `.buatdaget`) tidak tertagih lagi.
 - **Versi:** 1.5.69 alpha → **1.5.70 alpha**; jeda `.daily`/`.bansos` ikut direset sejak **1.5.71 alpha**.
+
+## 9.29 `.copet` & top total uang wallet + bank (1.5.72 alpha)
+
+- **`.copet @user|reply|nomor`** (`modul/wallet/index.js`, `cmdCopet`): curi `copet_persen`% **wallet** korban dengan peluang `copet_peluang`%. Pencopet dan korban wajib terdaftar dan hidup; diri sendiri ditolak. Tabungan dan deposito `.bank` tidak tersentuh, itulah fungsi bank terhadap copet (ditulis di `.bank info` dan menu).
+- **Kalimat hasil:** 20 variasi untuk berhasil (`COPET_BERHASIL`) dan 20 untuk gagal (`COPET_GAGAL`) di `modul/wallet/index.js`, dipilih acak dengan `acakDari`. Judul, jeda, saldo, dan petunjuk bank tetap sama; hanya satu kalimat yang berganti. Menambah variasi = tambah elemen array (fungsi `(who, jumlah) =>` / `(who) =>`).
+- **Jeda:** `copet_cooldown_jam` (bawaan 5 jam) dimulai setelah setiap aksi yang benar-benar dicoba, **berhasil maupun gagal**. Disimpan di `dataplayerjudol.json` `copetTerakhir` (di `judolLoad`/`judolEnsure`), jadi restart bot tidak mereset jeda; `.resetakun` ikut mereset. Penolakan sebelum aksi (target kosong, target arwah, belum daftar, wallet penuh) tidak memakai jeda.
+- **Pengaturan baru** (bagian `[copet]`, `DEFS` + `pengaturan.contoh.ini`): `copet_peluang` 25 (0–100), `copet_persen` 10 (0,1–100), `copet_cooldown_jam` 5 (0–720, 0 = tanpa jeda); desimal boleh. Dibaca tiap perintah lewat `core.PENGATURAN.v`; nilai di `pengaturan.ini` berlaku setelah restart.
+- **Keputusan kecil:** gagal tidak menghukum pencopet (hanya jeda); target arwah tidak bisa dicopet; jumlah curian dibatasi ruang wallet pencopet (`WALLET_MAX`) supaya korban tidak kehilangan uang yang tidak sampai; auto-debet pinjol korban tidak dijalankan (sama seperti `.wallet @user`), pinjol pencopet dijalankan seperti perintah ekonomi lain.
+- **`.topsultan` (alias `.topwallet`) dan `.topbottom` (alias `.topgembel`):** urutan memakai total uang = `wallet + tabungan + deposito (pokok)` lewat `totalUang`/`daftarTotal`. Pinjaman bank/pinjol tidak dikurangkan; uang di `.inves`/`.fx` tetap tidak dihitung. `.topbottom` menyaring total > Rp0. Yang ditampilkan hanya total per pemain.
+- **Kunci:** `pengaturan.ini` 110 → **113** (93 angka + 20 teks), `PENGATURAN.v` 137 → **140**, `DEFS_ENV` tetap 27. Versi 1.5.71 alpha → **1.5.72 alpha**.
+- **Verifikasi:** `node --check` seluruh `virgobot.js`, `baca-pengaturan.js`, `modul/**/*.js` lulus; `muatPengaturan` contoh 113 kunci / 140 entri tanpa peringatan; simulasi `cmdCopet`/`cmdTopSultan`/`cmdTopBottom` dengan `core` tiruan (berhasil, gagal, jeda, jeda 0, wallet kosong/receh, arwah, diri sendiri, tanpa target, belum daftar, wallet penuh, ruang terbatas). Belum diuji di WhatsApp.
+

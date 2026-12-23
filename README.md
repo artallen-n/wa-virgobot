@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.2.4-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.71%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.72%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -49,7 +49,7 @@ Ketik `.menu` untuk daftar kategori, `.menu <kategori>` untuk satu kategori, ata
 | 🛠️ **Alat gambar** | `.hd` `.rembg` `.crop` `.qr` `.qrscan` | Perbesar gambar anime (waifu2x / Real-CUGAN), hapus background, potong rasio bebas, buat & baca QR |
 | 🖼️ **Cari gambar** | `.pin` `.pixiv` `.danbooru` `.gelbooru` `.kodenuklir` `.sauce` | Pinterest, Pixiv (termasuk animasi ugoira yang dikirim sebagai video; saat `.nsfw` aktif: campuran SFW/NSFW acak; hasil AI disembunyikan kecuali `pixiv_tampilkan_ai = ya`), Danbooru & Gelbooru (cari tag atau unduh gambar/video/GIF dari link post; API key di `start.bat`), gallery nhentai jadi PDF (`.kodenuklir`/`.nhentai`), dan pencari sumber gambar/adegan anime (SauceNAO / trace.moe). Konten dewasa memakai `.nsfw` per grup (admin grup/owner) atau bawaan bot (owner) |
 | 👤 **Akun & level** | `.daftar` `.profile` `.setbio` `.setnama` `.setgender` `.resetakun` `.medali` `.level` `.toplevel` | Profil pemain (ganti nama dengan `.setnama <nama>`, ganti gender kapan saja dengan `.setgender` lalu balas angka; `.resetakun` mengulang akun dari awal seminggu sekali: pilih nama lalu gender, jeda `.daily`/`.bansos` ikut direset, jatah harian tidak; menampilkan statistik berapa kali main slot yang tetap tersimpan setelah `.tobat` bila pernah main, status sudah vasektomi bila sudah, jumlah utang gabungan bank + pinjol bila ada, dan medali yang sedang aktif), medali/achievement (`.medali`, `.medali on/off` untuk tampil di profil; daftar medali yang belum didapat bersifat rahasia kecuali owner), XP, dan level |
-| 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.bank` `.slot` `.slotstat` `.topslot` `.pinjol` `.inves` `.fx` | Saldo virtual (`.wallet [nomor/@tag]` atau reply pesan untuk lihat wallet orang lain), bonus harian dengan streak + XP, bansos mingguan, transfer, kode redeem/daget (`.redeem`/`.daget`; kode daget bisa dibuat pemain terdaftar lewat `.buatdaget` (alias `.setdaget`, atau `.daget <jumlah>|<kode>|<kuota>`) dari walletnya sendiri, total jumlah × kuota dipotong, hanya di memori), bank (tabungan berbunga kecil, deposito berjangka, pinjaman bank resmi), slot, pinjaman pinjol (limit hingga Rp100 juta), investasi koin, forex (pasar buatan atau harga asli) |
+| 💰 **Ekonomi** | `.wallet` `.daily` `.bansos` `.transferwallet` `.copet` `.topsultan` `.topbottom` `.bank` `.slot` `.slotstat` `.topslot` `.pinjol` `.inves` `.fx` | Saldo virtual (`.wallet [nomor/@tag]` atau reply pesan untuk lihat wallet orang lain), bonus harian dengan streak + XP, bansos mingguan, transfer, kode redeem/daget (`.redeem`/`.daget`; kode daget bisa dibuat pemain terdaftar lewat `.buatdaget` (alias `.setdaget`, atau `.daget <jumlah>|<kode>|<kuota>`) dari walletnya sendiri, total jumlah × kuota dipotong, hanya di memori), `.copet` (curi sebagian wallet orang lain; uang di bank aman), papan peringkat total uang wallet + bank, bank (tabungan berbunga kecil, deposito berjangka, pinjaman bank resmi), slot, pinjaman pinjol (limit hingga Rp100 juta), investasi koin, forex (pasar buatan atau harga asli) |
 | 🎮 **Game** | `.balap` `.gacha` `.rpg` `.toprpg` `.bj` `.suit` `.ttt` `.tebakkata` `.tebakbendera` `.tebaknegara` `.tebakprovinsi` `.tebaktokoh` `.tebakunsur` `.tebakastronomi` `.tebakanatomi` `.tebakpribahasa` `.tebakhewan` `.tebaktouhou` `.tebakangka` `.siapakahaku` `.math` `.family100` `.deretangka` `.cpns` | Balap kuda, gacha fumo (alias `.gachafumo`), Fumo RPG (detail stat tiap fumo lewat `.rpg stat`, tim manual/auto, item auto, katalog item bernomor `.rpg store` / `.rpg beli` (alias `.rpg store buy` untuk `.rpg store beli`), item pakai non-tempur bisa untuk banyak fumo sekaligus (`.rpg pakai <item> <fumo...>` / `all` = fumo di tim, termasuk item stamina `Nazrin's Energy Cheese`), upgrade item per salinan pakai Kristal Youkai, upgrade level & bintang dengan biaya/XP beda per rarity—Biasa < Rare < Legendaris, hadiah XP petualangan = XP per musuh × jumlah musuh dikalahkan × level fumo/RPG, bonus naik level RPG berskala level, jual/beli RPG Coin (jual bawaan Rp2.000/🪙), batas stamina & HP naik mengikuti level/bintang fumo, petualangan lawan yokai, adu PvP antar pemain (kedua tim tampil sebagai fumo), papan `.toprpg` (10 power tim tertinggi) dan `.toprpg wallet` (10 RPG Coin terbanyak)), blackjack, suit & tic-tac-toe antar pemain, dan beragam kuis berhadiah (termasuk kuis Touhou Project dan latihan soal CPNS: TWK, TIU, TKP) |
 | 🎲 **Hiburan & AI** | `.ai` `.fc` `.roll` `.choose` `.kiss` `.pat` `.colek` `.kerangajaib` `.omkegams` `.doa` | Tanya AI (Ollama lokal atau API Gemini/OpenAI), lempar dadu, pilih acak, lempar koin beranimasi (bisa menantang pemain lain, gratis atau bertaruh), GIF iseng `.kiss`/`.pat`/`.colek`, kerang ajaib, dan iseng lainnya |
 | 👥 **Grup** | `.infogc` `.listadmin` `.hidetag` `.kick` `.afk` `.antilink` `.antispam` `.bungkam` `.iseng` `.sambutmember` | Info grup, alat admin, AFK, anti-link (perintah ber-link seperti `.dl`/`.pixiv`/`.danbooru`/`.gelbooru` tetap jalan; link dari member biasa dihapus), anti-spam (peringatan lalu kick di grup; di chat pribadi oleh owner: peringatan lalu blokir kontak), bungkam (hapus semua pesan seseorang), sakelar fitur iseng, sambutan anggota baru |
@@ -209,6 +209,19 @@ Ubah pack stiker Telegram jadi **sticker pack WhatsApp** (`.tg`, satu pack per b
 - Pemerintah mengumumkan **Rp800.000**, tetapi yang benar-benar masuk ke wallet **Rp100.000**; balasan menampilkan keduanya (`Dana yang sampai ke wallet`).
 - Setelah klaim, balasan menyebut kapan bansos berikutnya. Kalau belum waktunya, bot membalas sisa waktunya, mis. `Bansos berikutnya: 6 hari 23 jam lagi`.
 - Nominal dan jeda bisa diatur di `pengaturan.ini` bagian `[bansos]`: `bansos_klaim_nominal`, `bansos_diumumkan`, `bansos_cooldown_hari` (bawaan 100000, 800000, 7).
+
+### Copet `.copet`
+
+`.copet @user` (atau `.copet <nomor>`, atau reply pesan orangnya lalu `.copet`) mencuri sebagian **wallet** orang lain. Pencopet dan korban harus terdaftar (`.daftar`) dan masih hidup.
+
+- Bawaan: peluang berhasil **25%**, yang diambil **10%** dari wallet korban, jeda **5 jam** sesudah setiap aksi (berhasil maupun gagal).
+- Kalimat hasilnya diacak dari 20 variasi untuk berhasil dan 20 untuk gagal.
+- Gagal = tidak ada yang berpindah, tetapi jeda tetap berjalan. Dompet korban yang kosong ditolak tanpa memakai jeda.
+- Yang bisa dicopet hanya **wallet**. Uang di tabungan dan deposito `.bank` aman.
+- Jumlah curian dibatasi ruang wallet pencopet (batas saldo), jadi korban tidak rugi lebih dari yang masuk.
+- Atur di `pengaturan.ini` bagian `[copet]`: `copet_peluang`, `copet_persen`, `copet_cooldown_jam` (bawaan 25, 10, 5; desimal boleh).
+
+`.topsultan` (alias `.topwallet` / `.terkaya`) dan `.topbottom` (alias `.topgembel` / `.termiskin`) kini mengurutkan **total uang = wallet + tabungan + deposito**. Uang di `.inves` dan `.fx` tidak dihitung.
 
 ### Bank `.bank`
 
@@ -526,6 +539,9 @@ cpu_maks_persen = 33       # batas CPU (Windows, lewat batas-ram.ps1)
 bansos_klaim_nominal = 100000  # yang masuk wallet saat .bansos
 bansos_diumumkan = 800000      # yang ditulis di pengumuman .bansos
 bansos_cooldown_hari = 7       # jeda klaim .bansos (hari)
+copet_peluang = 25         # peluang .copet berhasil (persen)
+copet_persen = 10          # persen wallet korban yang diambil
+copet_cooldown_jam = 5     # jeda antar .copet per pemain (jam)
 iseng_gif_sumber = api     # api = pihak ketiga dulu, lokal = aset/gif/<aksi>/ dulu
 iseng_cooldown_detik = 5   # jeda .kiss/.pat/.colek per pengirim
 iseng_back_menit = 10      # batas waktu balasan "... back"
@@ -735,6 +751,7 @@ Detail aturan, pola `core.*`, dan jebakan yang perlu dihindari ada di [`AGENTS.m
 | `.ai` / `.hd` / `.rembg` / `.perbaiki` minta `.daftar` | Disengaja: keempatnya memakai akun pemain sebagai kunci jatah harian |
 | Streak `.daily` kembali ke 1 padahal rajin klaim | Klaim terakhir lebih dari 48 jam sejak klaim sebelumnya. Klaim berikutnya 24 jam setelah klaim terakhir dan sebelum 48 jam agar streak lanjut |
 | `.bansos` bilang belum waktunya padahal saldo tidak bertambah | Jeda klaim `bansos_cooldown_hari` (bawaan 7 hari). Diingat di `dataplayerjudol.json`, jadi restart bot tidak mereset jeda. Nominal diumumkan dan yang masuk diatur di bagian `[bansos]` |
+| `.copet` ditolak atau bilang jeda | Pencopet dan korban harus `.daftar` dan hidup. Jeda `copet_cooldown_jam` (bawaan 5 jam) berlaku setelah setiap aksi, berhasil maupun gagal, dan diingat di `dataplayerjudol.json`. Peluang, persen, dan jeda diatur di bagian `[copet]` (restart untuk berlaku) |
 | `.kiss` / `.pat` / `.colek` bilang belum aktif | Admin grup atau owner harus mengetik `.iseng on` di grup itu (disimpan di `config.json`) |
 | GIF `.kiss` / `.pat` / `.colek` tidak muncul | Bot membalas teks saja bila layanan pihak ketiga gagal **dan** folder lokal kosong, atau bila konversi GIF→MP4 gagal. GIF butuh `ffmpeg` di PATH (sama seperti fitur media lain); cek log `⚠️ iseng: konversi GIF ke MP4 gagal` / `⚠️ iseng: kirim GIF gagal`. Isi `aset/gif/kiss/`, `aset/gif/pat/`, `aset/gif/colek/` dengan `.gif`/`.mp4`, atau set `iseng_gif_sumber = lokal` di bagian `[iseng]` |
 | Nama bot tidak berubah setelah mengedit `nama_bot` | Matikan lalu jalankan lagi bot; nilai dikunci saat bot mulai |
