@@ -330,12 +330,44 @@ const REDEEM_FAIL_MAX = 5
 
 const REDEEM_FAIL_WINDOW_MS = 10 * 60 * 1000
 
-const redeemCodes = new Map()
+// Kode redeem/daget disimpan permanen di data_redeem.json (kunci = kode huruf kecil):
+// { "<kode>": { code, amount, quota, used: ["<key>", ...], pembuat } }. used = pemain yang sudah mengklaim.
+const redeemStore = api.makeJsonStore('./data_redeem.json', 'data_redeem.json')
+
+let redeemData = null
+
+function redeemLoad() {
+  if (redeemData) return redeemData
+  const raw = redeemStore.read()
+  redeemData = {}
+  for (const [k, v] of Object.entries(raw)) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) continue
+    const code = typeof v.code === 'string' ? v.code : ''
+    const key = k.toLowerCase()
+    const amount = Number(v.amount)
+    const quota = Math.floor(Number(v.quota))
+    if (!/^[A-Za-z0-9_-]{3,30}$/.test(code) || key !== code.toLowerCase()) continue
+    if (!Number.isSafeInteger(amount) || amount <= 0 || amount > core.WALLET_MAX) continue
+    if (!Number.isFinite(quota) || quota <= 0 || quota > REDEEM_QUOTA_MAX) continue
+    const used = new Set((Array.isArray(v.used) ? v.used : []).filter((x) => typeof x === 'string' && x))
+    redeemData[key] = { code, amount, quota, used, pembuat: typeof v.pembuat === 'string' ? v.pembuat : '' }
+  }
+  api.log(`🎟️ data_redeem.json dimuat: ${Object.keys(redeemData).length} kode`)
+  return redeemData
+}
+
+function redeemPersist() {
+  const out = {}
+  for (const [k, r] of Object.entries(redeemLoad())) {
+    out[k] = { code: r.code, amount: r.amount, quota: r.quota, used: [...r.used], pembuat: r.pembuat }
+  }
+  return redeemStore.save(out)
+}
 
 const redeemFails = new Map()
 
 function redeemUsage(cmd, extra = '') {
-  return `🎟️ Gunakan: *.${cmd} <jumlah>|<kode>|<kuota>*\nContoh: .${cmd} 50000|PROMO123|10\n• jumlah: wallet per klaim (boleh 50k / 1jt)\n• kode: 3-30 karakter huruf/angka/-/_ tanpa spasi\n• kuota: berapa pemain yang boleh klaim\n${extra}Kode hanya disimpan di memori dan hangus saat bot restart.`
+  return `🎟️ Gunakan: *.${cmd} <jumlah>|<kode>|<kuota>*\nContoh: .${cmd} 50000|PROMO123|10\n• jumlah: wallet per klaim (boleh 50k / 1jt)\n• kode: 3-30 karakter huruf/angka/-/_ tanpa spasi\n• kuota: berapa pemain yang boleh klaim\n${extra}Kode disimpan permanen di data_redeem.json (tetap ada walau bot restart).`
 }
 
 function parseRedeemArgs(cmd, arg) {
@@ -349,7 +381,7 @@ function parseRedeemArgs(cmd, arg) {
   if (!amount) return { error: '❌ Jumlah wallet tidak valid.\n\n' + usage }
   if (!/^[A-Za-z0-9_-]{3,30}$/.test(code)) return { error: '❌ Kode harus 3-30 karakter huruf/angka/-/_ tanpa spasi.\n\n' + usage }
   if (!quota || quota > REDEEM_QUOTA_MAX) return { error: `❌ Kuota harus angka 1-${REDEEM_QUOTA_MAX}.\n\n` + usage }
-  const old = redeemCodes.get(code.toLowerCase())
+  const old = redeemLoad()[code.toLowerCase()]
   if (old) return { error: `❌ Kode *${old.code}* masih aktif (sisa kuota ${old.quota}). Pakai kode lain.` }
   return { amount, code, quota }
 }
@@ -361,13 +393,20 @@ async function cmdSetRedeem(c) {
   const v = parseRedeemArgs('setredeem', arg)
   if (v.error) return reply(v.error)
   const { amount, code, quota } = v
-  redeemCodes.set(code.toLowerCase(), { code, amount, quota, used: new Set(), pembuat: from })
+  const key = code.toLowerCase()
+  const codes = redeemLoad()
+  const baru = { code, amount, quota, used: new Set(), pembuat: from }
+  codes[key] = baru
+  if (!redeemPersist()) {
+    delete codes[key]
+    return reply('❌ Gagal menyimpan kode ke data_redeem.json. Coba lagi sebentar lagi.')
+  }
   log(`🎟️ .setredeem ${code} ${amount} x${quota} oleh ${from}`)
-  return reply(`✅ *KODE REDEEM DIBUAT*\n${THIN}\n🎟️ Kode: *${code}* (tidak peka huruf besar/kecil)\n💰 Hadiah: ${rp(amount)} per pemain\n👥 Kuota: ${quota} pemain\n⚠️ Hanya di memori, hangus kalau bot mati/restart.\nPemain klaim dengan: *.redeem ${code}*`)
+  return reply(`✅ *KODE REDEEM DIBUAT*\n${THIN}\n🎟️ Kode: *${code}* (tidak peka huruf besar/kecil)\n💰 Hadiah: ${rp(amount)} per pemain\n👥 Kuota: ${quota} pemain\nPemain klaim dengan: *.redeem ${code}*`)
 }
 
 // .buatdaget <jumlah>|<kode>|<kuota> — pemain terdaftar membuat kode daget dari walletnya sendiri.
-// Total biaya = jumlah × kuota dipotong di muka dari wallet pembuat; kode hanya di memori.
+// Total biaya = jumlah × kuota dipotong di muka dari wallet pembuat; kode disimpan di data_redeem.json.
 async function cmdBuatDaget(c) {
   const { NEED_DAFTAR, THIN, judolGet, log, pinjolSettle, pinjolTail, playerSelf, rp, userSave } = core
   const { arg, from, reply } = c
@@ -383,12 +422,19 @@ async function cmdBuatDaget(c) {
   const pr = pinjolSettle(me.key) // auto-debet pinjol dulu, seperti perintah game lain
   const before = me.rec.wallet
   if (before < total) return reply(`❌ Saldo tidak cukup. Total biaya ${rp(total)} (${rp(amount)} × ${quota}), saldo kamu ${rp(before)}.` + pinjolTail(pr))
+  const key = code.toLowerCase()
+  const codes = redeemLoad()
   me.rec.wallet = before - total
-  redeemCodes.set(code.toLowerCase(), { code, amount, quota, used: new Set(), pembuat: me.key })
+  codes[key] = { code, amount, quota, used: new Set(), pembuat: me.key }
+  if (!redeemPersist()) {
+    delete codes[key]
+    me.rec.wallet = before
+    return reply('❌ Gagal menyimpan kode ke data_redeem.json. Wallet tidak dipotong, coba lagi sebentar lagi.')
+  }
   userSave()
   api.medali?.catat?.(me.key, 'daget', total)
   log(`🎟️ .buatdaget ${code} ${amount} x${quota} oleh ${from} (-${total})`)
-  return reply(`✅ *KODE DAGET DIBUAT*\n${THIN}\n🎟️ Kode: *${code}* (tidak peka huruf besar/kecil)\n💰 Hadiah: ${rp(amount)} per pemain\n👥 Kuota: ${quota} pemain\n💸 Dipotong dari walletmu: ${rp(total)}\n💰 Saldo: ${rp(me.rec.wallet)}\n⚠️ Hanya di memori, hangus kalau bot mati/restart.\nPemain klaim dengan: *.daget ${code}*` + pinjolTail(pr))
+  return reply(`✅ *KODE DAGET DIBUAT*\n${THIN}\n🎟️ Kode: *${code}* (tidak peka huruf besar/kecil)\n💰 Hadiah: ${rp(amount)} per pemain\n👥 Kuota: ${quota} pemain\n💸 Dipotong dari walletmu: ${rp(total)}\n💰 Saldo: ${rp(me.rec.wallet)}\nPemain klaim dengan: *.daget ${code}*` + pinjolTail(pr))
 }
 
 async function cmdRedeem(c) {
@@ -404,7 +450,8 @@ async function cmdRedeem(c) {
   let f = redeemFails.get(me.key)
   if (f && now - f.first > REDEEM_FAIL_WINDOW_MS) { redeemFails.delete(me.key); f = null }
   if (f && f.n >= REDEEM_FAIL_MAX) return reply(`⏳ Terlalu banyak salah kode. Coba lagi ${fmtAfkDur(Math.min(f.first + REDEEM_FAIL_WINDOW_MS - now + 59999, REDEEM_FAIL_WINDOW_MS))} lagi.` + pinjolTail(pr))
-  const r = redeemCodes.get(code)
+  const codes = redeemLoad()
+  const r = codes[code]
   if (!r) {
     if (!f) { f = { n: 0, first: now }; redeemFails.set(me.key, f) }
     f.n += 1
@@ -412,10 +459,19 @@ async function cmdRedeem(c) {
   }
   if (r.used.has(me.key)) return reply('❌ Kamu sudah pernah memakai kode ini.' + pinjolTail(pr))
   const before = me.rec.wallet
+  const quotaLama = r.quota
+  const habis = quotaLama - 1 <= 0
   me.rec.wallet = Math.min(WALLET_MAX, before + r.amount)
   r.used.add(me.key)
-  r.quota -= 1
-  if (r.quota <= 0) redeemCodes.delete(code)
+  r.quota = quotaLama - 1
+  if (habis) delete codes[code]
+  if (!redeemPersist()) {
+    me.rec.wallet = before
+    r.used.delete(me.key)
+    r.quota = quotaLama
+    if (habis) codes[code] = r
+    return reply('❌ Gagal menyimpan data kode. Coba lagi sebentar lagi.' + pinjolTail(pr))
+  }
   redeemFails.delete(me.key)
   userSave()
   api.medali?.catat?.(me.key, 'redeem')
@@ -457,7 +513,7 @@ return {
 ▸ *.topbottom* — 10 total uang terendah di atas Rp0, wallet + bank (alias ${aliasTeks('.topbottom', { tebal: true, pemisah: ' / ' })})`,
     pengaturan: (cf) => `▸ *.tambahwallet <nomor/@tag> <jumlah>* — tambah saldo uji (owner; alias ${aliasTeks('.tambahwallet', { tebal: true, pemisah: ' / ' })})
 ▸ *.kurangiwallet <nomor/@tag> <jumlah/all>* — kurangi saldo uji (owner; alias ${aliasTeks('.kurangiwallet', { tebal: true, pemisah: ' / ' })})
-▸ *.setredeem <jumlah>|<kode>|<kuota>* — buat kode, hangus saat restart (owner)`,
+▸ *.setredeem <jumlah>|<kode>|<kuota>* — buat kode redeem, tersimpan permanen di data_redeem.json (owner)`,
   },
   cmds: Object.keys(HANDLERS),
   run: (c) => HANDLERS[c.cmd](c),

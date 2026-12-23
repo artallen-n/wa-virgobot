@@ -54,6 +54,8 @@ Dokumen ini adalah lanjutan dari [`AGENTS.md`](AGENTS.md) §9. Isinya mencatat *
 - [9.27 Medali Bos Daget & alias buat daget (1.5.69 alpha)](#927-medali-bos-daget--alias-buat-daget-1569-alpha)
 - [9.28 `.resetakun` (1.5.70 alpha)](#928-resetakun-1570-alpha)
 - [9.29 `.copet` & top total uang wallet + bank (1.5.72 alpha)](#929-copet--top-total-uang-wallet--bank-1572-alpha)
+- [9.30 Biaya admin inves/fx & batas bank bisa diatur (1.5.73 alpha)](#930-biaya-admin-invesfx--batas-bank-bisa-diatur-1573-alpha)
+- [9.31 Kode redeem/daget disimpan permanen (1.5.74 alpha)](#931-kode-redeemdaget-disimpan-permanen-1574-alpha)
 
 ---
 
@@ -217,9 +219,9 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 
 ### `.buatdaget` dan `.daget` — kode redeem buatan pemain (`modul/wallet/index.js`)
 
-- **Perintah baru:** `.buatdaget <jumlah>|<kode>|<kuota>` (pemain terdaftar; meninggal ditolak) dan `.daget <kode>` (klaim). Keduanya berada di modul `wallet` dan memakai peta memori `redeemCodes` yang sama dengan `.setredeem`/`.redeem`, jadi kode tidak bisa bentrok dan `.redeem`/`.daget` sama-sama bisa mengklaim kode dari kedua sumber. Semua kode hangus saat bot restart (tidak ada file data).
+- **Perintah baru:** `.buatdaget <jumlah>|<kode>|<kuota>` (pemain terdaftar; meninggal ditolak) dan `.daget <kode>` (klaim). Keduanya berada di modul `wallet` dan memakai peta memori `redeemCodes` yang sama dengan `.setredeem`/`.redeem`, jadi kode tidak bisa bentrok dan `.redeem`/`.daget` sama-sama bisa mengklaim kode dari kedua sumber. Semua kode hangus saat bot restart (tidak ada file data). _(usang: sejak 1.5.74 alpha kode disimpan di `data_redeem.json` dan bertahan setelah restart; lihat §9.31.)_
 - **Biaya:** total `jumlah × kuota` dipotong di muka dari wallet pembuat (setelah `pinjolSettle`, sama seperti `.redeem`); validasi saldo, kode 3–30 karakter `[A-Za-z0-9_-]`, kuota 1–`REDEEM_QUOTA_MAX` memakai `parseRedeemArgs` bersama. Klaim menambah wallet sekali per pemain (dibatasi `WALLET_MAX`), mengurangi kuota, dan mencatat medali `redeem` lewat `api.medali.catat` seperti `.redeem`.
-- **Verifikasi:** `node --check` lulus; pemain terdaftar `.buatdaget 50000|TES|2` → wallet berkurang Rp100.000, dua pemain lain `.daget TES` masing-masing +Rp50.000, klaim ketiga ditolak; saldo kurang/kode ganda/kuota salah ditolak; pemain belum daftar dibalas `NEED_DAFTAR`; kode hilang setelah restart.
+- **Verifikasi:** `node --check` lulus; pemain terdaftar `.buatdaget 50000|TES|2` → wallet berkurang Rp100.000, dua pemain lain `.daget TES` masing-masing +Rp50.000, klaim ketiga ditolak; saldo kurang/kode ganda/kuota salah ditolak; pemain belum daftar dibalas `NEED_DAFTAR`; kode hilang setelah restart. _(usang: sejak 1.5.74 alpha kode, sisa kuota, dan daftar pengklaim bertahan setelah restart; lihat §9.31.)_
 
 ### `.listgrup` dan `.aktif` dari chat pribadi (`modul/daftargrup/index.js`)
 
@@ -1132,4 +1134,12 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Biaya admin:** `.inves` 2% → **0,3%**, `.fx` 2% → **0,1%** (konstanta `FEE`; spread `.fx` tetap `fx_spread_persen`). Menggantikan angka 2% di catatan lama.
 - **Dampak:** biaya admin yang lebih kecil memperbesar keuntungan rata-rata pada risiko terbuka `.fx` di §9.12.
 - **Bank:** kunci baru `bank_tabungan_maks` / `bank_deposito_maks` (`[bank]`), minimal = bawaan lama, maks 1e12. `bankClean` kini memagari tabungan dengan `WALLET_MAX` dan bunga tidak pernah mengurangi saldo, supaya menurunkan batas tidak menghapus uang.
-- **Medali:** Old Money V tetap Rp2 miliar (`bankMax` di `modul/medali/index.js`), tidak mengikuti `bank_tabungan_maks`.
+## 9.31 Kode redeem/daget disimpan permanen (1.5.74 alpha)
+
+- **Data:** `.setredeem` (owner) dan `.buatdaget` (alias `.setdaget`; `.daget <jumlah>|<kode>|<kuota>`) kini menulis ke `data_redeem.json` lewat `api.makeJsonStore`, bukan peta memori. Bentuk file: `{ "<kode huruf kecil>": { code, amount, quota, used: ["<key>...", ...], pembuat } }`. `used` berisi key pemain yang sudah mengklaim.
+- **Dimuat saat dibutuhkan:** `redeemLoad()` (`modul/wallet/index.js`) membaca file sekali (log `🎟️ data_redeem.json dimuat: N kode`), membuang entri tidak sah (kode/format salah, `amount` bukan bilangan bulat positif ≤ `WALLET_MAX`, `quota` ≤ 0 atau > `REDEEM_QUOTA_MAX`), dan mengubah `used` menjadi `Set`. File rusak ditangani `makeJsonStore` (dicadangkan `*.rusak-*`, mulai kosong). `redeemPersist()` mengubah `Set` kembali menjadi array sebelum `save`.
+- **Klaim & kuota:** `.redeem`/`.daget <kode>` menambah wallet, menandai `used`, mengurangi `quota`, dan menghapus entri saat kuota habis; semuanya langsung ditulis ke file sehingga restart tidak menghidupkan lagi kuota atau membolehkan klaim ulang. Bila `redeemPersist()` gagal, perubahan dibatalkan (wallet, `used`, `quota`, entri) dan pemain menerima pesan gagal.
+- **`.buatdaget`:** penulisan kode dilakukan setelah validasi saldo dan pemotongan wallet; bila gagal simpan, wallet dikembalikan dan kode tidak tersimpan.
+- **Tetap seperti sebelumnya:** `.resetakun`/`.deluser` tidak menghapus `used` (pemain dengan key sama tetap tidak bisa mengklaim ulang), `.resetall` dan `.deluser` tidak menyentuh `data_redeem.json` (kode milik owner/pemain global). Kode yang sudah hangus dihapus dari file.
+- **Dokumentasi & git:** `data_redeem.json` ditambahkan ke `.gitignore`, daftar file data di `AGENTS.md`/`README.md`, dan teks menu/balasan tidak lagi menyebut "hanya di memori".
+- **Verifikasi:** `node --check` seluruh file JS lulus; simulasi modul `wallet` dengan core tiruan: `.setredeem` membuat `data_redeem.json`, klaim oleh dua pemain mengurangi kuota, file memuat `used`, muat ulang modul (restart) mempertahankan kode/kuota/`used`, klaim ulang oleh pemain yang sama ditolak, klaim setelah kuota habis ditolak. Belum diuji di WhatsApp.
