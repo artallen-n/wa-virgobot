@@ -350,7 +350,12 @@ function redeemLoad() {
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > core.WALLET_MAX) continue
     if (!Number.isFinite(quota) || quota <= 0 || quota > REDEEM_QUOTA_MAX) continue
     const used = new Set((Array.isArray(v.used) ? v.used : []).filter((x) => typeof x === 'string' && x))
-    redeemData[key] = { code, amount, quota, used, pembuat: typeof v.pembuat === 'string' ? v.pembuat : '' }
+    const pembuat = typeof v.pembuat === 'string' ? v.pembuat : ''
+    // jenis: 'redeem' (.setredeem owner) atau 'daget' (.buatdaget pemain). Data lama tanpa jenis ditebak dari pembuat.
+    const jenis = v.jenis === 'redeem' || v.jenis === 'daget'
+      ? v.jenis
+      : ((core.OWNER_IDS || []).includes(pembuat) ? 'redeem' : 'daget')
+    redeemData[key] = { code, amount, quota, used, pembuat, jenis }
   }
   api.log(`🎟️ data_redeem.json dimuat: ${Object.keys(redeemData).length} kode`)
   return redeemData
@@ -359,7 +364,7 @@ function redeemLoad() {
 function redeemPersist() {
   const out = {}
   for (const [k, r] of Object.entries(redeemLoad())) {
-    out[k] = { code: r.code, amount: r.amount, quota: r.quota, used: [...r.used], pembuat: r.pembuat }
+    out[k] = { code: r.code, amount: r.amount, quota: r.quota, used: [...r.used], pembuat: r.pembuat, jenis: r.jenis }
   }
   return redeemStore.save(out)
 }
@@ -395,7 +400,7 @@ async function cmdSetRedeem(c) {
   const { amount, code, quota } = v
   const key = code.toLowerCase()
   const codes = redeemLoad()
-  const baru = { code, amount, quota, used: new Set(), pembuat: from }
+  const baru = { code, amount, quota, used: new Set(), pembuat: from, jenis: 'redeem' }
   codes[key] = baru
   if (!redeemPersist()) {
     delete codes[key]
@@ -407,9 +412,10 @@ async function cmdSetRedeem(c) {
 
 // .buatdaget <jumlah>|<kode>|<kuota> — pemain terdaftar membuat kode daget dari walletnya sendiri.
 // Total biaya = jumlah × kuota dipotong di muka dari wallet pembuat; kode disimpan di data_redeem.json.
+// Sebelum dipotong, pemain diberi pesan konfirmasi (balas angka 1 = buat, 2 = batal) lewat gameAsk tipe 'daget'.
 async function cmdBuatDaget(c) {
-  const { NEED_DAFTAR, THIN, judolGet, log, pinjolSettle, pinjolTail, playerSelf, rp, userSave } = core
-  const { arg, from, reply } = c
+  const { NEED_DAFTAR, THIN, judolGet, pinjolSettle, pinjolTail, playerSelf, rp } = core
+  const { arg, reply } = c
   const me = await playerSelf(c)
   if (!me.key) return reply(NEED_DAFTAR)
   if (judolGet(me.key)?.sudahmati) return reply('💀 Kamu sudah meninggal dunia. Arwah tidak bisa membuat kode daget.')
@@ -422,19 +428,129 @@ async function cmdBuatDaget(c) {
   const pr = pinjolSettle(me.key) // auto-debet pinjol dulu, seperti perintah game lain
   const before = me.rec.wallet
   if (before < total) return reply(`❌ Saldo tidak cukup. Total biaya ${rp(total)} (${rp(amount)} × ${quota}), saldo kamu ${rp(before)}.` + pinjolTail(pr))
+  const teks = `🎟️ *KONFIRMASI BUAT DAGET*\n${THIN}\n🎟️ Kode: *${code}* (tidak peka huruf besar/kecil)\n💰 Hadiah: ${rp(amount)} per pemain\n👥 Kuota: ${quota} pemain\n💸 Total dipotong dari walletmu: ${rp(total)}\n💰 Saldo sekarang: ${rp(before)}\n\nBalas pesan ini dengan angka:\n1 — Ya, buat kode daget\n2 — Batal\n(berlaku 1 menit)` + pinjolTail(pr)
+  return core.gameAsk(c, 'daget', { userKey: me.key, amount, code, quota }, teks)
+}
+
+// Dipanggil balasan.js setelah pemain menjawab 1 pada konfirmasi .buatdaget.
+async function dagetGo(c, d) {
+  const { THIN, WALLET_MAX, judolGet, log, pinjolSettle, pinjolTail, rp, userSave } = core
+  const { reply } = c
+  const userKey = d?.userKey
+  const rec = core.userData?.[userKey]
+  if (!rec) return reply('❌ Data pemain tidak ditemukan.')
+  if (judolGet(userKey)?.sudahmati) return reply('💀 Kamu sudah meninggal dunia. Arwah tidak bisa membuat kode daget.')
+  const amount = Math.floor(Number(d?.amount))
+  const quota = Math.floor(Number(d?.quota))
+  const code = String(d?.code || '')
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > WALLET_MAX || !Number.isFinite(quota) || quota <= 0 || quota > REDEEM_QUOTA_MAX || !/^[A-Za-z0-9_-]{3,30}$/.test(code)) {
+    return reply('❌ Data daget tidak valid. Ulangi perintah *.buatdaget*.')
+  }
+  const total = amount * quota
+  if (!Number.isSafeInteger(total) || total <= 0) return reply('❌ Total biaya tidak valid. Ulangi perintah *.buatdaget*.')
   const key = code.toLowerCase()
   const codes = redeemLoad()
-  me.rec.wallet = before - total
-  codes[key] = { code, amount, quota, used: new Set(), pembuat: me.key }
+  if (codes[key]) return reply(`❌ Kode *${codes[key].code}* masih aktif. Ulangi dengan kode lain.`)
+  const pr = pinjolSettle(userKey)
+  const before = rec.wallet
+  if (before < total) return reply(`❌ Saldo tidak cukup. Total biaya ${rp(total)} (${rp(amount)} × ${quota}), saldo kamu ${rp(before)}.` + pinjolTail(pr))
+  rec.wallet = before - total
+  codes[key] = { code, amount, quota, used: new Set(), pembuat: userKey, jenis: 'daget' }
   if (!redeemPersist()) {
     delete codes[key]
-    me.rec.wallet = before
+    rec.wallet = before
     return reply('❌ Gagal menyimpan kode ke data_redeem.json. Wallet tidak dipotong, coba lagi sebentar lagi.')
   }
   userSave()
-  api.medali?.catat?.(me.key, 'daget', total)
-  log(`🎟️ .buatdaget ${code} ${amount} x${quota} oleh ${from} (-${total})`)
-  return reply(`✅ *KODE DAGET DIBUAT*\n${THIN}\n🎟️ Kode: *${code}* (tidak peka huruf besar/kecil)\n💰 Hadiah: ${rp(amount)} per pemain\n👥 Kuota: ${quota} pemain\n💸 Dipotong dari walletmu: ${rp(total)}\n💰 Saldo: ${rp(me.rec.wallet)}\nPemain klaim dengan: *.daget ${code}*` + pinjolTail(pr))
+  api.medali?.catat?.(userKey, 'daget', total)
+  log(`🎟️ .buatdaget ${code} ${amount} x${quota} oleh ${userKey} (-${total})`)
+  return reply(`✅ *KODE DAGET DIBUAT*\n${THIN}\n🎟️ Kode: *${code}* (tidak peka huruf besar/kecil)\n💰 Hadiah: ${rp(amount)} per pemain\n👥 Kuota: ${quota} pemain\n💸 Dipotong dari walletmu: ${rp(total)}\n💰 Saldo: ${rp(rec.wallet)}\nPemain klaim dengan: *.daget ${code}*` + pinjolTail(pr))
+}
+
+// .batalkandaget [kode|semua] — batalkan daget buatan sendiri. Dana kembali = jumlah × sisa kuota
+// (klaim yang sudah diambil orang lain tidak ditarik). Kode yang sudah habis klaim sudah terhapus dari data.
+async function cmdBatalkanDaget(c) {
+  const { NEED_DAFTAR, THIN, WALLET_MAX, log, playerSelf, rp, userSave } = core
+  const { arg, reply } = c
+  const me = await playerSelf(c)
+  if (!me.key) return reply(NEED_DAFTAR)
+  const tok = String(arg || '').trim().split(/\s+/)[0] || ''
+  const usage = '🧾 Gunakan: *.batalkandaget <kode>* atau *.batalkandaget semua*\nDana kembali = jumlah × sisa kuota yang belum diklaim. Klaim yang sudah diambil orang lain tidak ditarik.'
+  if (!tok) return reply(usage)
+  const codes = redeemLoad()
+  const semua = /^(semua|all)$/i.test(tok)
+  const punyaku = (k, r) => r.jenis === 'daget' && r.pembuat === me.key && k
+  if (!semua) {
+    const id = tok.toLowerCase()
+    const r = codes[id]
+    if (!r || r.jenis !== 'daget' || r.pembuat !== me.key) {
+      return reply('❌ Kode daget tidak valid, sudah dibatalkan, atau sudah diklaim semua.')
+    }
+    const refund = r.amount * r.quota
+    const sisaKuota = r.quota
+    const diklaim = r.used.size
+    delete codes[id]
+    if (!redeemPersist()) {
+      codes[id] = r
+      return reply('❌ Gagal menyimpan data daget. Coba lagi sebentar lagi.')
+    }
+    const before = me.rec.wallet
+    me.rec.wallet = Math.min(WALLET_MAX, before + refund)
+    const kembali = me.rec.wallet - before
+    userSave()
+    log(`🧾 .batalkandaget ${r.code} oleh ${me.key}: kembali ${kembali} (sisa kuota ${sisaKuota}, diklaim ${diklaim})`)
+    return reply(`✅ *DAGET DIBATALKAN*\n${THIN}\n🎟️ Kode: *${r.code}*\n👥 Sisa kuota belum diklaim: ${sisaKuota}\n🙋 Sudah diklaim: ${diklaim} pemain\n💸 Dana kembali: ${rp(kembali)}${kembali < refund ? ` (terpotong batas wallet ${rp(WALLET_MAX)})` : ''}\n💰 Saldo: ${rp(me.rec.wallet)}`)
+  }
+  const target = Object.entries(codes).filter(([k, r]) => punyaku(k, r))
+  if (!target.length) return reply('❌ Tidak ada daget aktif milikmu untuk dibatalkan. Semua dagetmu mungkin sudah diklaim habis atau sudah dibatalkan.')
+  const refund = target.reduce((s, [, r]) => s + r.amount * r.quota, 0)
+  const sisaKuota = target.reduce((s, [, r]) => s + r.quota, 0)
+  const simpanan = new Map(target.map(([k, r]) => [k, r]))
+  for (const [k] of target) delete codes[k]
+  if (!redeemPersist()) {
+    for (const [k, r] of simpanan) codes[k] = r
+    return reply('❌ Gagal menyimpan data daget. Coba lagi sebentar lagi.')
+  }
+  const before = me.rec.wallet
+  me.rec.wallet = Math.min(WALLET_MAX, before + refund)
+  const kembali = me.rec.wallet - before
+  userSave()
+  log(`🧾 .batalkandaget semua oleh ${me.key}: ${target.length} kode, kembali ${kembali}`)
+  return reply(`✅ *SEMUA DAGET DIBATALKAN*\n${THIN}\n🎟️ Jumlah kode: ${target.length}\n👥 Sisa kuota belum diklaim: ${sisaKuota}\n💸 Dana kembali: ${rp(kembali)}${kembali < refund ? ` (terpotong batas wallet ${rp(WALLET_MAX)})` : ''}\n💰 Saldo: ${rp(me.rec.wallet)}\nKlaim yang sudah diambil orang lain tidak ditarik.`)
+}
+
+// .batalkanredeem [kode|semua] — owner menghapus kode .setredeem. Wallet pemain yang sudah klaim tidak diubah.
+async function cmdBatalkanRedeem(c) {
+  const { THIN, log } = core
+  const { arg, isOwner, reply } = c
+  if (!isOwner) return reply('❌ Khusus owner.')
+  const tok = String(arg || '').trim().split(/\s+/)[0] || ''
+  const usage = '🧾 Gunakan: *.batalkanredeem <kode>* atau *.batalkanredeem semua* (khusus owner)\nDana yang sudah diklaim pemain tidak ditarik dari wallet mereka.'
+  if (!tok) return reply(usage)
+  const codes = redeemLoad()
+  const semua = /^(semua|all)$/i.test(tok)
+  if (!semua) {
+    const id = tok.toLowerCase()
+    const r = codes[id]
+    if (!r || r.jenis !== 'redeem') return reply('❌ Kode redeem tidak valid atau sudah dihapus.')
+    delete codes[id]
+    if (!redeemPersist()) {
+      codes[id] = r
+      return reply('❌ Gagal menyimpan data redeem. Coba lagi sebentar lagi.')
+    }
+    log(`🧾 .batalkanredeem ${r.code} oleh owner (sisa kuota ${r.quota}, diklaim ${r.used.size})`)
+    return reply(`🗑️ *REDEEM DIHAPUS*\n${THIN}\n🎟️ Kode: *${r.code}*\n👥 Sisa kuota: ${r.quota}\n🙋 Sudah diklaim: ${r.used.size} pemain\nℹ️ Wallet pemain yang sudah klaim tidak diubah.`)
+  }
+  const target = Object.entries(codes).filter(([, r]) => r.jenis === 'redeem')
+  if (!target.length) return reply('❌ Tidak ada kode redeem untuk dihapus.')
+  const simpanan = new Map(target.map(([k, r]) => [k, r]))
+  for (const [k] of target) delete codes[k]
+  if (!redeemPersist()) {
+    for (const [k, r] of simpanan) codes[k] = r
+    return reply('❌ Gagal menyimpan data redeem. Coba lagi sebentar lagi.')
+  }
+  log(`🧾 .batalkanredeem semua oleh owner: ${target.length} kode`)
+  return reply(`🗑️ *SEMUA REDEEM DIHAPUS*\n${THIN}\n🎟️ Jumlah kode: ${target.length}\nℹ️ Wallet pemain yang sudah klaim tidak diubah.`)
 }
 
 async function cmdRedeem(c) {
@@ -488,6 +604,8 @@ const HANDLERS = {
   // .daget berisi '|' = buat daget (jumlah|kode|kuota); tanpa '|' = klaim (kode tidak boleh memuat '|')
   '.daget': (c) => (String(c.arg || '').includes('|') ? cmdBuatDaget(c) : cmdRedeem(c)),
   '.buatdaget': cmdBuatDaget,
+  '.batalkandaget': cmdBatalkanDaget,
+  '.batalkanredeem': cmdBatalkanRedeem,
   '.topsultan': cmdTopSultan,
   '.topbottom': cmdTopBottom,
   '.copet': cmdCopet,
@@ -507,16 +625,18 @@ return {
 ▸ *.transferwallet <nomor/@tag> <jumlah/all>* — kirim saldo (perlu .daftar)
 ▸ *.redeem <kode>* — tukar kode, sekali per pemain (perlu .daftar)
 ▸ *.daget <kode>* — tukar kode daget buatan pemain, sekali per pemain (perlu .daftar)
-▸ *.buatdaget <jumlah>|<kode>|<kuota>* — buat kode daget dari walletmu, total jumlah × kuota dipotong (perlu .daftar; alias ${aliasTeks('.buatdaget', { tebal: true, pemisah: ' / ' })} / *.daget <jumlah>|<kode>|<kuota>*)
+▸ *.buatdaget <jumlah>|<kode>|<kuota>* — buat kode daget dari walletmu, total jumlah × kuota dipotong setelah konfirmasi (perlu .daftar; alias ${aliasTeks('.buatdaget', { tebal: true, pemisah: ' / ' })} / *.daget <jumlah>|<kode>|<kuota>*)
+▸ *.batalkandaget <kode|semua>* — batalkan daget buatanmu, dana sisa kuota yang belum diklaim kembali ke walletmu
 ▸ *.copet <@tag/nomor>* — curi ${String(core.PENGATURAN.v.copet_persen).replace('.', ',')}% wallet orang lain (peluang ${String(core.PENGATURAN.v.copet_peluang).replace('.', ',')}%, jeda ${String(core.PENGATURAN.v.copet_cooldown_jam).replace('.', ',')} jam; perlu .daftar; uang di .bank aman)
 ▸ *.topsultan* — 10 total uang tertinggi, wallet + bank (alias ${aliasTeks('.topsultan', { tebal: true, pemisah: ' / ' })})
 ▸ *.topbottom* — 10 total uang terendah di atas Rp0, wallet + bank (alias ${aliasTeks('.topbottom', { tebal: true, pemisah: ' / ' })})`,
     pengaturan: (cf) => `▸ *.tambahwallet <nomor/@tag> <jumlah>* — tambah saldo uji (owner; alias ${aliasTeks('.tambahwallet', { tebal: true, pemisah: ' / ' })})
 ▸ *.kurangiwallet <nomor/@tag> <jumlah/all>* — kurangi saldo uji (owner; alias ${aliasTeks('.kurangiwallet', { tebal: true, pemisah: ' / ' })})
-▸ *.setredeem <jumlah>|<kode>|<kuota>* — buat kode redeem, tersimpan permanen di data_redeem.json (owner)`,
+▸ *.setredeem <jumlah>|<kode>|<kuota>* — buat kode redeem, tersimpan permanen di data_redeem.json (owner)
+▸ *.batalkanredeem <kode|semua>* — hapus kode redeem buatan owner; wallet pemain yang sudah klaim tidak diubah (owner)`,
   },
   cmds: Object.keys(HANDLERS),
   run: (c) => HANDLERS[c.cmd](c),
-  expose: { profileLine },
+  expose: { profileLine, dagetGo },
 }
 }

@@ -56,6 +56,7 @@ Dokumen ini adalah lanjutan dari [`AGENTS.md`](AGENTS.md) §9. Isinya mencatat *
 - [9.29 `.copet` & top total uang wallet + bank (1.5.72 alpha)](#929-copet--top-total-uang-wallet--bank-1572-alpha)
 - [9.30 Biaya admin inves/fx & batas bank bisa diatur (1.5.73 alpha)](#930-biaya-admin-invesfx--batas-bank-bisa-diatur-1573-alpha)
 - [9.31 Kode redeem/daget disimpan permanen (1.5.74 alpha)](#931-kode-redeemdaget-disimpan-permanen-1574-alpha)
+- [9.32 Konfirmasi `.buatdaget` & pembatalan daget/redeem (1.5.75 alpha)](#932-konfirmasi-buatdaget--pembatalan-dagetredeem-1575-alpha)
 
 ---
 
@@ -1143,3 +1144,13 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Tetap seperti sebelumnya:** `.resetakun`/`.deluser` tidak menghapus `used` (pemain dengan key sama tetap tidak bisa mengklaim ulang), `.resetall` dan `.deluser` tidak menyentuh `data_redeem.json` (kode milik owner/pemain global). Kode yang sudah hangus dihapus dari file.
 - **Dokumentasi & git:** `data_redeem.json` ditambahkan ke `.gitignore`, daftar file data di `AGENTS.md`/`README.md`, dan teks menu/balasan tidak lagi menyebut "hanya di memori".
 - **Verifikasi:** `node --check` seluruh file JS lulus; simulasi modul `wallet` dengan core tiruan: `.setredeem` membuat `data_redeem.json`, klaim oleh dua pemain mengurangi kuota, file memuat `used`, muat ulang modul (restart) mempertahankan kode/kuota/`used`, klaim ulang oleh pemain yang sama ditolak, klaim setelah kuota habis ditolak. Belum diuji di WhatsApp.
+
+## 9.32 Konfirmasi `.buatdaget` & pembatalan daget/redeem (1.5.75 alpha)
+
+- **Konfirmasi `.buatdaget`:** setelah validasi saldo, `cmdBuatDaget` (`modul/wallet/index.js`) mengirim pesan pilihan lewat `gameAsk` tipe `daget` (`1` = buat, `2` = batal, berlaku 1 menit). Jawaban `1` diproses `balasan.js` → `core.dagetGo` (`wallet.dagetGo`, dicatat di `modul/wallet/index.js` expose dan getter `intiCore`); saat itu saldo, kode, dan status hidup dicek ulang, lalu wallet dipotong, kode ditulis ke `data_redeem.json`, dan medali `daget` dicatat. Jawaban `2` atau timeout tidak mengubah wallet.
+- **`jenis` di `data_redeem.json`:** entri kini menyimpan `jenis: 'redeem'` (dari `.setredeem`) atau `'daget'` (dari `.buatdaget`). Data lama tanpa `jenis` ditebak di `redeemLoad`: `pembuat` ada di `OWNER_IDS` → `redeem`, selain itu `daget`.
+- **`.batalkandaget [kode|semua]`:** hanya daget milik pembuat sendiri (`jenis === 'daget'` dan `pembuat === key`). Dana kembali = `jumlah × sisa kuota` (klaim yang sudah diambil orang lain tidak ditarik); pengembalian dibatasi `WALLET_MAX`. Kode yang tidak ada/bukan miliknya/sudah habis klaim dibalas "tidak valid, sudah dibatalkan, atau sudah diklaim semua" (kode yang habis klaim memang sudah dihapus dari file sejak `.redeem`/`.daget`). Bila `redeemPersist()` gagal, entri dikembalikan dan wallet tidak berubah. Tanpa argumen = petunjuk pemakaian (tidak menghapus semua).
+- **`.batalkanredeem [kode|semua]` (owner):** menghapus entri `jenis === 'redeem'` saja; wallet pemain yang sudah klaim tidak diubah. Tanpa argumen = petunjuk pemakaian.
+- **Tidak diubah:** medali Bos Daget tetap menghitung total daget yang pernah dibuat (event, tidak dikurangi saat batal); `.resetakun`/`.deluser` tetap tidak menyentuh `data_redeem.json`.
+- **Versi:** 1.5.74 alpha → **1.5.75 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).
+- **Verifikasi:** `node --check` semua file JS lulus. Belum diuji di WhatsApp.

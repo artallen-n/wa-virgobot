@@ -90,6 +90,13 @@ async function playerReply(c, gKey) {
       finish(`✅ Dipilih: ${count}x`)
       return await fn(c, d, count)
     }
+    if (entry.type === 'daget') {
+      const fn = core.dagetGo
+      if (!fn) return await reply('❌ Fitur daget sedang tidak tersedia.')
+      if (pick === '2') { finish('❎ Dibatalkan'); return await reply('Pembuatan kode daget dibatalkan. Saldo aman. 🙏') }
+      finish('✅ Dipilih: buat daget')
+      return await fn(c, entry.data)
+    }
     if (entry.type === 'rpg') {
       const fn = core.rpgGo
       if (!fn) return await reply('❌ Fumo RPG sedang tidak tersedia.')
