@@ -189,7 +189,7 @@ async function cmdCopet(c) {
   log(`🥷 .copet ${me.key} -> ${t.key}: ${ok ? `+${amount}` : 'gagal'}`)
   const jeda = cdMs > 0 ? `\n⏰ Copet lagi: ${bankDur(cdMs)} lagi.` : ''
   if (!ok) return send({ text: `🚨 *COPET GAGAL*\n${THIN}\n${acakDari(COPET_GAGAL)(who)}` + jeda + pinjolTail(pr), mentions }, { quoted: msg })
-  return send({ text: `🥷 *COPET BERHASIL*\n${THIN}\n${acakDari(COPET_BERHASIL)(who, rp(amount))}\n💰 Saldo kamu: ${rp(me.rec.wallet)}` + jeda + `\n🏦 Uang di tabungan/deposito *.bank* aman dari copet.` + pinjolTail(pr), mentions }, { quoted: msg })
+  return send({ text: `🥷 *COPET BERHASIL*\n${THIN}\n${acakDari(COPET_BERHASIL)(who, rp(amount))}\n💰 Saldo kamu: ${rp(me.rec.wallet)}` + jeda + pinjolTail(pr), mentions }, { quoted: msg })
 }
 
 async function cmdWalletAdmin(c) {
