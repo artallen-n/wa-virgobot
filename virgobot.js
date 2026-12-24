@@ -76,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.86 alpha'
+const BOT_VERSION = '1.5.89 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -450,6 +450,7 @@ const intiCore = {
   get testOwnerSet() { return testOwnerSet },
   get userData() { return userLoad() },
   get userFind() { return userFind },
+  get pushNames() { return pushNames },
   get userIndex() { return userIndex },
   get userLoad() { return userLoad },
   get userSave() { return userSave },

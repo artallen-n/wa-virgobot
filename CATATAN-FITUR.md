@@ -365,6 +365,9 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 
 ### `.sambutmember` (`modul/grup/index.js`)
 
+- **Gambar sambutan** (`_inti/kartusambut.js`): ada `sambutmember.jpg`/`.png` = gambar itu (rasio asli, sisi terpanjang 1600) digelapkan 55% + foto bulat outline putih + `WELCOME` + nama. Tidak ada/rusak = kartu bawaan 1600x900 bergaya `.profile`, tanpa penggelapan. PP kosong/disembunyikan = siluet. `.setgambarsm pp` tetap mengirim PP polos; tanpa PP jatuh ke kartu.
+- **Nama:** event `group-participants.update` sering tidak membawa nama. Urutan: nama di event → `pushNames` (hilang saat restart) → `user.json` → nomor HP → `Member Baru`. Huruf hias dinormalkan NFKC, emoji dibuang.
+
 - **Status sambutan menerima `on`/`off`:** selain `aktif`/`nonaktif`, `.sambutmember on` dan `.sambutmember off` sekarang diterima lewat helper `sambutStatus()` dan **disimpan tetap sebagai `aktif`/`nonaktif`** di `config.json: sambutMember[jid].status`. Normalisasi ini penting karena `welcomeMembers` (`_inti/grup.js`) dan hitungan di `.info` (`sistem/index.js`) membandingkan `status === 'aktif'`; kalau `on` disimpan mentah, sambutan tidak akan pernah aktif.
 - **Jebakan lama:** sebelum ini `.sambutmember on` **bukan** mengubah status, melainkan tersimpan sebagai *pesan sambutan custom* berisi teks "on" (argumen apa pun yang bukan `aktif`/`nonaktif` dianggap pesan). Karena itu nilai status dan pesan custom harus dibedakan lebih dulu, jangan menebak dari panjang argumen.
 - **Teks bantuan ikut diperbarui:** balasan status, petunjuk setelah menyimpan pesan custom, dan baris menu `grup` menyebut `on/off`.

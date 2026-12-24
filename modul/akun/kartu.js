@@ -268,4 +268,4 @@ async function buatKartuProfil(data) {
   return { png: await gambar.png({ compressionLevel: 9 }).toBuffer(), terpotong }
 }
 
-module.exports = { buatKartuProfil }
+module.exports = { buatKartuProfil, ikon }

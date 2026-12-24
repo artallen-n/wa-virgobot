@@ -79,14 +79,14 @@ module.exports = (api) => {
     const c = loadConf()
     const cur = getWelcome(c, jid)
     if (v !== 'pp' && v !== 'custom') {
-      return reply(`Gambar sambutan saat ini: *${cur.gambar === 'pp' ? 'pp' : 'custom'}*\n\nGunakan: *.setgambarsm pp* (foto profil member baru) atau *.setgambarsm custom* (gambar bawaan)`)
+      return reply(`Gambar sambutan saat ini: *${cur.gambar === 'pp' ? 'pp' : 'custom'}*\n\nGunakan: *.setgambarsm pp* (foto profil member baru) atau *.setgambarsm custom* (kartu welcome)`)
     }
     cur.gambar = v
     c.sambutMember = { ...c.sambutMember, [jid]: cur }
     saveConf(c)
     log(`🖼️ .setgambarsm ${v} di ${jid} oleh ${from}`)
-    if (v === 'pp') return reply('✅ Gambar sambutan memakai foto profil member baru.\nℹ️ Jika foto profil tidak ada atau disembunyikan, gambar custom yang dipakai.')
-    return reply('✅ Gambar sambutan memakai gambar custom.')
+    if (v === 'pp') return reply('✅ Gambar sambutan memakai foto profil member baru.\nℹ️ Jika foto profil tidak ada atau disembunyikan, kartu welcome yang dipakai.')
+    return reply('✅ Gambar sambutan memakai kartu welcome.')
   }
 
   // Status sambutan: 'aktif'/'nonaktif' resmi, 'on'/'off' diterima sebagai sinonim (disimpan tetap aktif/nonaktif).

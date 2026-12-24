@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **63 modul fitur**, **130 kunci `pengaturan.ini`** (110 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.655 baris, versi menu `1.5.86 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **63 modul fitur**, **130 kunci `pengaturan.ini`** (110 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.655 baris, versi menu `1.5.89 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -252,6 +252,7 @@ File berikut **bukan** pola `(core) =>`. Semuanya helper murni (`module.exports 
 
 - `alias.js` — data murni semua alias; dipakai `virgobot.js` dan modul yang menulis alias di menu. Di luar urutan §6.1 karena tidak bergantung pada apa pun.
 - `datafumo.js` — SATU sumber data fumo (31 nama, tier/rarity, stat awal unik, nama serangan); dipakai `modul/rpg/data-fumo.js` dan `modul/gacha/index.js` (§9.17).
+- `kartusambut.js` — gambar sambutan member baru; dipakai `_inti/grup.js`; memakai `kartuteks.js` dan `ikon` dari `akun/kartu.js`.
 - `kartuteks.js` — font + teks jadi path vektor (opentype.js); dipakai `modul/sistem/kartu.js` dan `modul/akun/kartu.js`.
 - `apicadangan.js` — klien API cadangan; dipakai modul `hd`, `rembg`, dan `ai`.
 - `cariprogram.js` — pencari program lokal; dipakai modul `hd` dan `rembg`.
@@ -307,6 +308,7 @@ Kenapa penting:
 | `balasan.js` | balasan angka pemain | `playerReply`, `finishRegister`, `finishGenderChange` (gender `.daftar`/`.setgender`, bansos slot, verifikasi jual organ; `entry.data.ubah` membedakan ganti gender) |
 | `alias.js` | semua alias (helper murni) | `ALIAS_PERINTAH`, `ALIAS_MENU`, `MENU_SEMUA`, `aliasTeks`, `masalah`; §9.16 |
 | `datafumo.js` | SATU sumber data fumo (helper murni) | `DAFTAR_FUMO` (edit di sini untuk tambah/ubah fumo: nama, tier, hp/atk/def/spd, serangan), `FUMO`, `POOL`, `TIER` (rata-rata tier), `SERANGAN`, `TIER_URUT`, `seranganFumo`; §9.17 |
+| `kartusambut.js` | gambar sambutan (helper murni) | `buatKartuSambut({ latar, foto, nama, bot })` → JPEG; §9.13 |
 | `kartuteks.js` | teks kartu gambar (helper murni) | `fonts`, `bersih` (buang glyph tak dikenal), `lebar`, `teks` |
 | `apicadangan.js` | klien API cadangan (helper murni) | `postGambar`, `chatOpenAI`, `chatGemini`, `isImg`, `bersih`, `parseParam`, `cariGambar`. Key API dibersihkan dari semua pesan galat (`bersih`) |
 | `cariprogram.js` | cari program lokal (helper murni) | `cariProgram` (urutan: nilai `pengaturan.ini` → `tools/` → PATH), `ROOT` |
@@ -488,7 +490,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | `.translate` langsung biasa tanpa pilihan, atau gagal | normal bila jatah habis/0, belum `.daftar`, atau AI tidak disiapkan; gagal biasa = cek internet, log `❌ .translate biasa gagal` (endpoint Google tidak resmi bisa membatasi); AI gagal = log `⚠️ .translate AI gagal`; `translate/index.js`; §9.13 |
 | `.perbaiki` ditolak / gagal / tidak membalas | `perbaiki/index.js`; wajib `.daftar` (`NEED_DAFTAR`); AI belum disiapkan (tanpa Ollama dan API cadangan kosong) = `❌ AI belum disiapkan`; jatah habis/0 = `limit.teksHabis` (batas `limit_perbaiki_harian`); teks > `perbaiki_maks_karakter` ditolak; AI sibuk/gagal = jatah tidak berkurang; log `⚠️ .perbaiki AI gagal` / `✍️ .perbaiki via=…`; §9.13 |
 | AFK tidak muncul/tidak dicabut | `_inti/afk.js` (`afkOnMessage`), `handle()` langkah 3; `afk.json`; balasan muncul saat orang AFK ditag atau pesannya di-reply |
-| Sambutan member baru | `_inti/grup.js` (`welcomeMembers`); event di `start()`; `.sambutmember` di `grup/index.js`; `sambutmember.png` |
+| Sambutan member baru | `_inti/grup.js` (`welcomeMembers`); event di `start()`; `.sambutmember` di `grup/index.js`; gambar: `_inti/kartusambut.js`; latar `sambutmember.jpg`/`.png` (tidak ada = kartu bawaan); nama di kartu: `namaMember` (`_inti/grup.js`); log `⚠️ Sambutan: kartu gambar gagal` |
 | `.antilink` tidak menghapus | `_inti/keamanan.js` (`antilinkGuard`, `hasLink`, `commandWithAllowedLink`/`LINK_CMDS`); `handle()` langkah 4 mengirim `cmd` yang sudah diterjemahkan alias; bot harus admin grup. Perintah resmi pembawa link (`LINK_CMDS`: `.dl`, `.dla`, `.play`, `.spotify`, `.ig`, `.yt`, `.tt`, `.fb`, `.x`, `.nnd`, `.pin`, `.pixiv`, `.danbooru`, `.gelbooru`, `.tg`, `.tambahkegrup` khusus link `chat.whatsapp.com`) tidak dihapus bila pesan memuat `https?://`; pesan bukan perintah (mis. `.situs.com`) dan perintah lain tetap dihapus. Deteksi ketat: semua domain ber-TLD (`j.co`, `bit.ly/abc`), skema apa pun, `www.`, penyamaran `[dot]`/`(.)`; nama file umum (`data.json`, `sticker.webp`) dikecualikan |
 | `.bungkam` tidak menghapus pesan orangnya | `bungkamGuard` (`_inti/keamanan.js`, dipanggil `handle()` langkah 4); bot harus admin grup; orang itu harus ada di `config.json: bungkam[<grup>]` (`.listbungkam`), cocok lewat nomor **atau** LID (`senderIds`); admin/owner/bot sendiri dilewati; galat `getMeta` = tidak menghapus (fail-open), log `⚠️ .bungkam: …`; log `🤐 .bungkam: pesan dari … dihapus`; §9.13 |
 | `.antispam` tidak memperingatkan/mengeluarkan | `antispamGuard` (`_inti/keamanan.js`); grup harus ada di `config.json: antiSpam`; pesan harus identik (`kunciPesan`: teks dinormalisasi, atau hash file stiker/gambar/video/audio) dan > `antispam_batas_sama` dalam `antispam_jendela_detik`; admin/owner/`fromMe`/reaksi tidak dihitung; pesan ber-link di grup `.antilink` dihapus antilink lebih dulu (tidak sampai antispam); kick butuh bot admin (bukan admin → log `⚠️ .antispam: … bot bukan admin grup`, pemberitahuan 1×/5 menit); state di memori (`spamState`), hilang saat restart; log `🚨 .antispam: peringatan` / `🚪 .antispam: … dikeluarkan`; §9.13 |
@@ -624,7 +626,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
 Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 
-- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.86-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
+- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.89-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
 - **Versi menu**: diambil dari `BOT_VERSION` di `virgobot.js` (dipakai `buildMenu`, `buildMenuFull`, dan `.info`), bukan dari `package.json`; angkanya harus disamakan manual di tiga tempat (§1 butir 14).
 - **Menu `.ragnamok`** bertuliskan "Spam nomor orang dengan stiker jomok" padahal perintahnya hanya membalas penolakan bercanda. Sengaja dibiarkan (§1 butir 2).
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.

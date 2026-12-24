@@ -1,6 +1,8 @@
 // modul/_inti/grup.js — helper admin grup dan sambutan member baru.
 // Di-require langsung oleh virgobot.js (bukan modul perintah). core.X = fungsi/variabel milik file lain, dibaca saat dipakai.
 
+const { buatKartuSambut } = require('./kartusambut')
+
 module.exports = (core) => {
 const { REPLY_DELAY_MAX, REPLY_DELAY_MIN, fs, loadConf, log, num, rand, sleep } = core
 // ===== Helper admin grup =====
@@ -38,6 +40,16 @@ async function getMemberPp(sock, p) {
   return null
 }
 
+// Kandidat nama member baru, urut prioritas. Event "member masuk" sering tidak membawa nama,
+// jadi dicari juga dari pesan yang pernah terlihat dan akun .daftar; terakhir nomor HP (LID bukan nomor).
+function namaMember(p) {
+  const nums = participantNums(p)
+  let akun = ''
+  try { akun = core.userData[core.userFind(nums)]?.nama } catch (e) { log(`⚠️ Sambutan: ${e.message}`) }
+  const pn = [p.phoneNumber, p.id, p.jid].find((j) => String(j || '').endsWith('@s.whatsapp.net'))
+  return [p.notify, p.name, p.verifiedName, ...nums.map((n) => core.pushNames.get(n)), akun, pn && `+${num(pn)}`]
+}
+
 async function welcomeMembers(sock, update) {
   const { id: jid, action, participants } = update || {}
   if (action !== 'add' || !jid) return
@@ -63,9 +75,12 @@ async function welcomeMembers(sock, update) {
       let image = null
       const imgPath = WELCOME_IMAGE_CANDIDATES.find((f) => fs.existsSync(f))
       if (imgPath) try { image = fs.readFileSync(imgPath) } catch {}
-      if (set.gambar === 'pp') {
-        const pp = await getMemberPp(sock, p)
-        if (pp) image = pp
+      const pp = await getMemberPp(sock, p)
+      if (set.gambar === 'pp' && pp) image = pp
+      else {
+        // Gagal menggambar (mis. npm install belum dijalankan): gambar polos / teks tetap terkirim
+        try { image = await buatKartuSambut({ latar: image, foto: pp, nama: namaMember(p), bot: core.BOT_NAME }) }
+        catch (e) { log(`⚠️ Sambutan: kartu gambar gagal: ${e.message.split('\n')[0]}`) }
       }
       await sock.sendMessage(jid, image ? { image, caption: body, mentions: [p.id] } : { text: body, mentions: [p.id] })
       log(`👋 Sambutan terkirim di ${jid}`)
