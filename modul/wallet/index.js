@@ -87,7 +87,7 @@ async function cmdTopSultan(c) {
   const list = daftarTotal().sort((a, b) => b.total - a.total || a.r.daftar - b.r.daftar).slice(0, 10)
   if (!list.length) return c.reply('👑 Belum ada pemain terdaftar.')
   const medal = ['🥇', '🥈', '🥉']
-  return c.reply(`👑 *TOP SULTAN*\n${THIN}\nTotal uang = wallet + bank (tabungan & deposito):\n` + list.map((x, i) => `${medal[i] || `${i + 1}.`} ${x.r.nama || 'Pengguna'} — ${rp(x.total)}`).join('\n'))
+  return c.reply(`👑 *TOP SULTAN*\n${THIN}\nTotal uang = wallet + bank:\n` + list.map((x, i) => `${medal[i] || `${i + 1}.`} ${x.r.nama || 'Pengguna'} — ${rp(x.total)}`).join('\n'))
 }
 
 async function cmdTopBottom(c) {
