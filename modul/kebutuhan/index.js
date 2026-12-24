@@ -146,21 +146,46 @@ module.exports = (api) => {
     }
   }
 
+  // Tukang parkir: tiap .toko ada peluang `toko_parkir_peluang`% tukang parkir menghampiri.
+  // Wallet >= `toko_parkir_biaya` -> dipotong sebesar biaya; wallet lebih kecil -> hanya info, tidak ada yang dipotong.
+  // Arwah tidak dikenai (mereka tidak bisa belanja). Hasil lotre ditentukan dan wallet diubah dulu, baru balasan dikirim.
+  const angka = (x, def) => (Number.isFinite(Number(x)) ? Number(x) : def)
+  function tukangParkir(me) {
+    const { THIN, judolGet, log, pinjolSettle, pinjolTail, rp, userSave } = api.core
+    const peluang = clamp(angka(v().toko_parkir_peluang, 10), 0, 100)
+    const biaya = Math.floor(clamp(angka(v().toko_parkir_biaya, 2000), 0, 100000000))
+    if (peluang <= 0 || biaya <= 0) return ''
+    if (judolGet(me.key)?.sudahmati) return ''
+    if (Math.random() * 100 >= peluang) return ''
+    const pr = pinjolSettle(me.key)
+    if (me.rec.wallet < biaya) {
+      log(`🅿️ .toko ${me.key}: tukang parkir membiarkan (saldo ${me.rec.wallet} < ${biaya})`)
+      return `🅿️ *TUKANG PARKIR*\n${THIN}\nAda tukang parkir menghampirimu, tapi melihat kamu terlihat bokek (saldo ${rp(me.rec.wallet)}), kamu dibiarkan lewat. Tidak ada yang dipotong.` + pinjolTail(pr) + `\n\n`
+    }
+    me.rec.wallet -= biaya
+    userSave()
+    log(`🅿️ .toko ${me.key}: tukang parkir memotong ${biaya}`)
+    return `🅿️ *TUKANG PARKIR*\n${THIN}\nTukang parkir menghampirimu dan minta uang parkir.\n💸 Dipotong: ${rp(biaya)}\n💰 Saldo: ${rp(me.rec.wallet)}` + pinjolTail(pr) + `\n\n`
+  }
+
   async function cmdToko(c) {
-    const { THIN, rp } = api.core
+    const { THIN, playerSelf, rp } = api.core
+    const me = await playerSelf(c)
+    if (!me.key) return c.reply(api.NEED_DAFTAR)
+    const parkir = tukangParkir(me)
     const fmt = (list) => list.map((x) => `▸ *${x.nama}* (\`${x.id}\`) — ${rp(x.harga)} · +${x.isi}% ${x.jenis === 'makanan' ? 'lapar' : 'haus'}`).join('\n')
-    return c.reply(`🛒 *TOKO MAKANAN & MINUMAN*\n${THIN}\n🍽️ *Makanan*\n${fmt(ITEM.filter((x) => x.jenis === 'makanan'))}\n\n💧 *Minuman*\n${fmt(ITEM.filter((x) => x.jenis === 'minuman'))}\n${THIN}\n▸ *.beli <nama> [jumlah]* — beli, masuk inventori\n▸ *.makan <item>* — makan dari inventori\n▸ *.minum <item>* — minum dari inventori\n▸ *.kondisi* — cek bar lapar/haus & inventori`)
+    return c.reply(parkir + `🛒 *TOKO MAKANAN & MINUMAN*\n${THIN}\n🍽️ *Makanan*\n${fmt(ITEM.filter((x) => x.jenis === 'makanan'))}\n\n💧 *Minuman*\n${fmt(ITEM.filter((x) => x.jenis === 'minuman'))}\n${THIN}\n▸ *.beli <nama> [jumlah]* — beli, masuk inventori\n▸ *.makan <item>* — makan dari inventori\n▸ *.minum <item>* — minum dari inventori\n▸ *.kondisi* — cek bar lapar/haus & inventori`)
   }
 
   async function cmdBeli(c) {
     const { THIN, judolGet, log, pinjolSettle, pinjolTail, playerSelf, rp } = api.core
+    const me = await playerSelf(c)
+    if (!me.key) return c.reply(api.NEED_DAFTAR)
     const toks = String(c.arg || '').split(/\s+/).filter(Boolean)
     const item = cariItem(toks[0])
     if (!item) return c.reply(`🛒 Gunakan: *.beli <nama> [jumlah>*\nLihat daftar di *.toko*`)
     const qty = toks[1] ? api.parseAmount(toks[1]) : 1
     if (!qty || qty < 1 || qty > QTY_MAKS) return c.reply(`❌ Jumlah tidak valid (1-${QTY_MAKS}). Contoh: *.beli nasi 2*`)
-    const me = await playerSelf(c)
-    if (!me.key) return c.reply(api.NEED_DAFTAR)
     if (judolGet(me.key)?.sudahmati) return c.reply('💀 Kamu sudah meninggal dunia. Arwah tidak perlu makan dan minum.')
     const pr = pinjolSettle(me.key)
     const total = item.harga * qty
@@ -176,16 +201,16 @@ module.exports = (api) => {
     return c.reply(`✅ *BELI BERHASIL*\n${THIN}\nKamu membeli *${qty} ${item.nama}*.\n💸 Total: ${rp(total)}\n💰 Saldo: ${rp(me.rec.wallet)}\n🎒 Inventori ${item.nama}: ${r.s.inventori[item.id]}` + pinjolTail(pr))
   }
 
-  function cmdKonsumsi(c, jenis) {
+  async function cmdKonsumsi(c, jenis) {
     const { THIN, judolGet, log, playerSelf } = api.core
     const cmd = jenis === 'makanan' ? '.makan' : '.minum'
+    const me = await playerSelf(c)
+    if (!me.key) return c.reply(api.NEED_DAFTAR)
     const toks = String(c.arg || '').split(/\s+/).filter(Boolean)
     const item = cariItem(toks[0])
     if (!item) return c.reply(`Gunakan: *${cmd} <item>* (lihat *.toko* dan inventori di *.kondisi*)`)
     if (item.jenis !== jenis) return c.reply(`❌ *${item.nama}* itu ${item.jenis}, pakai *.${item.jenis === 'makanan' ? 'makan' : 'minum'} ${item.id}*.`)
     return (async () => {
-      const me = await playerSelf(c)
-      if (!me.key) return c.reply(api.NEED_DAFTAR)
       if (judolGet(me.key)?.sudahmati) return c.reply('💀 Kamu sudah meninggal dunia. Arwah tidak bisa makan atau minum.')
       const now = Date.now()
       const r = periksa(me.key, now)

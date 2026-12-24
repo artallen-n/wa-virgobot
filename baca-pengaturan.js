@@ -143,6 +143,9 @@ const DEFS = [
   ['haus_durasi_jam', 72, 1, 720, false],
   ['kondisi_peringatan_persen', 40, 1, 99, true],
   ['kondisi_peringatan_jeda_menit', 30, 0, 1440, false],
+  // .toko (modul/kebutuhan): tukang parkir. Peluang muncul tiap .toko (persen 0-100, desimal boleh; 0 = mati) dan biaya parkir (rupiah)
+  ['toko_parkir_peluang', 10, 0, 100, false],
+  ['toko_parkir_biaya', 2000, 0, 100000000, true],
   // .kerja (modul/kerja): jendela jam mulai (jam lokal bot), jam selesai, durasi maksimum (jam)
   ['kerja_jam_mulai', 4, 0, 23, true],
   ['kerja_jam_selesai', 8, 1, 24, true],

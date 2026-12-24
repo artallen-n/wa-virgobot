@@ -142,15 +142,15 @@ module.exports = (api) => {
   async function cmdAset(c) {
     const { PENGATURAN, judolGet, log, pinjolSettle, pinjolTail, playerSelf, rp, THIN, userSave, WALLET_MAX } = api.core
     const { arg, reply } = c
+    // Semua penggunaan .aset (termasuk melihat pasar) khusus pemain yang sudah .daftar.
+    const me = await playerSelf(c)
+    if (!me.key) return reply(api.NEED_DAFTAR)
     const toks = String(arg || '').split(/\s+/).filter(Boolean)
     const sub = (toks[0] || '').toLowerCase()
     const now = Date.now()
     updateMarket(now)
 
     if (!sub) return reply(usage())
-
-    const me = await playerSelf(c)
-    if (!me.key) return reply(api.NEED_DAFTAR)
 
     if (sub === 'milik' || sub === 'saya' || sub === 'portofolio') {
       const bag = load().players[me.key]?.holdings || {}
