@@ -1,7 +1,6 @@
 // modul/sistem/kartu.js — gambar kartu .ping (PNG). Bukan modul perintah (loader hanya memuat modul/<nama>/index.js).
-// Teks diubah jadi path vektor (opentype.js) lalu dirender sharp, jadi hasilnya sama di Windows/Linux
-// tanpa perlu memasang font di sistem. Font: Plus Jakarta Sans (OFL) di aset/font/.
-const path = require('path')
+// Teks digambar lewat ../_inti/kartuteks.js (dipakai bersama kartu .profile).
+const { fonts, bersih, lebar, teks } = require('../_inti/kartuteks')
 
 const W = 1200
 const H = 800
@@ -11,32 +10,6 @@ const WARNA = {
   latar: '#FFFFFF', tinta: '#1F1730', redup: '#675E7A', garis: '#E8E2F1', lintasan: '#EEE8F7',
   merek: '#A478D6', merekTua: '#6D43A8', malam: '#2C1C4A', bintang: '#C9ACEC', kabut: '#B9AAD6',
   awas: '#B26B00', bahaya: '#B3261E',
-}
-
-let fontCache = null
-let opentype = null
-function fonts() {
-  if (fontCache) return fontCache
-  opentype = require('opentype.js')
-  const muat = (n) => opentype.loadSync(path.join(__dirname, '..', '..', 'aset', 'font', `PlusJakartaSans-${n}.ttf`))
-  fontCache = { 400: muat('Regular'), 600: muat('SemiBold'), 700: muat('Bold'), 800: muat('ExtraBold') }
-  return fontCache
-}
-
-// Buang karakter yang tidak ada di font (emoji, huruf hias) supaya tidak jadi kotak kosong
-const bersih = (s, f) => [...String(s)].filter((c) => f.charToGlyphIndex(c) > 0).join('').replace(/\s+/g, ' ').trim()
-const lebar = (s, size, w = 400) => fonts()[w].getAdvanceWidth(s, size)
-
-function teks(x, y, str, { size = 28, w = 400, warna = WARNA.tinta, rata = 'kiri', maks = 0 } = {}) {
-  const f = fonts()[w]
-  let s = bersih(str, f)
-  if (maks && lebar(s, size, w) > maks) {
-    while (s && lebar(s + '…', size, w) > maks) s = s.slice(0, -1)
-    s = s.trimEnd() + '…'
-  }
-  const l = lebar(s, size, w)
-  const x0 = rata === 'kanan' ? x - l : x
-  return `<path d="${f.getPath(s, x0, y, size).toPathData(1)}" fill="${warna}"/>`
 }
 
 // Rasi Virgo: [asensio rekta (jam), deklinasi (derajat), jari-jari titik]

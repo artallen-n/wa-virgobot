@@ -1217,3 +1217,15 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Pengaturan baru** (`[kebutuhan]`, total 130 kunci = 110 angka + 20 teks): `toko_parkir_peluang` (bawaan 10, rentang 0–100, desimal boleh) dan `toko_parkir_biaya` (bawaan 2000, bulat 0–100000000). Dibaca tiap `.toko` lewat `core.PENGATURAN.v`, nilai di file baru berlaku setelah restart. Pengguna lama harus menyalin dua baris dari `pengaturan.contoh.ini` ke `pengaturan.ini`; kalau tidak, bot memberi satu peringatan `⚠️ pengaturan.ini tidak memuat kunci ...` dan memakai bawaan (10% / Rp2.000).
 - **Verifikasi:** `node --check` `virgobot.js`, `baca-pengaturan.js`, dan semua `modul/**/*.js` lulus; `pengaturan.contoh.ini` bersih = 130 kunci, 0 peringatan. Simulasi tiga modul dengan `api` tiruan: 38 cek lulus (semua 10 jalur `kebutuhan` + 5 jalur `aset` + 3 jalur `kerja` untuk pemain tanpa akun = `NEED_DAFTAR`; peluang 100% memotong tepat 2000; wallet 1500 tidak dipotong; wallet tepat 2000 jadi 0; arwah tidak dikenai; peluang 0 / biaya 0 = tidak pernah muncul dalam 200 percobaan; peluang 10% terukur 9,70% dari 20.000 percobaan dan wallet berkurang persis sebanyak kejadian; alur beli/makan/kondisi/aset/kerja pemain terdaftar tetap normal). Belum diuji di WhatsApp sungguhan.
 - **Versi:** 1.5.81 alpha → **1.5.82 alpha**.
+
+## 9.38 Kartu gambar `.profile` (1.5.84 alpha)
+
+- **Tampilan:** PNG 1600×900. Kiri: logo rasi Virgo + nama bot (`nama_bot`), foto bulat (siluet bila tidak ada; abu-abu + label Almarhum bila meninggal), nama pemain di bawah foto, kotak Level | XP + bar. Kanan: grid 2 kolom (3 kolom bila lebih dari 6 isian, maks. 9), medali berbentuk chip, pajangan fumo, bio maks. 3 baris. Sisa ruang panel kanan dibagi rata sesuai isi; efek latar (`efekKartu`, `kilau`, `titik`) digambar sendiri sebagai SVG.
+- **XP:** angka kedua = `api.level.xpFor(level + 1)`; bar menunjukkan kemajuan di dalam level saat ini. Tanpa modul level, hanya XP yang tampil.
+- **Teks:** emoji/huruf yang tidak ada di Plus Jakarta Sans tidak digambar. Caption memuat nama asli, serta medali/pajangan/bio bila di gambar tidak utuh.
+- **Data:** `profileCardData` mengambil isi baris `profileLine` modul lain (bagian setelah `: `). Kalau format baris itu berubah, sesuaikan juga di sini.
+- **Cadangan:** render gagal = balasan teks lama (`profileText`).
+- **Berbagi kode:** pembantu teks `.ping` dipindah ke `_inti/kartuteks.js`; keluaran `.ping` diuji identik byte per byte.
+- **Aset:** Tabler Icons 3.56.0 (MIT) di `aset/ikon/`.
+- **1.5.85:** tata letak dirapikan (nama di bawah foto, kotak level, efek latar, ruang kosong).
+- **1.5.86:** almarhum = seluruh kartu dipudarkan, bingkai foto gelap, tanpa kilau. Isian yang tidak utuh (termasuk Level/XP/Gender) ditulis di caption lewat `terpotong.info`; bio terpotong diberi petunjuk di kartu. XP tidak lagi dipotong `| 0` (minus di atas 2,1 miliar), di kartu maupun versi teks.

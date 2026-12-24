@@ -1,6 +1,7 @@
 // modul/akun/index.js — dipindahkan dari virgobot.js. Data & mesin permainan tetap di file utama (api.core).
 const { aliasTeks } = require('../_inti/alias')
 const limit = require('../_inti/limitharian')
+const { buatKartuProfil } = require('./kartu')
 module.exports = (api) => {
 const core = api.core
 
@@ -18,7 +19,7 @@ const profileText = (rec, dead, isOwnerRole, key) =>
   const utangLine = utang > 0
     ? `💳 Utang: ${rp(utang)}${utangBank && utangPinjol ? ` (bank ${rp(utangBank)} + pinjol ${rp(utangPinjol)})` : utangBank ? ' (bank)' : ' (pinjol)'}\n`
     : ''
-  return `👤 *PROFIL*\n${THIN}\n📛 Username: ${rec.nama || 'Pengguna'}\n⚧️ Gender: ${rec.gender}\n🎖️ Role: ${isOwnerRole ? 'Owner' : 'Anggota'}\n💰 Wallet: ${rp(rec.wallet)}\n📈 Level: ${rec.level | 0} (${rec.xp | 0} XP)\n` +
+  return `👤 *PROFIL*\n${THIN}\n📛 Username: ${rec.nama || 'Pengguna'}\n⚧️ Gender: ${rec.gender}\n🎖️ Role: ${isOwnerRole ? 'Owner' : 'Anggota'}\n💰 Wallet: ${rp(rec.wallet)}\n📈 Level: ${rec.level | 0} (${Math.floor(Number(rec.xp) || 0)} XP)\n` +
   utangLine +
   (totalSpin > 0 ? `🎰 Main slot: ${totalSpin} kali\n` : '') +
   (j?.sudahvasektomi ? '🩺 Vasektomi: Sudah\n' : '') +
@@ -28,6 +29,59 @@ const profileText = (rec, dead, isOwnerRole, key) =>
   ((key && api.medali?.profileLine(key)) ? `${api.medali.profileLine(key)}\n` : '') + // baris medali (modul medali)
   (dead ? '☠️ Status: *Almarhum*\n' : '') +
   `${THIN}\n📝 Bio:\n${rec.bio || 'Belum ada bio.'}`
+}
+
+// Isi kartu gambar .profile (tata letak di ./kartu.js). Sumber datanya sama dengan profileText.
+function profileCardData(rec, dead, isOwnerRole, key, foto) {
+  const { BOT_NAME, bankLoanState, pinjolState, rp } = core
+  const j = key ? core.judolGet(key) : null
+  const totalSpin = Math.max(0, Math.floor(Number(j?.totalSpin) || 0))
+  const utangBank = j?.bank?.pinjaman?.aktif ? Math.max(0, bankLoanState(j.bank.pinjaman).tagihan) : 0
+  const utangPinjol = j?.pinjol?.aktif ? Math.max(0, pinjolState(j.pinjol).tagihan) : 0
+  // Baris modul lain berbentuk "emoji Label: isi" -> ambil isinya saja
+  const nilaiBaris = (s) => (s ? String(s).slice(String(s).indexOf(': ') + 2) : '')
+  const gender = String(rec.gender || '-')
+  const info = [
+    { ikon: gender === 'Cowok' ? 'gender-male' : gender === 'Cewek' ? 'gender-female' : 'gender-bigender', label: 'Gender', nilai: gender },
+    { ikon: 'award', label: 'Role', nilai: isOwnerRole ? 'Owner' : 'Anggota' },
+    { ikon: 'wallet', label: 'Wallet', nilai: rp(rec.wallet) },
+  ]
+  const streak = !dead && key ? nilaiBaris(api.wallet?.profileLine(key)) : ''
+  if (streak) info.push({ ikon: 'flame', label: 'Streak Daily', nilai: streak })
+  if (totalSpin > 0) info.push({ ikon: 'device-gamepad-2', label: 'Main slot', nilai: `${totalSpin} kali` })
+  if (utangBank + utangPinjol > 0) {
+    const asal = utangBank && utangPinjol ? 'bank + pinjol' : utangBank ? 'bank' : 'pinjol'
+    info.push({ ikon: 'credit-card', label: `Utang (${asal})`, nilai: rp(utangBank + utangPinjol) })
+  }
+  const rpg = nilaiBaris(key && api.rpg?.profileLine(key)).replace(/🪙 (\d+)/, '$1 koin').replace(/ · Tim .*$/, '')
+  if (rpg) info.push({ ikon: 'sword', label: 'Fumo RPG', nilai: rpg })
+  if (j?.sudahvasektomi) info.push({ ikon: 'heartbeat', label: 'Vasektomi', nilai: 'Sudah' })
+  const level = rec.level | 0
+  const medali = nilaiBaris(key && api.medali?.profileLine(key))
+  return {
+    bot: BOT_NAME,
+    nama: rec.nama || 'Pengguna',
+    foto,
+    mati: dead,
+    level,
+    xp: Math.floor(Number(rec.xp) || 0), // bukan `| 0`: XP di atas 2,1 miliar akan jadi minus
+    xpAwal: api.level?.xpFor(level) ?? null,
+    xpNaik: api.level?.xpFor(level + 1) ?? null,
+    info,
+    medali: medali ? medali.split(', ') : [],
+    pajangan: nilaiBaris(key && api.gacha?.profileLine(key)).split(' | ').join(', '),
+    bio: rec.bio || '',
+  }
+}
+
+// Caption hanya melengkapi yang tidak tampil utuh di gambar (dipotong, atau berisi emoji/huruf yang tidak ada di font)
+function profileCaption(data, terpotong) {
+  const baris = [`👤 *Profil ${data.nama}*`]
+  for (const { label, nilai } of terpotong.info) baris.push(`▸ ${label}: ${nilai}`)
+  if (terpotong.medali) baris.push(`🎖️ Medali: ${data.medali.join(', ')}`)
+  if (terpotong.pajangan) baris.push(`🧸 Plushie: ${data.pajangan}`)
+  if (terpotong.bio) baris.push(`📝 Bio:\n${data.bio}`)
+  return baris.join('\n')
 }
 
 async function fetchProfilePic(sock, jids) {
@@ -101,10 +155,21 @@ async function cmdProfile(c) {
   jids.push(...(rec.nomor ? [`${rec.nomor}@s.whatsapp.net`] : []), ...rec.ids.filter((id) => id !== rec.nomor).map((id) => `${id}@lid`))
   const own = !!me.key && key === me.key
   const pr = own ? pinjolSettle(key) : null // sebelum profileText supaya saldo yang tampil sudah setelah auto-debet
-  const caption = profileText(rec, !!judolGet(key)?.sudahmati, playerIsOwner(rec) || (!!t.none && isOwner), key) + (own ? pinjolTail(pr) : '')
+  const dead = !!judolGet(key)?.sudahmati
+  const isOwnerRole = playerIsOwner(rec) || (!!t.none && isOwner)
+  const tail = own ? pinjolTail(pr) : ''
   const pic = await fetchProfilePic(sock, jids)
   log(`👤 .profile ${rec.nama} (${key})${pic ? '' : ' tanpa foto'}`)
-  return send(pic ? { image: pic, caption } : { text: caption }, { quoted: msg })
+  try {
+    const data = profileCardData(rec, dead, isOwnerRole, key, pic)
+    const { png, terpotong } = await buatKartuProfil(data)
+    return await send({ image: png, caption: profileCaption(data, terpotong) + tail }, { quoted: msg })
+  } catch (e) {
+    // Gambar gagal (mis. npm install belum dijalankan): tetap balas versi teks
+    log(`⚠️ .profile: kartu gambar gagal, kirim teks: ${e.message}`)
+    const caption = profileText(rec, dead, isOwnerRole, key) + tail
+    return send(pic ? { image: pic, caption } : { text: caption }, { quoted: msg })
+  }
 }
 
 async function cmdSetbio(c) {
