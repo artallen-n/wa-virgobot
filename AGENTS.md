@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **60 modul fitur**, **119 kunci `pengaturan.ini`** (99 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.640 baris, versi menu `1.5.76 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **60 modul fitur**, **119 kunci `pengaturan.ini`** (99 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.640 baris, versi menu `1.5.77 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---

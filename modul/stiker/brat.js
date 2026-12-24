@@ -110,41 +110,32 @@ function pecahTeks(teks) {
   return { paragraf, dibuang, jumlahKata: paragraf.reduce((n, p) => n + p.length, 0) }
 }
 
-// Ambil `n` kata pertama, baris ketikan tetap dipertahankan
-function ambilKata(paragraf, n) {
-  const hasil = []
-  for (const p of paragraf) {
-    if (n <= 0) break
-    hasil.push(p.slice(0, n))
-    n -= p.length
-  }
-  return hasil
-}
-
 function susunBaris(font, paragraf, ukuran, lebarKotak, potong) {
   const spasi = font.lebar(' ') * ukuran
   const baris = []
+  let no = 0 // nomor urut kata asli (potongan dari satu kata panjang memakai nomor yang sama)
   for (const p of paragraf) {
     let isi = []; let pakai = 0
     const tutup = () => { if (isi.length) baris.push(isi); isi = []; pakai = 0 }
-    const tambah = (kata, w) => {
+    const tambah = (kata, w, nomor) => {
       if (isi.length && pakai + spasi + w > lebarKotak) tutup()
       pakai += (isi.length ? spasi : 0) + w
-      isi.push({ kata, w })
+      isi.push({ kata, w, no: nomor })
     }
     for (const kata of p) {
+      const nomor = no++
       const w = font.lebar(kata) * ukuran
-      if (w <= lebarKotak) { tambah(kata, w); continue }
+      if (w <= lebarKotak) { tambah(kata, w, nomor); continue }
       if (!potong) return null
       let bagian = ''
       for (const ch of kata) {
         if (bagian && font.lebar(bagian + ch) * ukuran > lebarKotak) {
-          tambah(bagian, font.lebar(bagian) * ukuran)
+          tambah(bagian, font.lebar(bagian) * ukuran, nomor)
           tutup()
           bagian = ch
         } else bagian += ch
       }
-      tambah(bagian, font.lebar(bagian) * ukuran)
+      tambah(bagian, font.lebar(bagian) * ukuran, nomor)
     }
     tutup()
   }
@@ -178,7 +169,7 @@ function tataLetak(paragraf) {
     isi.forEach((k, j) => {
       // kata terakhir ditempel ke tepi kanan lewat tw supaya rata persis (kerning ikut terhitung)
       const kanan = isi.length > 1 && j === isi.length - 1
-      kata.push({ teks: k.kata, x: kanan ? `${W - tepiX}-tw` : String(Math.round(x)), dasar })
+      kata.push({ teks: k.kata, x: kanan ? `${W - tepiX}-tw` : String(Math.round(x)), dasar, no: k.no })
       x += k.w + jeda
     })
   })
@@ -186,8 +177,10 @@ function tataLetak(paragraf) {
 }
 
 // Render satu gambar 512x512 (PNG). `jalankan(args)` = pemanggil ffmpeg.
-async function renderPng(jalankan, prefix, paragraf, blur, output) {
-  const { W, ukuran, kata } = tataLetak(paragraf)
+// `tata` = hasil tataLetak(); `sampai` = hanya kata ber-nomor < sampai yang digambar (posisi & ukuran tetap sama dengan teks lengkap).
+async function renderPng(jalankan, prefix, tata, blur, output, sampai = Infinity) {
+  const { W, ukuran, kata: semua } = tata
+  const kata = semua.filter((k) => k.no < sampai)
   const fontTmp = `tmp/${prefix}.ttf` // path relatif tanpa ':' supaya aman di filter ffmpeg (Windows)
   if (!fs.existsSync(fontTmp)) fs.copyFileSync(muatFont().file, fontTmp)
   const filters = kata.map((k, i) => {
@@ -203,7 +196,7 @@ async function renderPng(jalankan, prefix, paragraf, blur, output) {
 
 async function buatBrat(jalankan, prefix, paragraf, blur, output) {
   const png = `tmp/${prefix}.png`
-  await renderPng(jalankan, prefix, paragraf, blur, png)
+  await renderPng(jalankan, prefix, tataLetak(paragraf), blur, png)
   await jalankan(['-y', '-v', 'error', '-i', png, '-c:v', 'libwebp', '-lossless', '0', '-q:v', '90', output])
 }
 
@@ -213,12 +206,13 @@ function aturWaktu(jumlahKata, jedaMs) {
   return { jeda, ulangAkhir: Math.max(1, Math.floor(TAHAN_AKHIR_MS / jeda)) }
 }
 
-// Stiker animasi: tiap frame menambah satu kata, frame terakhir ditahan
+// Stiker animasi: tiap frame menambah satu kata di posisi akhirnya (tata letak & ukuran font dihitung sekali dari teks lengkap), frame terakhir ditahan
 async function buatBratVid(jalankan, prefix, paragraf, blur, jedaMs, output, maxBytes) {
   const n = paragraf.reduce((t, p) => t + p.length, 0)
   const { jeda, ulangAkhir } = aturWaktu(n, jedaMs)
   const frame = (i) => `tmp/${prefix}_f${String(i).padStart(3, '0')}.png`
-  for (let i = 0; i < n; i++) await renderPng(jalankan, prefix, ambilKata(paragraf, i + 1), blur, frame(i))
+  const tata = tataLetak(paragraf)
+  for (let i = 0; i < n; i++) await renderPng(jalankan, prefix, tata, blur, frame(i), i + 1)
   for (let i = 0; i < ulangAkhir - 1; i++) fs.copyFileSync(frame(n - 1), frame(n + i))
   for (const q of [80, 55, 30]) {
     await jalankan(['-y', '-v', 'error', '-framerate', `1000/${jeda}`, '-i', `tmp/${prefix}_f%03d.png`,
