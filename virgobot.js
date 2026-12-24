@@ -76,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.75 alpha'
+const BOT_VERSION = '1.5.76 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -743,6 +743,7 @@ modApi.core = {
   get CONF() { return CONF },
   get DL_TIMEOUT_MS() { return DL_TIMEOUT_MS },
   get DL_WAIT_MS() { return DL_WAIT_MS },
+  get cmdTimeout() { return cmdTimeout },
   get FFMPEG_TIMEOUT_MS() { return FFMPEG_TIMEOUT_MS },
   get FINAL_MAX_BYTES() { return FINAL_MAX_BYTES },
   get FPS_DEFAULT() { return FPS_DEFAULT },

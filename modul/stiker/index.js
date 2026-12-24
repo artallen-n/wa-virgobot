@@ -1,10 +1,11 @@
-// modul/stiker/index.js — Stiker: .s .sd .sbs* .sc* .sa/.sad .smix/.smixd .smeme/.smemed .swm dan pengaturannya (.setpack .setlimitsa .setfps .setsmix)
+// modul/stiker/index.js — Stiker: .s .sd .sbs* .sc* .sa/.sad .smix/.smixd .smeme/.smemed .brat/.bratvid .swm dan pengaturannya (.setpack .setlimitsa .setfps .setsmix)
 // Dipindahkan dari virgobot.js tanpa perubahan perilaku. Modul ini dimuat otomatis oleh loader (folder modul/).
 // "direct": perintah dijalankan langsung dengan konteks lengkap (sock, msg, m, jid, isGroup, isOwner, realOwner, from, text, first, arg, cmd,
 // send, reply, react, submit, cutNotice) dan galatnya ditangani sama seperti perintah inti. Fungsi/variabel inti diambil lewat api.core.
 const { downloadMediaMessage } = require('@whiskeysockets/baileys')
 const fs = require('fs')
 const pino = require('pino')
+const brat = require('./brat')
 
 module.exports = (api) => {
   const core = api.core
@@ -1082,7 +1083,59 @@ module.exports = (api) => {
     return reply(v === 'timpa' ? '✅ .smix: suara asli video/stiker *dicampur* dengan audio kiriman.' : '✅ .smix: suara asli video/stiker *dibuang*, hanya audio kiriman.')
   }
 
+  // ===== .brat / .bratvid: stiker teks (mesin di ./brat.js) =====
+  // Teks pesan yang di-reply (dipakai bila perintah tidak diberi teks)
+  function quotedText(m) {
+    const raw = (m.extendedTextMessage || m.imageMessage || m.videoMessage || m.documentMessage)?.contextInfo?.quotedMessage
+    const q = core.unwrapDoc(raw?.ephemeralMessage?.message || raw)
+    return String(q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || q?.documentMessage?.caption || '').trim()
+  }
+
+  // .brat .bratvid
+  async function cmd_brat(mctx) {
+    const { cmd, first, from, m, msg, react, reply, send, submit, text } = mctx
+    const { FFMPEG_TIMEOUT_MS, FINAL_MAX_BYTES, PENGATURAN, addExif, cleanTmp, cmdTimeout, execFileP, loadConf, log, secs, uid } = core
+    const set = PENGATURAN.v
+    const video = cmd === '.bratvid'
+    let isi = text.trim().slice(first.length).trim()
+    // Angka blur = "|angka" di paling akhir; tanda | lain dianggap bagian dari teks
+    let blur = 0
+    const mb = isi.match(/\|\s*(\d+(?:[.,]\d+)?)\s*$/)
+    if (mb) {
+      blur = Number(mb[1].replace(',', '.'))
+      isi = isi.slice(0, mb.index).trim()
+    }
+    if (!isi) isi = quotedText(m)
+    if (!isi) return reply(`Gunakan: *${cmd} <teks>* atau *${cmd} <teks>|<blur>*\nContoh: ${cmd} halo dunia|4\nBlur 0-${set.brat_blur_maks} (tanpa angka = tidak blur). Bisa juga reply pesan teks dengan *${cmd}*.`)
+    if (blur > set.brat_blur_maks) return reply(`❌ Blur maksimal ${set.brat_blur_maks}.`)
+    if (isi.length > set.brat_maks_karakter) return reply(`❌ Teks terlalu panjang (${isi.length} karakter). Maksimal ${set.brat_maks_karakter}.`)
+    return submit(async () => {
+      const tAll = Date.now()
+      const prefix = `brat_${uid()}`
+      const outF = `tmp/${prefix}.webp`
+      log(`🟩 ${cmd} (blur ${blur}) untuk ${from}`)
+      try {
+        const { paragraf, dibuang, jumlahKata } = brat.pecahTeks(isi)
+        if (!jumlahKata) return await reply('❌ Tidak ada huruf yang bisa ditulis (emoji tidak didukung).')
+        if (video && jumlahKata > set.bratvid_maks_kata) return await reply(`❌ Terlalu banyak kata (${jumlahKata}). Maksimal ${set.bratvid_maks_kata}.`)
+        const jalankan = (args) => execFileP('ffmpeg', args, { timeout: cmdTimeout(FFMPEG_TIMEOUT_MS), killSignal: 'SIGKILL' })
+        if (video) await brat.buatBratVid(jalankan, prefix, paragraf, blur, set.bratvid_jeda_ms, outF, FINAL_MAX_BYTES - 2000) // sisakan ruang EXIF
+        else await brat.buatBrat(jalankan, prefix, paragraf, blur, outF)
+        const conf = loadConf()
+        await addExif(outF, conf.pack, conf.author, '🤖')
+        await send({ sticker: fs.readFileSync(outF) }, { quoted: msg })
+        if (dibuang) await reply('ℹ️ Emoji/karakter yang tidak didukung font dilewati.')
+        log(`✅ ${cmd} terkirim, total ${secs(tAll)} dtk`)
+      } catch (e) {
+        log(`❌ ${cmd} gagal: ${String(e.stderr || e.message).trim().split('\n')[0]}`)
+        await reply(`❌ Gagal ${cmd}, coba lagi dengan teks yang lebih pendek.`).catch(() => {})
+      } finally { cleanTmp(prefix); await react('') }
+    })
+  }
+
   const HANDLERS = {
+    '.brat': cmd_brat,
+    '.bratvid': cmd_brat,
     '.smix': cmd_smix,
     '.smixd': cmd_smix,
     '.setsmix': cmd_setsmix,
@@ -1129,6 +1182,12 @@ _1:1 melar_
 _1:1 potong tengah_
 ▸ *.sc* / *.scd* — tanpa suara / ${cf.fps} fps (6 dtk)
 ▸ *.sca* / *.scad* — bersuara / bersuara ${cf.fps} fps (${cf.limitSa} dtk)
+
+_Teks brat_
+▸ *.brat <teks>|<blur>* — stiker teks hitam latar putih
+▸ *.bratvid <teks>|<blur>* — animasi, teks muncul per kata
+   Angka blur opsional (tanpa angka = 0). Contoh: .brat halo dunia|4
+   Bisa juga reply pesan teks.
 
 _Meme & nama pack_
 ▸ *.smeme <atas>|<bawah>* — meme dari gambar, video, GIF, atau stiker

@@ -51,6 +51,10 @@ const DEFS = [
   ['pudin_maks_detik', 300, 5, 3600, true],
   ['burikin_maks_detik', 300, 5, 3600, true],
   ['tunggu_audio_smix_detik', 60, 10, 600, false],
+  ['brat_blur_maks', 20, 0, 50, true],
+  ['brat_maks_karakter', 200, 1, 300, true],
+  ['bratvid_maks_kata', 30, 2, 60, true],
+  ['bratvid_jeda_ms', 500, 100, 2000, true],
   // status (modul/status, mode aman)
   ['status_aman_jeda_min_detik', 5, 0, 600, false],
   ['status_aman_jeda_maks_detik', 20, 0, 600, false],

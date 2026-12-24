@@ -1154,3 +1154,12 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Tidak diubah:** medali Bos Daget tetap menghitung total daget yang pernah dibuat (event, tidak dikurangi saat batal); `.resetakun`/`.deluser` tetap tidak menyentuh `data_redeem.json`.
 - **Versi:** 1.5.74 alpha → **1.5.75 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).
 - **Verifikasi:** `node --check` semua file JS lulus. Belum diuji di WhatsApp.
+
+## 9.33 Stiker `.brat` & `.bratvid` (1.5.76 alpha)
+
+- **File:** mesin `modul/stiker/brat.js` (helper murni), perintah `cmd_brat` di `modul/stiker/index.js`. Teks dari argumen, atau dari pesan yang di-reply.
+- **Blur:** hanya `|<angka>` di paling akhir (mis. `.brat halo dunia|4`); tanpa angka = 0. `|` lain dianggap teks, jadi `.brat`/`.bratvid` tidak mendukung `<pack>|<author>` (pakai pack global, atau `.swm`).
+- **Tata letak:** latar putih 512x512, teks hitam rata kiri-kanan, ukuran font terbesar yang muat; lebar huruf dibaca dari tabel `cmap`/`hmtx` font. Huruf tanpa glyph (emoji) dibuang dan pengguna diberi tahu.
+- **Font:** `brat.ttf` (opsional di folder bot) → Arial Narrow → Arial dimampatkan 82% → Liberation/DejaVu → `meme.ttf`. Font disalin ke `tmp/` supaya path di filter ffmpeg tidak memuat `:` (Windows).
+- **`.bratvid`:** satu frame per kata (teks disusun ulang tiap kata), frame terakhir ditahan 1,5 dtk, loop. Jeda `bratvid_jeda_ms` dipersingkat bila total > 10 dtk.
+- **Verifikasi:** `node --check`; simulasi modul dengan core tiruan di Linux (ffmpeg 6.1). Belum diuji di WhatsApp maupun Windows.
