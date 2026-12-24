@@ -56,6 +56,9 @@ medali.json
 data_redeem.json
 status.json
 limit_harian.json
+aset.json
+kebutuhan.json
+kerja.json
 
 # Sisa penulisan data (makeJsonStore) & file data yang rusak/tercadangkan
 *.json.tmp

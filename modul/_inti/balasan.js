@@ -145,7 +145,7 @@ async function playerReply(c, gKey) {
       const who = core.playerMention(rec, mention)
       const persen = core.revivePersenTeks(res.peluang)
       core.log(`${res.berhasil ? '✨' : '🕯️'} .revive ${payerKey} -> ${targetKey}: dana ${res.dana}, peluang ${persen}%, ${res.berhasil ? 'hidup kembali' : 'gagal'}`)
-      if (res.berhasil) { try { core.medaliCatat?.(payerKey, 'revive'); core.medaliSync?.(targetKey) } catch {} }
+      if (res.berhasil) { try { core.medaliCatat?.(payerKey, 'revive'); core.medaliSync?.(targetKey); core.kebutuhanReset?.(targetKey) } catch {} }
       const body = (res.berhasil ? core.REVIVE_OK_TEXT : core.REVIVE_GAGAL_TEXT).replace('{nama}', who) +
         `\n\n🔮 Persembahan: ${core.rp(res.dana)} (peluang berhasil ${persen}%)\n💰 Saldo kamu: ${core.rp(res.saldo)}`
       return await c.send({ text: body, mentions: mention ? [mention] : [] }, { quoted: c.msg })

@@ -187,12 +187,16 @@ module.exports = (api) => {
     }
 
     if (h) return c.reply(`${view(h, true)}\nMasih ada tangan. *.bj hit* / *.bj stand* / *.bj batal*`)
-    const amount = api.parseAmount(sub)
-    if (!amount) return c.reply(`🃏 *BLACKJACK*\n${api.THIN}\n*.bj <taruhan>* atau *.blackjack <taruhan>* (min ${api.rp(MIN_BET)})\n*.bj hit* ambil kartu, *.bj stand* berhenti, *.bj batal* hanya mengembalikan setengah taruhan.\nTimeout 60 detik dianggap kalah. Blackjack bayar 3:2. Bandar berhenti di 17.`)
+    const allIn = sub === 'all'
+    const amount = allIn ? Math.floor(Number(me.rec.wallet) || 0) : api.parseAmount(sub)
+    if (allIn && amount <= 0) return c.reply('❌ Walletmu kosong, tidak ada yang bisa dipertaruhkan.')
+    if (!amount) return c.reply(`🃏 *BLACKJACK*\n${api.THIN}\n*.bj <taruhan>* atau *.bj all* (all in seluruh saldo), min ${api.rp(MIN_BET)}\n*.bj hit* ambil kartu, *.bj stand* berhenti, *.bj batal* hanya mengembalikan setengah taruhan.\nTimeout 60 detik dianggap kalah. Blackjack bayar 3:2. Bandar berhenti di 17.`)
+    if (allIn && amount < MIN_BET) return c.reply(`❌ Saldo tidak cukup untuk all in. Taruhan minimal ${api.rp(MIN_BET)}, saldo kamu ${api.rp(amount)}.`)
     if (amount < MIN_BET) return c.reply(`❌ Taruhan minimal ${api.rp(MIN_BET)}.`)
     if (api.judolGet(me.key)?.sudahmati) return c.reply(api.DEAD_TEXT.taruhan)
     if (me.rec.wallet < amount) return c.reply(`❌ Saldo tidak cukup. Saldo kamu ${api.rp(me.rec.wallet)}.`)
     if (!(await api.warnJudi(c, me.key))) return
+    if (allIn && Math.floor(Number(api.userData[me.key]?.wallet) || 0) !== amount) return c.reply('⚠️ Walletmu berubah saat peringatan tadi. Ulangi perintahnya supaya all-in memakai saldo terbaru.')
     if (me.rec.wallet < amount) return c.reply(`❌ Saldo tidak cukup. Saldo kamu ${api.rp(me.rec.wallet)}.`)
     const en = api.wager.enter(me.key, GAME)
     if (!en.ok) return c.reply(en.error === 'dead' ? api.DEAD_TEXT.taruhan : `❌ Kamu masih ada taruhan *${en.game}* yang belum selesai.`)
@@ -217,7 +221,7 @@ module.exports = (api) => {
     menuOrder: 10,
     menuGroup: '⚔️ Duel & taruhan',
     menus: {
-      game: `▸ *.bj <taruhan>* — blackjack lawan bandar, min Rp1.000 (perlu .daftar) · *.bj hit/stand/batal*`,
+      game: `▸ *.bj <taruhan>* — blackjack lawan bandar, min Rp1.000 (perlu .daftar) · *.bj all* (all in) · *.bj hit/stand/batal*`,
     },
     cmds: ['.bj'],
     run,

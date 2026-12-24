@@ -135,6 +135,18 @@ const DEFS = [
   ['rpg_pvp_hadiah_harian', 10, 0, 1000, true],
   ['rpg_tim_item_maks', 2, 0, 4, true],
   ['rpg_material_harian', 30, 0, 1000, true],
+  // .aset (modul/aset): langkah pembaruan harga (menit) dan pengali gejolak harga (persen)
+  ['aset_langkah_menit', 10, 1, 1440, true],
+  ['aset_gejolak_persen', 100, 10, 500, false],
+  // lapar & haus (modul/kebutuhan): durasi bar penuh sampai 0 (jam), ambang & jeda peringatan di grup
+  ['lapar_durasi_jam', 168, 1, 720, false],
+  ['haus_durasi_jam', 72, 1, 720, false],
+  ['kondisi_peringatan_persen', 40, 1, 99, true],
+  ['kondisi_peringatan_jeda_menit', 30, 0, 1440, false],
+  // .kerja (modul/kerja): jendela jam mulai (jam lokal bot), jam selesai, durasi maksimum (jam)
+  ['kerja_jam_mulai', 4, 0, 23, true],
+  ['kerja_jam_selesai', 8, 1, 24, true],
+  ['kerja_maks_jam', 12, 1, 24, true],
   // peluncur (dipakai batas-ram.ps1; di sini hanya divalidasi supaya salah ketik ketahuan)
   ['ram_maks_gb', 4, 0.5, 1024, false],
   ['cpu_maks_persen', 33, 1, 100, true],

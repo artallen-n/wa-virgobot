@@ -346,6 +346,7 @@ module.exports = (api) => {
       hiburan: `▸ *.fc* (alias ${aliasTeks('.fc', { tebal: true, pemisah: ' / ' })}) — lempar koin (tanpa .daftar)
 ▸ *.fc @user* — tantang pemain lempar koin, gratis (tanpa .daftar)
 ▸ *.fc @user <taruhan>* — tantang bertaruh (min Rp1.000, kedua pemain perlu .daftar)
+▸ *.fc @user all* — all-in: taruhan seluruh wallet penantang (lawan harus punya saldo ≥ itu)
    Lawan menjawab *.fc terima/tolak* · penantang bisa *.fc batal*
 ▸ *.kerangajaib <tanya>* — tanya kerang ajaib
 ▸ *.apelbusuk* — kirim tautan video

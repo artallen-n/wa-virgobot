@@ -76,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.78 alpha'
+const BOT_VERSION = '1.5.81 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -416,6 +416,7 @@ const intiCore = {
   get translateGo() { return modApi.translate?.go },
   get medaliCatat() { return modApi.medali?.catat }, // dipakai ritual .revive (medali Necromancer)
   get medaliSync() { return modApi.medali?.sync }, // dipakai ritual .revive supaya medali The Zombie langsung tercatat
+  get kebutuhanReset() { return modApi.kebutuhan?.reset }, // dipakai ritual .revive supaya bar lapar/haus penuh lagi
   get gamePending() { return gamePending },
   get getMeta() { return getMeta },
   get isAdminP() { return isAdminP },
@@ -691,6 +692,7 @@ modApi.core = {
   get judolGet() { return judolGet },
   get judolLoad() { return judolLoad },
   get judolSave() { return judolSave },
+  get kebutuhanReset() { return modApi.kebutuhan?.reset },
   get normNum() { return normNum },
   get parseAmount() { return parseAmount },
   get parseTargetAmount() { return parseTargetAmount },
@@ -1240,6 +1242,12 @@ async function handle(sock, msg, isOwner) {
   // Balasan angka/pilihan untuk opsi unduhan, .sauce, .nndsearch dan .play (modul/unduh/kit.js). true = pesan sudah dipakai.
   if (modApi.unduh && await modApi.unduh.pending(ctx)) return
   if (modApi.stiker && await modApi.stiker.pending(ctx)) return // balasan audio .smix / .smixd
+
+  // Sedang bekerja (modul/kerja): .copet dan perjudian/taruhan diblokir sampai pekerjaan selesai.
+  if (modApi.kerja && modApi.kerja.blokirCmd?.(cmd)) {
+    const blk = await modApi.kerja.pesanBlokir(ctx)
+    if (blk) return reply(blk)
+  }
 
   // Perintah fitur dari folder modul/<fitur>/index.js (stiker, konversi, unduh, grup, dll.). Dijalankan langsung dengan konteks lengkap;
   // galat dibiarkan naik ke pemanggil handle() seperti perintah inti.

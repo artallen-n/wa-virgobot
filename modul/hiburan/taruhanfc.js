@@ -19,7 +19,7 @@ module.exports = (api, anim = null) => {
   const sessionOf = (ids) => ids.map((id) => byUser.get(id)).find(Boolean) || null
 
   function usage() {
-    return `🪙 *LEMPAR KOIN*\n${api.THIN}\n*.fc* — lempar koin biasa (tidak perlu .daftar)\n*.fc @user* — tantang pemain, gratis: tanpa taruhan, tanpa hadiah, tidak perlu .daftar\n*.fc @user <taruhan>* — tantang pemain bertaruh, min ${api.rp(MIN_BET)}, kedua pemain wajib .daftar. Contoh: .fc @user 5000\nLawan menjawab *.fc terima* / *.fc tolak* (${WAIT_MS / 1000} detik), penantang bisa *.fc batal*.\nPenantang = Kepala, lawan = Ekor.`
+    return `🪙 *LEMPAR KOIN*\n${api.THIN}\n*.fc* — lempar koin biasa (tidak perlu .daftar)\n*.fc @user* — tantang pemain, gratis: tanpa taruhan, tanpa hadiah, tidak perlu .daftar\n*.fc @user <taruhan>* — tantang pemain bertaruh, min ${api.rp(MIN_BET)}, kedua pemain wajib .daftar. Contoh: .fc @user 5000\n*.fc @user all* (atau *.fc all* sebagai reply / *.fc <nomor> all*) — all-in: taruhan = seluruh wallet penantang, lawan wajib punya saldo ≥ itu\nLawan menjawab *.fc terima* / *.fc tolak* (${WAIT_MS / 1000} detik), penantang bisa *.fc batal*.\nPenantang = Kepala, lawan = Ekor.`
   }
 
   // null = bukan urusan taruhan (lempar koin biasa).
@@ -27,17 +27,21 @@ module.exports = (api, anim = null) => {
     const toks = String(c.arg || '').split(/\s+/).filter(Boolean)
     const ctx = c.m?.extendedTextMessage?.contextInfo
     if (toks.length === 1 && VERBS.includes(toks[0].toLowerCase())) return { verb: toks[0].toLowerCase() }
-    // Ada tag: tanpa nominal = gratis; satu nominal (urutan bebas) = taruhan.
+    const isAll = (t) => String(t || '').toLowerCase() === 'all'
+    // Ada tag: tanpa nominal = gratis; satu nominal (urutan bebas) = taruhan; "all" = all-in seluruh wallet penantang.
     if (ctx?.mentionedJid?.length) {
       const rest = toks.filter((t) => !t.startsWith('@'))
+      if (rest.length === 1 && isAll(rest[0])) return { firstTok: '', bet: 0, allIn: true }
       const bet = rest.length === 1 ? api.parseAmount(rest[0]) : 0
       if (bet) return { firstTok: '', bet }
       // Ada angka/"all" yang tidak sah: niatnya bertaruh, jangan diam-diam dijadikan main gratis.
-      if (rest.some((t) => /\d/.test(t) || t.toLowerCase() === 'all')) return { firstTok: '', bet: 0 }
+      if (rest.some((t) => /\d/.test(t) || isAll(t))) return { firstTok: '', bet: 0 }
       return { firstTok: '', bet: 0, free: true }
     }
     // Tanpa tag: "<taruhan>" (lawan dari reply) atau "<nomor> <taruhan>".
+    if (toks.length === 1 && isAll(toks[0])) return ctx?.participant ? { firstTok: '', bet: 0, allIn: true } : { firstTok: '', bet: 0 }
     if (toks.length === 1 && api.parseAmount(toks[0])) return { firstTok: '', bet: api.parseAmount(toks[0]) }
+    if (toks.length === 2 && /^\+?\d{8,}$/.test(toks[0]) && isAll(toks[1])) return { firstTok: toks[0], bet: 0, allIn: true }
     if (toks.length === 2 && /^\+?\d{8,}$/.test(toks[0]) && api.parseAmount(toks[1])) return { firstTok: toks[0], bet: api.parseAmount(toks[1]) }
     return null
   }
@@ -99,10 +103,23 @@ module.exports = (api, anim = null) => {
 
   async function challenge(c, req) {
     if (!c.isGroup) return c.reply('❌ Tantangan lempar koin hanya bisa di grup. *.fc* saja untuk lempar koin biasa.')
-    if (!req.free && !req.bet) return c.reply(usage())
+    const allIn = !!req.allIn
+    if (!req.free && !req.bet && !allIn) return c.reply(usage())
     if (req.bet && req.bet < MIN_BET) return c.reply(`❌ Taruhan minimal ${api.rp(MIN_BET)}.`)
     const me = await api.playerSelf(c)
-    if (req.bet && !me.key) return c.reply(api.NEED_DAFTAR + '\nUntuk main gratis: *.fc @user*.')
+    if ((req.bet || allIn) && !me.key) return c.reply(api.NEED_DAFTAR + '\nUntuk main gratis: *.fc @user*.')
+    let bet = req.bet || 0
+    if (allIn) {
+      // All-in: taruhan = seluruh wallet penantang setelah auto-debet pinjol.
+      const prAll = api.pinjolSettle(me.key)
+      if (api.pinjolAktif(me.key)) return c.reply('❌ Kamu masih punya utang pinjol aktif. Lunasi dulu dengan *.bayarpinjol* sebelum bertaruh.' + api.pinjolTail(prAll))
+      if (api.judolGet(me.key)?.sudahmati) return c.reply(api.DEAD_TEXT.taruhan)
+      const blk = api.kerja?.pesanUntuk?.(me.key)
+      if (blk) return c.reply(blk)
+      bet = Math.floor(Number(api.userData[me.key]?.wallet) || 0)
+      if (bet <= 0) return c.reply('❌ Walletmu kosong, tidak ada yang bisa dipertaruhkan.')
+      if (bet < MIN_BET) return c.reply(`❌ Walletmu ${api.rp(bet)}, kurang dari taruhan minimal ${api.rp(MIN_BET)}.`)
+    }
     const t = await api.findPlayerTarget(c, req.firstTok)
     if (t.error) return c.reply(t.error)
     if (t.none) return c.reply(usage())
@@ -110,7 +127,7 @@ module.exports = (api, anim = null) => {
     const idsB = [...new Set([t.key, api.num(t.jid), api.num(t.mention || '')].filter(Boolean))]
     if (!idsB.length) return c.reply('❌ Lawan tidak dikenali.')
     if (idsB.some((id) => idsA.includes(id))) return c.reply('❌ Tidak bisa melawan diri sendiri.')
-    if (req.bet && !t.key) return c.reply('❌ Lawan belum terdaftar. Taruhan hanya untuk pemain terdaftar (*.daftar*).\nUntuk main gratis: *.fc @user*.')
+    if (bet && !t.key) return c.reply('❌ Lawan belum terdaftar. Taruhan hanya untuk pemain terdaftar (*.daftar*).\nUntuk main gratis: *.fc @user*.')
     const sedangMain = () => {
       if (sessionOf(idsA)) return '❌ Kamu masih punya tantangan lempar koin. *.fc terima*, *.fc tolak*, atau *.fc batal*.'
       if (sessionOf(idsB)) return '❌ Lawanmu masih punya tantangan lempar koin yang belum selesai.'
@@ -121,7 +138,7 @@ module.exports = (api, anim = null) => {
     const opp = t.key ? api.userData[t.key] : null
     const nameA = me.rec?.nama || c.msg?.pushName || 'Pemain'
     const lawan = t.mention ? `@${api.num(t.mention)}` : opp?.nama ? `*${opp.nama}*` : `@${api.num(t.jid)}`
-    const s = { a: me.key, b: t.key, idsA, idsB, bet: req.bet, holdA: null, jid: c.jid, nameA, nameB: opp?.nama || lawan, timer: null }
+    const s = { a: me.key, b: t.key, idsA, idsB, bet, holdA: null, jid: c.jid, nameA, nameB: opp?.nama || lawan, timer: null }
     const kirim = () => {
       store(s)
       arm(s, WAIT_MS)
@@ -129,21 +146,30 @@ module.exports = (api, anim = null) => {
       const info = s.bet ? `Taruhan ${api.rp(s.bet)} tiap orang.` : 'Gratis: tanpa taruhan, tanpa hadiah, tidak perlu .daftar.'
       return c.send({ text: `🪙 *TANTANGAN LEMPAR KOIN*\n${api.THIN}\n*${nameA}* (Kepala) menantang ${lawan} (Ekor).\n${info}\nLawan ketik *.fc terima* atau *.fc tolak* (${WAIT_MS / 1000} detik).`, mentions: t.mention ? [t.mention] : [] }, { quoted: c.msg })
     }
-    if (!req.bet) return kirim()
+    if (!bet) return kirim()
 
-    const bet = req.bet
     const prMe = api.pinjolSettle(me.key)
     if (api.pinjolAktif(me.key)) return c.reply('❌ Kamu masih punya utang pinjol aktif. Lunasi dulu dengan *.bayarpinjol* sebelum bertaruh.' + api.pinjolTail(prMe))
     const prOpp = api.pinjolSettle(t.key)
     if (api.pinjolAktif(t.key)) return c.reply('❌ Lawanmu masih punya utang pinjol aktif. Tantangan tidak bisa dimulai.' + api.pinjolTail(prOpp))
+    const blkMe = api.kerja?.pesanUntuk?.(me.key)
+    if (blkMe) return c.reply(blkMe)
+    if (api.kerja?.pesanUntuk?.(t.key)) return c.reply('❌ Lawanmu sedang bekerja sehingga tidak bisa diajak bertaruh.')
     if (api.judolGet(me.key)?.sudahmati) return c.reply(api.DEAD_TEXT.taruhan)
     if (api.judolGet(t.key)?.sudahmati) return c.reply('💀 Lawanmu sudah meninggal. Arwah tidak bisa diajak bertaruh.')
     if (me.rec.wallet < bet) return c.reply(`❌ Saldo tidak cukup. Saldo kamu ${api.rp(me.rec.wallet)}.`)
-    if (!(api.userData[t.key]?.wallet >= bet)) return c.reply('❌ Saldo lawan tidak cukup untuk taruhan itu.')
+    if (!(api.userData[t.key]?.wallet >= bet)) return c.reply(allIn ? `❌ Saldo lawan tidak cukup untuk menyamai ${api.rp(bet)} (seluruh wallet penantang).` : '❌ Saldo lawan tidak cukup untuk taruhan itu.')
     if (!(await api.warnJudi(c, me.key, (ok) => {
       if (!ok) return c.reply('❎ Tantangan lempar koin dibatalkan.')
       return challenge(c, req) // ulang semua pengecekan setelah peringatan disetujui
     }))) return
+
+    if (allIn) {
+      const bal = Math.floor(Number(api.userData[me.key]?.wallet) || 0)
+      if (bal !== bet) return c.reply('⚠️ Walletmu berubah saat peringatan tadi. Ulangi perintahnya supaya all-in memakai saldo terbaru.')
+      if (api.userData[t.key]?.wallet < bet) return c.reply(`❌ Saldo lawan tidak cukup untuk menyamai ${api.rp(bet)} (seluruh wallet penantang).`)
+      if (me.rec.wallet < bet) return c.reply(`❌ Saldo tidak cukup. Saldo kamu ${api.rp(me.rec.wallet)}.`)
+    }
 
     // Dari sini sampai sesi tersimpan tidak boleh ada await (cek saldo, kunci, simpan harus sekaligus).
     if (sedangMain()) return c.reply(sedangMain())
@@ -181,6 +207,8 @@ module.exports = (api, anim = null) => {
       return playAnim(c, hasilTeks(s, hasil, '🎮 Tanpa taruhan, tanpa hadiah.'))
     }
     const gagal = (text) => { cancel(s); return c.reply(text) }
+    if (api.kerja?.pesanUntuk?.(s.b)) return gagal('❌ Kamu sedang bekerja. Tantangan dibatalkan, taruhan dikembalikan.')
+    if (api.kerja?.pesanUntuk?.(s.a)) return gagal('❌ Penantang sedang bekerja. Tantangan dibatalkan, taruhan dikembalikan.')
     const prMe = api.pinjolSettle(s.b)
     const prA = api.pinjolSettle(s.a)
     if (api.pinjolAktif(s.b) || api.pinjolAktif(s.a)) return gagal('❌ Ada pemain dengan utang pinjol aktif. Tantangan dibatalkan, taruhan dikembalikan.' + api.pinjolTail(prMe) + api.pinjolTail(prA))
