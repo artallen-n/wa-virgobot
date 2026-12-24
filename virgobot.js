@@ -76,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.82 alpha'
+const BOT_VERSION = '1.5.83 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -519,9 +519,9 @@ const intiCore = {
   get webpmux() { return webpmux },
   get withTimeout() { return withTimeout },
 }
-const { fmtUptime, cpuUsage, fmtGB, ramLimitInfo, BAILEYS_VERSION, botCpuUsage, cpuLimitInfo } = require('./modul/_inti/sistem')(intiCore)
+const { fmtUptime, cpuUsage, fmtGB, ramLimitInfo, ramLimitData, BAILEYS_VERSION, botCpuUsage, cpuLimitInfo } = require('./modul/_inti/sistem')(intiCore)
 const infraInti = require('./modul/_inti/infra')(intiCore)
-const { withTimeout, canNotify, shuffle, sentCache, cacheSent, msgRetryCounterCache, refreshSessions, cleanTmp, clearTmp, cleanOldTmp, tmpBytes, ensureDiskRoom, testOwnerSet, ownerAliasSet, testAliasSet, learnAliases, protectedReason, isTestOwnerJids, addTestOwners, collectTestOwnerIds, queue, activeUsers, runQueue, cacheKey, cacheLookup, cacheStore, cacheSweep, cacheInfo, normUrlKey, fileSha256, bufSha, cachedProduce } = infraInti
+const { withTimeout, canNotify, shuffle, sentCache, cacheSent, msgRetryCounterCache, refreshSessions, cleanTmp, clearTmp, cleanOldTmp, tmpBytes, ensureDiskRoom, testOwnerSet, ownerAliasSet, testAliasSet, learnAliases, protectedReason, isTestOwnerJids, addTestOwners, collectTestOwnerIds, queue, activeUsers, runQueue, cacheKey, cacheLookup, cacheStore, cacheSweep, cacheInfo, cacheData, normUrlKey, fileSha256, bufSha, cachedProduce } = infraInti
 const { antilinkGuard, bungkamGuard, antispamGuard, antiTeleponOnCall, setBlacklist, isBlacklisted, normNum, collectTargets, incomingStickers, rememberIncomingSticker, hasLink, whitelist } = require('./modul/_inti/keamanan')(intiCore)
 const { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, makeTgWebp, buildSoundSticker, buildExistingSoundSticker, readSoundSha, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter } = require('./modul/_inti/stiker')(intiCore)
 const { isAllowedUrl, findUrl, listUrlMsg, ytdlpWhy, downloadVideo, ensureWhatsAppVideo, downloadAudio, extractAudio, MAX_PHOTO_MB, tryGalleryFallback, PLAY_WAIT_MS, PLAY_MAX_MIN, playPending, ytSearchPending, clearYtSearch, searchVideosYt, trunc, fmtDur, isYoutubeUrl, clearPlay, fetchSongCover, searchSongsYtm, downloadMusic, ytErrorText, mimeExt, unwrapDoc, resolveMedia, PLATFORMS, DL_WAIT_MS, dlPending, dlAsking, isPlatformUrl, hasDlPending, platformErrorText, fmtWait, oneLine, NND_SEARCH_WAIT_MS, nndSearchPending, clearNndSearch, searchNiconico, SAUCE_WAIT_MS, saucePending, sauceAsking, hasSaucePending, sauceCooldownLeft, sauceCooldownMark, scrubSecret, sauceBuildUpload, traceMoeSearch, traceMoeCaption, sauceNaoSearch, sauceNaoCaption, isSpotifyUrl, spotifyResolve, spotifyPick, delRecords, recordResult } = require('./modul/_inti/unduh')(intiCore)
@@ -811,6 +811,7 @@ modApi.core = {
   get burnMemeAlpha() { return burnMemeAlpha },
   get burnMemeVideo() { return burnMemeVideo },
   get cacheInfo() { return cacheInfo },
+  get cacheData() { return cacheData },
   get cachedProduce() { return cachedProduce },
   get canNotify() { return canNotify },
   get cleanTmp() { return cleanTmp },
@@ -901,6 +902,7 @@ modApi.core = {
   get qrLib() { return qrInti.qrLib },
   get queue() { return queue },
   get ramLimitInfo() { return ramLimitInfo },
+  get ramLimitData() { return ramLimitData },
   get rawArg() { return rawArg },
   get readSoundSha() { return readSoundSha },
   get recordResult() { return recordResult },

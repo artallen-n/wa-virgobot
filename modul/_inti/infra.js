@@ -304,7 +304,25 @@ function cacheSweep() {
   log(`🧹 Cache: ${n} item kedaluwarsa dihapus (bot idle), sisa ${cacheIndex.size} item`)
 }
 
-// Teks untuk .ping
+// Angka cache untuk kartu gambar .ping
+function cacheData() {
+  const mb = (b) => (b / 1048576).toFixed(1)
+  let berikutnya = 'tidak ada item'
+  if (cacheIndex.size || cacheGarbage.length) {
+    const oldest = [...cacheIndex.values()].reduce((a, e) => Math.min(a, e.at), Infinity)
+    const left = oldest + CACHE_TTL_MS - Date.now()
+    if (cacheGarbage.length || left <= 0) berikutnya = botIdle() ? 'sebentar lagi' : 'menunggu bot idle'
+    else berikutnya = `${Math.max(1, Math.ceil(left / 60000))} mnt lagi (saat idle)`
+  }
+  return {
+    item: cacheIndex.size, mb: mb(cacheBytesUsed), maksMb: mb(CACHE_MAX_BYTES),
+    maksItemMb: CACHE_MAX_ITEM_BYTES / 1048576, umurMenit: CACHE_TTL_MS / 60000,
+    hit: cacheStats.hit, miss: cacheStats.miss, skip: cacheStats.skip, evicted: cacheStats.evicted,
+    berikutnya, idle: botIdle(),
+  }
+}
+
+// Teks cadangan .ping (dipakai bila gambar gagal dibuat)
 function cacheInfo() {
   const mb = (b) => (b / 1048576).toFixed(1)
   let next
@@ -364,5 +382,5 @@ async function cachedProduce(label, parts, outF, produce) {
   return false
 }
 
-return { withTimeout, canNotify, shuffle, sentCache, cacheSent, msgRetryCounterCache, refreshSessions, cleanTmp, clearTmp, cleanOldTmp, tmpBytes, ensureDiskRoom, testOwnerSet, ownerAliasSet, testAliasSet, learnAliases, protectedReason, isTestOwnerJids, addTestOwners, collectTestOwnerIds, queue, activeUsers, runQueue, cacheKey, cacheLookup, cacheStore, cacheSweep, cacheInfo, normUrlKey, fileSha256, bufSha, cachedProduce, get running() { return running } }
+return { withTimeout, canNotify, shuffle, sentCache, cacheSent, msgRetryCounterCache, refreshSessions, cleanTmp, clearTmp, cleanOldTmp, tmpBytes, ensureDiskRoom, testOwnerSet, ownerAliasSet, testAliasSet, learnAliases, protectedReason, isTestOwnerJids, addTestOwners, collectTestOwnerIds, queue, activeUsers, runQueue, cacheKey, cacheLookup, cacheStore, cacheSweep, cacheInfo, cacheData, normUrlKey, fileSha256, bufSha, cachedProduce, get running() { return running } }
 }

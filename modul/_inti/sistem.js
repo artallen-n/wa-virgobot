@@ -20,12 +20,11 @@ async function cpuUsage() {
 }
 const fmtGB = (n) => `${(n / 1073741824).toFixed(1)} GB`
 
-// Info batas RAM. Variabel ini hanya diisi batas-ram.ps1 setelah batas berhasil dipasang.
-async function ramLimitInfo() {
+// Batas RAM sebagai angka (null = tidak aktif, used 0 = tidak terbaca)
+async function ramLimitData() {
   const limit = Number(process.env.BOT_RAM_LIMIT_GB)
   const root = Number(process.env.BOT_LAUNCHER_PID)
-  if (!limit || !root) return '🔒 Batas RAM bot: tidak aktif'
-  const head = `🔒 Batas RAM bot: ${limit} GB (aktif)`
+  if (!limit || !root) return null
   try {
     // Jumlahkan memori peluncur dan semua proses turunannya, kecuali proses pengukur ini
     const script = `$all = Get-CimInstance Win32_Process; $ids = @(${root}); ` +
@@ -33,11 +32,19 @@ async function ramLimitInfo() {
       `$ids += @($new | ForEach-Object { $_.ProcessId }) } while ($new.Count); ` +
       `($all | Where-Object { $ids -contains $_.ProcessId } | Measure-Object PrivatePageCount -Sum).Sum`
     const { stdout } = await execFileP('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { timeout: 15000 })
-    const used = Number(stdout.trim())
-    if (!used) throw new Error('kosong')
-    const max = limit * 1073741824
-    return `${head}\n📈 Dipakai bot + proses turunan: ${fmtGB(used)} / ${limit} GB (${Math.round((used / max) * 100)}%)\n🟢 Sisa jatah: ${fmtGB(Math.max(0, max - used))}`
-  } catch { return `${head}\n📈 Pemakaian total: tidak terbaca` }
+    return { limit, used: Number(stdout.trim()) || 0 }
+  } catch { return { limit, used: 0 } }
+}
+
+// Info batas RAM. Variabel ini hanya diisi batas-ram.ps1 setelah batas berhasil dipasang.
+async function ramLimitInfo() {
+  const d = await ramLimitData()
+  if (!d) return '🔒 Batas RAM bot: tidak aktif'
+  const { limit, used } = d
+  const head = `🔒 Batas RAM bot: ${limit} GB (aktif)`
+  if (!used) return `${head}\n📈 Pemakaian total: tidak terbaca`
+  const max = limit * 1073741824
+  return `${head}\n📈 Dipakai bot + proses turunan: ${fmtGB(used)} / ${limit} GB (${Math.round((used / max) * 100)}%)\n🟢 Sisa jatah: ${fmtGB(Math.max(0, max - used))}`
 }
 
 // Versi Baileys yang terpasang (hanya untuk ditampilkan di .ping, '-' kalau tidak terbaca)
@@ -96,5 +103,5 @@ function cpuLimitInfo(cpu) {
     `${pct >= 90 ? '🔴' : '🟢'} Sisa jatah CPU: ${Math.max(0, limit - used).toFixed(1)}%` + (pct >= 90 ? ' (hampir habis, bot bisa melambat)' : '')
 }
 
-return { fmtUptime, cpuUsage, fmtGB, ramLimitInfo, BAILEYS_VERSION, botCpuUsage, cpuLimitInfo }
+return { fmtUptime, cpuUsage, fmtGB, ramLimitInfo, ramLimitData, BAILEYS_VERSION, botCpuUsage, cpuLimitInfo }
 }

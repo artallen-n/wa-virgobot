@@ -205,6 +205,13 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **<kata kunci>:** gejala … → penyebab … → letaknya di `<fungsi>` (`<berkas>`) → cara verifikasi …
 ```
 
+### `.ping` kartu gambar (`modul/sistem/kartu.js`)
+
+- `.ping` memberi reaksi 🏓 (dipakai mengukur waktu kirim), lalu **satu** gambar PNG 1200×800 (3:2) dengan caption. Gambar hanya berisi info krusial; sisanya di caption.
+- Teks dijadikan path vektor lewat `opentype.js` dengan Plus Jakarta Sans (`aset/font/`, OFL), supaya tidak bergantung pada font sistem. Karakter tanpa glyph (emoji, huruf hias di `nama_bot`) dibuang.
+- Angka disusun di `dataKartu()` (`sistem/index.js`), tata letak di `kartu.js`. Info baru untuk `.ping` masuk ke caption di `dataKartu()` (gambar hanya untuk yang krusial) **dan** teks cadangan di `cmd_ping`.
+- Gambar gagal dibuat (mis. belum `npm install`) → balas versi teks, sebabnya di log.
+
 ### `.jualorgan` — sakelar pasar gelap & peluang bertahan hidup (`pengaturan.ini` `[takdir]`)
 
 - **Kunci teks baru `jualorgan_aktif`** (`DEFS_TEKS` di `baca-pengaturan.js`, `pengaturan.contoh.ini` bagian `[takdir]`; bawaan `ya`, jenis `ya`/`tidak`). Jumlah kunci `pengaturan.ini` 102 → **103** (83 angka + 20 teks), `PENGATURAN.v` 128 → **129**, `DEFS_ENV` tetap 26. Restart untuk berlaku (dibaca lewat `core.PENGATURAN.v.jualorgan_aktif`; anggap aktif bila kunci tidak ada, mis. core tiruan lama).

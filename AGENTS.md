@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **63 modul fitur**, **130 kunci `pengaturan.ini`** (110 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.655 baris, versi menu `1.5.82 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **63 modul fitur**, **130 kunci `pengaturan.ini`** (110 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.655 baris, versi menu `1.5.83 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -18,7 +18,7 @@ Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang mem
 |---|---|
 | Runtime | Node.js **20+** (disarankan 22/24), CommonJS (`"type": "commonjs"`) |
 | Pustaka WhatsApp | `@whiskeysockets/baileys` **7.2.4** (versi dikunci; 7.0.2 tidak punya kode `stickerPack`) |
-| Pustaka lain | `sharp` (cover & pratinjau sticker pack Baileys; versi dikunci), `jimp`, `jsqr`, `qrcode`, `qrcode-terminal`, `node-webpmux`, `pino`, `ytmusic-api` |
+| Pustaka lain | `sharp` (cover & pratinjau sticker pack Baileys; versi dikunci), `jimp`, `opentype.js` (teks kartu gambar `.ping`), `jsqr`, `qrcode`, `qrcode-terminal`, `node-webpmux`, `pino`, `ytmusic-api` |
 | Program luar (PATH) | `ffmpeg`, `yt-dlp`, `gallery-dl` (wajib untuk media/unduhan) |
 | Program luar opsional | waifu2x-ncnn-vulkan / realcugan-ncnn-vulkan (`.hd`), `rembg` (`.rembg`), Ollama (`.ai`) |
 | Platform | **Bot ini dibuat untuk Windows**: `start.bat` → `batas-ram.ps1` → `node virgobot.js`. `start.example.sh` **sengaja disediakan** sebagai opsi bila bot dipasang di Linux/Mac (tanpa batas RAM/CPU karena `batas-ram.ps1` khusus Windows). Jaga kedua jalur peluncur tetap berfungsi; fitur baru diutamakan benar di Windows |
@@ -197,7 +197,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `daftargrup/` | .listgrup .keluardarigrup | pengaturan | direct; daftar semua grup bot + `.aktif`/`.nonaktif <nomor>` dari chat pribadi (owner asli); `.keluardarigrup <nomor>` = bot keluar dari grup di daftar terakhir (`sock.groupLeave`), status aktif tetap tercatat sampai `.nonaktif` (grup aktif yang sudah ditinggalkan tetap tampil di daftar); `expose.ubah`; §9.13 |
 | `keamanan/` | .antitlp .antilink .antispam .bungkam .unbungkam .listbungkam .privatebot .testowner .blacklist .unblacklist .listblacklist .whitelist .unwhitelist .listwhitelist | grup, pengaturan | direct; penjaga `_inti/keamanan.js`; `.antilink` lewat `antilinkGuard` mengecualikan perintah resmi ber-link (`commandWithAllowedLink`/`LINK_CMDS`), sedangkan `.situs.com` tetap dihapus; `.whitelist` = batasi chat pribadi (owner, §9.14); `.antispam`/`.bungkam`/`.unbungkam`/`.listbungkam` = admin grup atau owner, hanya grup (gerbang `gerbangAdminGrup`), data di `config.json` (`antiSpam`, `bungkam`), batas antispam di `pengaturan.ini` `[antispam]`; **kecuali `.antispam`**: di chat pribadi khusus owner dan menyalakan `config.json: antiSpamPribadi` (global untuk semua chat pribadi; hukuman blokir kontak, bukan kick); §9.13 |
 | `afk/` | .afk | grup | direct; pengecekan pesan masuk di `_inti/afk.js` (balasan saat ditag atau pesan di-reply) |
-| `sistem/` | .ping .info .dlplatformcepat .setppbot | lainnya, pengaturan | direct; angka dari `_inti/sistem.js`. `.ping` (1×/10 dtk per pengguna) & `.info` untuk semua orang; `.dlplatformcepat` dan `.setppbot` owner. `.setppbot` (alias `.setbotpp`) = ganti foto profil bot dari gambar kirim/reply, dipotong persegi dari tengah (jimp) lalu `sock.updateProfilePicture`; §9.13 |
+| `sistem/` | .ping .info .dlplatformcepat .setppbot | lainnya, pengaturan | direct; angka dari `_inti/sistem.js`. `.ping` membalas **kartu gambar** (`sistem/kartu.js`, font di `aset/font/`; gagal = teks), `.ping` (1×/10 dtk per pengguna) & `.info` untuk semua orang; `.dlplatformcepat` dan `.setppbot` owner. `.setppbot` (alias `.setbotpp`) = ganti foto profil bot dari gambar kirim/reply, dipotong persegi dari tengah (jimp) lalu `sock.updateProfilePicture`; §9.13 |
 | `hiburan/` | .fc .rawr .kontakowner .donasi .sourcecode .apelbusuk .kerangajaib .omkegams .omkegamstl .ragnamok | hiburan, lainnya, rahasia | direct; `.ragnamok` jangan diubah (§1); `.donasi` gambar `qris.jpg`/`qris.png`; `.sourcecode` tautan repo; `.fc` = lempar koin biasa (tanpa `.daftar`); `.fc @user` = tantangan gratis (tanpa `.daftar`); `.fc @user <taruhan>` = bertaruh (kedua pemain `.daftar`); `.fc @user all` / `.fc all` (reply) / `.fc <nomor> all` = all-in taruhan seluruh wallet penantang (lawan wajib punya saldo ≥ itu, dicek ulang setelah peringatan bansos); dua mode tantangan sama-sama perlu `.fc terima/tolak` (`taruhanfc.js`, `api.wager`, `abortPrivate` + `abortGroup` + `abortUser` + `abortAll`); animasi koin `.fc` lewat `koinanim.js` (§9.13); §9.7, §9.13, §9.15 |
 | `iseng/` | .kiss .pat .colek .iseng | hiburan, grup | direct; hanya grup; `.iseng on/off` = admin grup/owner, disimpan di `config.json: isengGroups` (bawaan nonaktif per grup); GIF dari pihak ketiga (nekos.best → waifu.pics) atau lokal `aset/gif/<aksi>/` sesuai `iseng_gif_sumber`, sumber lain jadi cadangan; target bisa reply pesan bot dengan `.<aksi> back` (memori, `iseng_back_menit`); tanpa `.daftar`; §9.13 |
 | `status/` | .statusview .statusreact .statusemoji .statusdl .statusaman | tersembunyi (`.menu status`, owner) | direct; `status.json`; lihat, **reaksi emoji** (Baileys 7.2.4, `bereaksi()`), dan unduh status kontak; §9.8, §9.13 |
@@ -553,7 +553,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | `.tebakangka` tidak merespons angka | `tebakangka/index.js` `onText` (hanya grup; game hilang saat restart) |
 | Menu salah/kosong/urutan | `menus`/`menuOrder`/`menuGroup` di modul terkait; `buildMenu*` + `MENU_ALIASES` di `virgobot.js` |
 | `.bc` tidak terkirim / grup terlewat | `announcement/index.js`; grup harus `.aktif` **dan** ada di `.listbc`; ditolak selama `.privatebot` aktif; §9.13 |
-| `.ping`, `.info` | `sistem/index.js` + `_inti/sistem.js` |
+| `.ping`, `.info` | `sistem/index.js` + `_inti/sistem.js`; gambar `.ping`: `sistem/kartu.js` |
 | `.donasi` gambarnya tidak muncul | `hiburan/index.js` (`cmd_donasi`); taruh `qris.jpg`/`qris.png` di folder utama bot. `qris.jpg` pribadi diabaikan git; `qris.png` di repo cuma placeholder |
 | Login/koneksi/QR/pairing/backup auth | `virgobot.js` bagian "Auth" dan "Koneksi" (`start`, `reconnectLoop`, `backupAuth`, `restoreAuthFromBackup`); pemulihan manual `restore-auth.js` |
 

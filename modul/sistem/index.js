@@ -5,6 +5,7 @@
 const fs = require('fs')
 const { downloadMediaMessage } = require('@whiskeysockets/baileys')
 const { aliasTeks } = require('../_inti/alias')
+const { buatKartuPing } = require('./kartu')
 const { monitorEventLoopDelay } = require('perf_hooks')
 const os = require('os')
 
@@ -28,7 +29,8 @@ module.exports = (api) => {
     const t0 = Date.now()
     const sentAt = tsOf(msg) * 1000
     const delivery = sentAt ? Math.max(0, t0 - sentAt) : null
-    const sent = await sock.sendMessage(jid, { text: '🏓 Pong!' }, { quoted: msg })
+    // Reaksi dipakai untuk mengukur waktu kirim, supaya hasilnya cukup satu pesan gambar
+    try { await sock.sendMessage(jid, { react: { text: '🏓', key: msg.key } }) } catch {}
     const rtt = Date.now() - t0
     // Pengukuran tambahan: lag event loop dan CPU bot berjalan bersamaan dengan pengukuran lain di bawah
     const loopMon = monitorEventLoopDelay({ resolution: 10 })
@@ -76,9 +78,92 @@ module.exports = (api) => {
       `🧱 Sistem: ${os.type()} ${os.release()} (${os.arch()}) | PID ${process.pid}\n` +
       ramLimit + `\n` +
       cpuLimitInfo(botCpu)
-    try { await sock.sendMessage(jid, { text: info, edit: sent.key }) }
-    catch { await sock.sendMessage(jid, { text: info }) }
+    try {
+      const { kartu, keterangan } = await dataKartu({ rtt, delivery, loopMon, loopMs, cpu, cpus, botCpu, mem })
+      await sock.sendMessage(jid, { image: await buatKartuPing(kartu), caption: keterangan }, { quoted: msg })
+    } catch (e) {
+      // Gambar gagal (mis. npm install belum dijalankan): tetap balas versi teks
+      api.log(`⚠️ .ping: kartu gambar gagal, kirim teks: ${e.message}`)
+      await sock.sendMessage(jid, { text: info }, { quoted: msg })
+    }
     return
+  }
+
+  // Susun isi kartu gambar .ping (tata letak di ./kartu.js) dan teks pendampingnya
+  async function dataKartu({ rtt, delivery, loopMon, loopMs, cpu, cpus, botCpu, mem }) {
+    const { BAILEYS_VERSION, BOT_CPU_LIMIT_PERCENT, BOT_DISK_LIMIT_BYTES, BOT_NAME, BOT_VERSION, DL_TIMEOUT_MS, FFMPEG_TIMEOUT_MS, JOB_GAP_MS, MAX_PARALLEL, MAX_QUEUE, PENGATURAN, REPLY_DELAY_MAX, REPLY_DELAY_MIN, TASK_TIMEOUT_MS, ROOT_DIR, activeUsers, cacheData, fmtGB, queue, ramLimitData, tmpBytes } = core
+    const persen = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0)
+    const detik = Math.floor(process.uptime())
+    const hari = Math.floor(detik / 86400); const jam = Math.floor((detik % 86400) / 3600); const menit = Math.floor((detik % 3600) / 60)
+    const uptime = hari ? `${hari} hr ${jam} jam` : jam ? `${jam} jam ${menit} mnt` : `${menit} mnt ${detik % 60} dtk`
+    const rata = loopMs(loopMon.mean)
+
+    const ram = os.totalmem() - os.freemem()
+    const beban = [
+      { label: 'CPU', nilai: `${cpu}%`, persen: cpu, catatan: `${cpus.length} thread` },
+      { label: 'RAM', nilai: `${fmtGB(ram)} / ${fmtGB(os.totalmem())}`, persen: persen(ram, os.totalmem()), catatan: `Node.js memakai ${(mem.rss / 1048576).toFixed(0)} MB` },
+    ]
+    try {
+      const d = await fs.promises.statfs(ROOT_DIR)
+      const pakai = (d.blocks - d.bfree) * d.bsize
+      beban.push({ label: 'Disk', nilai: `${fmtGB(pakai)} / ${fmtGB(d.blocks * d.bsize)}`, persen: persen(pakai, d.blocks * d.bsize), catatan: `Kosong ${fmtGB(d.bavail * d.bsize)}` })
+    } catch {
+      beban.push({ label: 'Disk', nilai: 'tidak terbaca', persen: null })
+    }
+    const tmp = tmpBytes()
+    beban.push({ label: 'Penyimpanan bot', nilai: `${fmtGB(tmp)} / ${fmtGB(BOT_DISK_LIMIT_BYTES)}`, persen: persen(tmp, BOT_DISK_LIMIT_BYTES) })
+
+    // Info pendukung: dikirim sebagai teks bersama gambar
+    const rl = await ramLimitData()
+    const jatahRam = !rl ? 'tidak aktif' : rl.used ? `${fmtGB(rl.used)} / ${rl.limit} GB (${persen(rl.used, rl.limit * 1073741824)}%)` : `${rl.limit} GB (pemakaian tidak terbaca)`
+    const jatahCpu = !BOT_CPU_LIMIT_PERCENT ? 'tidak aktif' : botCpu.tree == null ? `${BOT_CPU_LIMIT_PERCENT}% (pemakaian tidak terbaca)` : `${botCpu.tree.toFixed(1)}% / ${BOT_CPU_LIMIT_PERCENT}%`
+    const k = cacheData()
+    const P = PENGATURAN
+    const ini = !P || !P.ada ? 'tidak terbaca (nilai bawaan)'
+      : `${Number.isFinite(P.jumlah) ? P.jumlah : Object.keys(P.v).length} nilai, ${P.berubah.length} diubah`
+    const keterangan = [
+      `🏓 *Pong!* ${rtt} ms`,
+      '',
+      '*Proses*',
+      `▸ Status: ${k.idle ? 'idle' : 'sedang memproses'} · pengguna aktif ${activeUsers.size}`,
+      `▸ Lag loop: p99 ${loopMs(loopMon.percentile(99))} ms · maks ${loopMs(loopMon.max)} ms`,
+      `▸ CPU Node.js: ${botCpu.node.toFixed(1)}%`,
+      `▸ Heap ${(mem.heapUsed / 1048576).toFixed(0)}/${(mem.heapTotal / 1048576).toFixed(0)} MB · external ${(mem.external / 1048576).toFixed(0)} MB · buffer ${(mem.arrayBuffers / 1048576).toFixed(0)} MB`,
+      `▸ Jatah RAM bot: ${jatahRam}`,
+      `▸ Jatah CPU bot: ${jatahCpu}`,
+      '',
+      '*Cache*',
+      `▸ ${k.item} item · ${k.mb}/${k.maksMb} MB (maks ${k.maksItemMb} MB per item, umur ${k.umurMenit} mnt)`,
+      `▸ Dipakai ulang ${k.hit}x · luput ${k.miss}x · dilewati ${k.skip}x · tergusur ${k.evicted}x`,
+      `▸ Bersih-bersih: ${k.berikutnya}`,
+      '',
+      '*Sistem*',
+      `▸ ${cpus[0]?.model.trim() || 'Prosesor tidak terbaca'}`,
+      `▸ ${os.type()} ${os.release()} (${os.arch()}) · PID ${process.pid}`,
+      `▸ Node ${process.version} · V8 ${process.versions.v8} · Baileys ${BAILEYS_VERSION}`,
+      `▸ pengaturan.ini: ${ini}`,
+      `▸ Batas tugas/unduh/ffmpeg: ${Math.round(TASK_TIMEOUT_MS / 60000)}/${Math.round(DL_TIMEOUT_MS / 60000)}/${Math.round(FFMPEG_TIMEOUT_MS / 60000)} mnt`,
+      `▸ Jeda tugas ${JOB_GAP_MS / 1000} dtk · balas ${REPLY_DELAY_MIN}-${REPLY_DELAY_MAX} ms`,
+      '',
+      '_Batas unduhan dan stiker: ketik .info_',
+    ].join('\n')
+
+    return {
+      keterangan,
+      kartu: {
+        nama: BOT_NAME,
+        versi: BOT_VERSION,
+        latensi: rtt,
+        waktu: `${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' })} WIB`,
+        beban,
+        ringkas: [
+          ['Uptime', uptime],
+          ['Antrean (jalan · tunggu)', `${core.running}/${MAX_PARALLEL} · ${queue.length}/${MAX_QUEUE}`],
+          ['Sampai ke bot', delivery === null ? '-' : `${delivery} ms`],
+          ['Lag event loop', rata === '-' ? '-' : `${rata} ms`],
+        ],
+      },
+    }
   }
 
   // .info — identitas bot + semua batas aktif (pengaturan.ini) + pengaturan WhatsApp (config.json)
