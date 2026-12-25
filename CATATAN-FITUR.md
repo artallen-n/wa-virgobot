@@ -1327,7 +1327,7 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 
 ## 9.48 `.rpg` kartu gambar tema torii (1.5.100 alpha)
 
-- `.rpg` tanpa argumen membalas PNG 1600×900 (`buatKartuRpg` di `modul/rpg/kartu.js`). Kerangka mengikuti kartu `.profile`, temanya merah-putih dengan torii, sakura, ombak seigaiha, dan shide. Subperintah lain tetap teks.
+- `.rpg` tanpa argumen membalas PNG 1600×900 (`buatKartuRpg` di `modul/rpg/kartu.js`). Kerangka mengikuti kartu `.profile`, temanya merah-putih dengan torii, sakura, dan ombak seigaiha. Subperintah lain tetap teks.
 - Data dari `dataKartu` (`rpg/index.js`); info baru masuk ke `statusText` **dan** `dataKartu`. Gambar memuat maks 6 fumo tim; sisanya (bila `rpg_tim_maks` > 6), serta skill/item yang terpotong, ditulis di caption.
 - Gambar gagal dibuat atau dikirim → balas `statusText` seperti biasa (log `⚠️ .rpg: kartu gambar gagal`). Foto profil gagal diambil → siluet.
 - **Versi:** 1.5.99 → **1.5.100 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).

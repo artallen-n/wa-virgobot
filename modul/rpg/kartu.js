@@ -55,9 +55,6 @@ function ombak(x, y, kolom, baris, r, warna, opacity) {
   return out
 }
 
-// Kertas shide (zigzag) yang menggantung di nuki
-const shide = (x, y) => `<path d="M${x} ${y}h16l-9 18h12l-9 18h12l-14 26l3-19h-12l9-18h-12Z" fill="#FFFFFF" stroke="${WARNA.merah}" stroke-width="2" stroke-linejoin="round"/>`
-
 // Bintang digambar sebagai path (font tidak punya glyph bintang)
 function bintang(x, y, r, isi) {
   const p = Array.from({ length: 10 }, (_, i) => {
@@ -117,7 +114,6 @@ async function buatKartuRpg(data) {
   isi.push(ikon('zodiac-virgo', 90, 80, 40, '#FFFFFF'))
   isi.push(pas(158, 112, bersih(data.bot, fonts()[800]) || 'VirgoBot', { size: 36, min: 22, maks: 302, w: 800, warna: WARNA.tinta }))
   isi.push(torii(270, 170, 430, 380))
-  isi.push(shide(138, 264) + shide(386, 264))
   isi.push(`<circle cx="270" cy="392" r="134" fill="#FFFFFF"/><circle cx="270" cy="392" r="134" fill="none" stroke="${WARNA.emas}" stroke-width="5"/>`)
   isi.push(`<circle cx="270" cy="392" r="122" fill="${WARNA.lembut}"/>`)
   const foto = await fotoBulat(sharp, data.foto)
