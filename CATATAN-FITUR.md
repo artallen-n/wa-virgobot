@@ -1324,3 +1324,10 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - Isi gambar hanya yang krusial: versi, mode publik/privat, waktu, runtime (lama aktif, Node.js, Baileys, sistem), dan 6 batas utama. Pembuat, asisten AI, pack, dan author cukup di caption.
 - Dikirim lewat `send` (jeda balas tetap berlaku, sama seperti `.info` versi teks).
 - **Versi:** 1.5.98 → **1.5.99 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).
+
+## 9.48 `.rpg` kartu gambar tema torii (1.5.100 alpha)
+
+- `.rpg` tanpa argumen membalas PNG 1600×900 (`buatKartuRpg` di `modul/rpg/kartu.js`). Kerangka mengikuti kartu `.profile`, temanya merah-putih dengan torii, sakura, ombak seigaiha, dan shide. Subperintah lain tetap teks.
+- Data dari `dataKartu` (`rpg/index.js`); info baru masuk ke `statusText` **dan** `dataKartu`. Gambar memuat maks 6 fumo tim; sisanya (bila `rpg_tim_maks` > 6), serta skill/item yang terpotong, ditulis di caption.
+- Gambar gagal dibuat atau dikirim → balas `statusText` seperti biasa (log `⚠️ .rpg: kartu gambar gagal`). Foto profil gagal diambil → siluet.
+- **Versi:** 1.5.99 → **1.5.100 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).

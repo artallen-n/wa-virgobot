@@ -11,6 +11,7 @@ const { FUMO, seranganFumo, SKILL_KOMBO, skillAktif, biayaUpgrade, biayaMaterial
 const { SLOTS, ITEMS, ITEM_BY_ID, SLOT_BY_ID, MATERIAL_ID, KRISTAL_ID, jenisItem, efekTotal, teksEfek, teksPakai, biayaUpgradeItem, biayaMaterialUpgradeItem } = require('./data-item')
 const { MAPS, cariMap } = require('./data-map')
 const { yokaiMap } = require('./data-yokai')
+const { buatKartuRpg } = require('./kartu')
 
 module.exports = (api) => {
   const core = api.core
@@ -1070,7 +1071,77 @@ module.exports = (api) => {
     if (p.err) return c.reply(p.err)
     const { rec, baru } = recOf(p.me.key)
     if (baru) persist()
-    return c.reply(statusText(p.me, rec))
+    try {
+      const data = dataKartu(p.me, rec)
+      data.foto = await fotoProfil(c, p.me)
+      const { png, terpotong } = await buatKartuRpg(data)
+      return await c.send({ image: png, caption: captionKartu(data, terpotong) }, { quoted: c.msg })
+    } catch (e) {
+      // Gambar gagal dibuat/dikirim: tetap balas status versi teks seperti biasa
+      api.log(`⚠️ .rpg: kartu gambar gagal, kirim teks: ${e.message}`)
+      return c.reply(statusText(p.me, rec))
+    }
+  }
+
+  // ----- Kartu gambar .rpg (tata letak di ./kartu.js; sumber data sama dengan statusText) -----
+  function dataKartu(me, rec) {
+    const v = cfg()
+    const tim = rec.tim.map((n) => {
+      const st = rec.fumo[n]
+      const staminaMaks = st ? staminaMaksFumoOf(st) : v.staminaMaks
+      return {
+        nama: n,
+        tier: FUMO[n]?.tier,
+        level: st?.level || 1,
+        bintang: Math.max(1, Math.min(BINTANG_MAKS, st?.bintang || 1)),
+        bintangMaks: BINTANG_MAKS,
+        hp: st ? hpSekarang(st) : 100,
+        stamina: st ? staminaSekarang(st) : v.staminaMaks,
+        staminaMaks,
+      }
+    })
+    return {
+      bot: core.BOT_NAME,
+      nama: me.rec.nama || 'Pemain',
+      level: rec.rpgLevel,
+      xp: rec.rpgXp,
+      xpButuh: xpRpgButuh(rec.rpgLevel),
+      koin: rec.koin,
+      timMaks: v.timMaks,
+      tim,
+      power: tim.length ? totalTim(rec, rec.tim) : null,
+      skill: skillAktif(rec.tim).map((s) => s.nama),
+      item: (rec.timItem || []).map((id) => ITEM_BY_ID[id]).filter(Boolean).map((it) => it.nama),
+      itemMaks: v.timItemMaks,
+      hadiah: hadiahLevelRpg(rec.rpgLevel + 1),
+    }
+  }
+
+  // Caption melengkapi yang tidak tampil utuh di gambar
+  function captionKartu(data, terpotong) {
+    const baris = [`⚔️ *Fumo RPG — ${data.nama}*`]
+    if (terpotong.tim) for (const f of data.tim.slice(6)) baris.push(`▸ ${f.nama} · Lv ${f.level} ⭐${f.bintang} · ⚡ ${f.stamina}/${f.staminaMaks} · ❤️ ${f.hp}%`)
+    if (terpotong.skill) baris.push(`✨ Skill: ${data.skill.join(', ')}`)
+    if (terpotong.item) baris.push(`🎒 Item tim: ${data.item.join(', ')}`)
+    baris.push('Detail satu fumo: *.rpg stat <nama>*', 'Daftar perintah: *.rpg bantuan*')
+    return baris.join('\n')
+  }
+
+  // Foto profil WhatsApp pemain (null = tidak ada/tidak bisa diambil, kartu memakai siluet)
+  async function fotoProfil(c, me) {
+    const { fetchImageBuffer, withTimeout } = core
+    const k = c.msg?.key || {}
+    let jids = k.fromMe ? [c.sock?.user?.id, c.sock?.user?.lid] : [k.participant, k.participantAlt, ...(c.isGroup ? [] : [k.remoteJid, k.remoteJidAlt])]
+    jids = jids.filter(Boolean).map((j) => String(j).replace(/:\d+@/, '@'))
+    if (me.rec.nomor) jids.push(`${me.rec.nomor}@s.whatsapp.net`)
+    jids.push(...(me.rec.ids || []).filter((id) => id !== me.rec.nomor).map((id) => `${id}@lid`))
+    for (const j of [...new Set(jids)].slice(0, 4)) {
+      try {
+        const url = await withTimeout(c.sock.profilePictureUrl(j, 'image'), 8000, 'Ambil foto profil')
+        if (url) return await withTimeout(fetchImageBuffer(url), 15000, 'Unduh foto profil')
+      } catch {}
+    }
+    return null
   }
 
   async function cmdBantuan(c) {
