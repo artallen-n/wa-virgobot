@@ -2,7 +2,7 @@
 // Teks diubah jadi path vektor (opentype.js) lalu dirender sharp, jadi hasilnya sama di Windows/Linux
 // tanpa perlu memasang font di sistem. Font: Plus Jakarta Sans (OFL) di aset/font/. Skin spreadsheet, terminal & retro memakai
 // DejaVu (aset/font/LICENSE-DejaVu.txt) lewat w: 'mono' | 'monoB' | 'ui' | 'uiB'; dimuat hanya saat dipakai.
-// Skin judol memakai Anton (meme.ttf) lewat w: 'judul'.
+// Skin judol, guild & sim memakai Anton (meme.ttf) lewat w: 'judul'.
 const path = require('path')
 
 let fontCache = null

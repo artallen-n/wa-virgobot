@@ -1,7 +1,9 @@
 // modul/kerja/index.js — kerja serabutan dua sesi: pagi (04.00–09.59) dan sore (15.00–21.59) jam lokal bot.
 // Sesi sore memakai pekerjaan khusus sore dan wajib selesai paling lambat pukul 04.00 (jam kerja dipotong bila tidak cukup).
 // Setelah kerja pagi, sesi sore hari itu ditutup; setelah kerja sore, sesi pagi besoknya ditutup (istirahat 1 sesi).
-// Selama bekerja, .copet dan perjudian/taruhan diblokir lewat guard di virgobot.js + pengecekan di taruhanfc.js.
+// Selama bekerja, .copet, .pancing, .rpg, dan perjudian/taruhan diblokir lewat guard di virgobot.js
+// + pengecekan di taruhanfc.js (.fc) dan rpg/ (adu PvP).
+// Pemain yang meninggal saat bekerja: pekerjaan dibatalkan tanpa upah (batalMati).
 // Data di kerja.json: { "<key>": { id, nama, tarif, jam, upah, mulai, selesai, jid, sesi } }.
 // Riwayat sesi terakhir di kerja_sesi.json: { "<key>": { sesi: "pagi"|"sore", hari: <nomor hari lokal> } }.
 // tarif = upah per jam (rupiah), slot = jumlah maksimal orang yang bisa bekerja di chat/grup yang sama.
@@ -25,7 +27,7 @@ const PEKERJAAN_SORE = [
   { id: 'kurirmalam', nama: 'Kurir Malam', tarif: 80000, slot: 3, ket: 'antar paket malam' },
   { id: 'resepsionis', nama: 'Resepsionis Hotel Malam', tarif: 100000, slot: 2, ket: 'layani tamu hotel' },
 ]
-const BLOKIR = ['.copet', '.slot', '.bj', '.suit', '.ttt', '.balap']
+const BLOKIR = ['.copet', '.slot', '.bj', '.suit', '.ttt', '.balap', '.pancing', '.rpg']
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n))
 const pad2 = (n) => String(n).padStart(2, '0')
 const jamTeks = (ts) => { const d = new Date(ts); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}` }
@@ -139,13 +141,25 @@ module.exports = (api) => {
     }
   }
 
-  // Selesaikan satu pekerjaan SEKARANG (hanya kalau waktunya sudah habis). Saldo diubah dulu, baru kabar dikirim.
+  // Selesaikan satu pekerjaan SEKARANG (kalau waktunya habis atau pekerjanya meninggal). Saldo diubah dulu, baru kabar dikirim.
   function selesaikan(key) {
     const d = load()
     const job = d[key]
     if (!job) return null
     const now = Date.now()
+    // Sudah meninggal (atau bar lapar/haus habis sebelum jam selesai, termasuk saat bot offline): batalkan.
+    if (api.judolGet(key)?.sudahmati) { batal(key, job); return null }
+    const tMati = api.kebutuhan?.matiPada?.(key)
+    if (tMati && tMati <= Math.min(now, job.selesai)) {
+      api.kebutuhan.periksaMati(key)
+      if (api.judolGet(key)?.sudahmati) { if (load()[key]) batal(key, job); return null }
+    }
     if (now < job.selesai) { arm(key, job); return null }
+    return bayar(key, job)
+  }
+
+  function bayar(key, job) {
+    const d = load()
     bersihkanTimer(key)
     const rec = api.userLoad()[key]
     let got = 0
@@ -163,9 +177,29 @@ module.exports = (api) => {
     return job
   }
 
+  // Batalkan pekerjaan karena pekerjanya meninggal: tanpa upah, slot langsung terbuka.
+  function batal(key, job) {
+    bersihkanTimer(key)
+    delete load()[key]
+    persist()
+    api.log(`🛠️ kerja ${key} dibatalkan (meninggal): ${job.nama} ${job.jam} jam`)
+    antriNotif(job.jid, `🛠️ *KERJA DIBATALKAN*\n${api.THIN}\n💀 *${api.userLoad()[key]?.nama || 'Pemain'}* meninggal saat bekerja sebagai *${job.nama}*.\nPekerjaan dibatalkan dan upah tidak dibayarkan.`)
+  }
+
+  // Dipanggil saat pemain meninggal. Pekerjaan yang sudah selesai sebelum waktu kematian tetap digaji.
+  function batalMati(key, waktuMati = Date.now()) {
+    const job = load()[key]
+    if (!job) return
+    if (job.selesai <= waktuMati) bayar(key, job)
+    else batal(key, job)
+  }
+
+  // Timer bangun saat pekerjaan selesai, atau lebih cepat bila bar lapar/haus habis duluan.
   function arm(key, job) {
     bersihkanTimer(key)
-    const ms = Math.max(0, job.selesai - Date.now())
+    const tMati = api.kebutuhan?.matiPada?.(key)
+    const target = tMati ? Math.min(job.selesai, tMati) : job.selesai
+    const ms = Math.max(1000, target - Date.now())
     const t = setTimeout(() => {
       timers.delete(key)
       try { selesaikan(key) } catch (e) { api.log(`⚠️ kerja: gagal menyelesaikan ${key}: ${String(e.message).split('\n')[0]}`) }
@@ -174,20 +208,16 @@ module.exports = (api) => {
     timers.set(key, t)
   }
 
-  // Job yang masih berjalan; bila waktunya sudah lewat, langsung diselesaikan dan dianggap tidak bekerja lagi.
+  // Job yang masih berjalan; bila waktunya sudah lewat atau pekerjanya meninggal, langsung dibereskan.
   function jobAktif(key) {
-    const job = load()[key]
-    if (!job) return null
-    if (Date.now() >= job.selesai) { selesaikan(key); return null }
-    return job
+    if (!load()[key]) return null
+    selesaikan(key)
+    return load()[key] || null
   }
 
-  // Selesaikan semua job yang waktunya sudah lewat supaya slot ikut terbuka.
-  function bersihkanSelesai(now = Date.now()) {
-    const d = load()
-    for (const key of Object.keys(d)) {
-      if (d[key] && now >= d[key].selesai) selesaikan(key)
-    }
+  // Bereskan semua job yang sudah selesai / pekerjanya meninggal supaya slot ikut terbuka.
+  function bersihkanSelesai() {
+    for (const key of Object.keys(load())) selesaikan(key)
   }
 
   // Jumlah pekerja aktif satu jenis pekerjaan di chat/grup yang sama.
@@ -264,9 +294,10 @@ module.exports = (api) => {
   }
 
   function statusTeks(key, job) {
-    return `🛠️ *SEDANG BEKERJA*\n${api.THIN}\nPekerjaan: *${job.nama}*\nSesi: *${job.sesi}*\n⏱️ Durasi: ${job.jam} jam\n🕐 Mulai: ${jamTeks(job.mulai)} · Selesai: ${jamTeks(job.selesai)}\n⏳ Sisa: *${fmtSisa(job.selesai - Date.now())}*\n💰 Upah nanti: *${api.rp(job.upah)}* (masuk otomatis saat selesai)\n${api.THIN}\nSelama bekerja: tidak bisa *.copet* dan berjudi/bertaruh. Minigame lain tetap boleh.`
+    return `🛠️ *SEDANG BEKERJA*\n${api.THIN}\nPekerjaan: *${job.nama}*\nSesi: *${job.sesi}*\n⏱️ Durasi: ${job.jam} jam\n🕐 Mulai: ${jamTeks(job.mulai)} · Selesai: ${jamTeks(job.selesai)}\n⏳ Sisa: *${fmtSisa(job.selesai - Date.now())}*\n💰 Upah nanti: *${api.rp(job.upah)}* (masuk otomatis saat selesai)\n${api.THIN}\nSelama bekerja: tidak bisa *.copet*, *.pancing*, *.rpg*, dan berjudi/bertaruh. Minigame lain tetap boleh.`
   }
 
+  // Hanya daftar pekerjaan sesi yang sedang aktif; di luar jendela jam hanya info jadwal.
   function daftarTeks(jid) {
     const c = cfg()
     const { maksJam } = c
@@ -277,12 +308,19 @@ module.exports = (api) => {
       const slotTeks = terisi >= p.slot ? `slot ${terisi}/${p.slot} PENUH` : `slot ${terisi}/${p.slot}`
       return `${i + 1}. *${p.nama}* (\`${p.id}\`) — ${api.rp(p.tarif)}/jam · ${slotTeks} · _${p.ket}_`
     }
-    const listPagi = PEKERJAAN.map(baris).join('\n')
-    const listSore = PEKERJAAN_SORE.map(baris).join('\n')
     const jendelaPagi = jendelaTeks(c.jamMulai, c.jamSelesai)
     const jendelaSore = jendelaTeks(c.soreMulai, c.soreSelesai)
-    const statusSesi = sesiNow ? `Sesi aktif sekarang: *${sesiNow}*` : 'Sesi aktif sekarang: *tutup*'
-    return `🛠️ *KERJA SERABUTAN*\n${api.THIN}\n${statusSesi}\n\n☀️ *SESI PAGI* (${jendelaPagi})\n${listPagi}\n\n🌙 *SESI SORE* (${jendelaSore}, selesai maks pukul ${pad2(c.soreBatas)}.00)\n${listSore}\n${api.THIN}\n▸ *.kerja <nomor|nama> <jam>* — mulai kerja (1-${maksJam} jam, sesuai sesi yang aktif)\n▸ *.kerja* — status & daftar pekerjaan\n⏰ Jam lokal bot. Sesi pagi ${jendelaPagi} · sesi sore ${jendelaSore} (paling lambat selesai pukul ${pad2(c.soreBatas)}.00).\n💵 Upah = jam × tarif, masuk otomatis saat selesai. Kamu harus benar-benar menunggu.\n👥 Tiap pekerjaan punya slot terbatas di grup ini. Upah tinggi biasanya slotnya sedikit.\n😴 Istirahat 1 sesi: setelah kerja pagi, sesi sore hari itu ditutup; setelah kerja sore, sesi pagi besoknya ditutup.\n🚫 Selama bekerja tidak bisa berjudi/bertaruh dan *.copet*.`
+    const judul = `🛠️ *KERJA SERABUTAN*\n${api.THIN}\n`
+    if (!sesiNow) {
+      return `${judul}⏰ Lowongan sedang *tutup* (sekarang pukul ${jamTeks(now)}).\n\n☀️ Sesi pagi: ${jendelaPagi}\n🌙 Sesi sore: ${jendelaSore}\n${api.THIN}\nDaftar pekerjaan muncul di *.kerja* saat sesi dibuka (jam lokal bot).`
+    }
+    const pagi = sesiNow === 'pagi'
+    const kepala = pagi
+      ? `☀️ *SESI PAGI* (${jendelaPagi})`
+      : `🌙 *SESI SORE* (${jendelaSore}, selesai maks pukul ${pad2(c.soreBatas)}.00)`
+    const list = (pagi ? PEKERJAAN : PEKERJAAN_SORE).map(baris).join('\n')
+    const istirahat = pagi ? 'setelah kerja pagi, sesi sore hari ini ditutup.' : 'setelah kerja sore, sesi pagi besok ditutup.'
+    return `${judul}${kepala}\n${list}\n${api.THIN}\n▸ *.kerja <nomor|nama> <jam>* — mulai kerja (1-${maksJam} jam)\n▸ *.kerja* — status & daftar pekerjaan\n💵 Upah = jam × tarif, masuk otomatis saat selesai. Kamu harus benar-benar menunggu.\n👥 Tiap pekerjaan punya slot terbatas di grup ini. Upah tinggi biasanya slotnya sedikit.\n😴 Istirahat 1 sesi: ${istirahat}\n🚫 Selama bekerja tidak bisa *.copet*, *.pancing*, *.rpg*, dan berjudi/bertaruh. Kalau meninggal, pekerjaan batal tanpa upah.`
   }
 
   async function cmdKerja(c) {
@@ -332,7 +370,7 @@ module.exports = (api) => {
         selesai = now + jam * 3600000
       }
     }
-    bersihkanSelesai(now)
+    bersihkanSelesai()
     const terisi = terisiSlot(p.id, c.jid, now)
     if (terisi >= p.slot) {
       return c.reply(`❌ Slot *${p.nama}* sudah penuh (${terisi}/${p.slot}) di grup ini.\nPilih pekerjaan lain atau tunggu ada yang selesai. Lihat daftar: *.kerja*`)
@@ -347,7 +385,7 @@ module.exports = (api) => {
     log(`🛠️ .kerja ${me.key} ${sesi} ${p.id} ${jam} jam${dipotong ? ` (diminta ${jamDiminta})` : ''}, upah ${upah}`)
     const potongTeks = dipotong ? `\n⚠️ Waktu di sesi sore tidak cukup untuk ${jamDiminta} jam. Jam kerjamu dipotong menjadi *${jam} jam* karena pekerjaan harus selesai paling lambat pukul ${pad2(cc.soreBatas)}.00.` : ''
     const aturanTeks = sesi === 'sore' ? 'Setelah kerja sore, sesi pagi besoknya ditutup.' : 'Setelah kerja pagi, sesi sore hari ini ditutup.'
-    return c.reply(`✅ *MULAI KERJA* (sesi ${sesi})\n${THIN}\nPekerjaan: *${p.nama}* (\`${p.id}\`)\n👥 Slot terisi: ${terisi + 1}/${p.slot}\n⏱️ Total jam kerja: *${jam} jam*${dipotong ? ` (diminta ${jamDiminta} jam)` : ''}\n💵 Tarif: ${rp(p.tarif)}/jam\n💰 Total gaji: *${rp(upah)}*\n🕐 Mulai: ${jamTeks(now)} · Selesai: ${jamTeks(selesai)}${potongTeks}\n${THIN}\nKamu harus menunggu sampai waktu selesai. Gaji masuk otomatis ke wallet saat selesai.\n🚫 Selama bekerja: tidak bisa *.copet* dan berjudi/bertaruh.\n😴 ${aturanTeks}`)
+    return c.reply(`✅ *MULAI KERJA* (sesi ${sesi})\n${THIN}\nPekerjaan: *${p.nama}* (\`${p.id}\`)\n👥 Slot terisi: ${terisi + 1}/${p.slot}\n⏱️ Total jam kerja: *${jam} jam*${dipotong ? ` (diminta ${jamDiminta} jam)` : ''}\n💵 Tarif: ${rp(p.tarif)}/jam\n💰 Total gaji: *${rp(upah)}*\n🕐 Mulai: ${jamTeks(now)} · Selesai: ${jamTeks(selesai)}${potongTeks}\n${THIN}\nKamu harus menunggu sampai waktu selesai. Gaji masuk otomatis ke wallet saat selesai.\n🚫 Selama bekerja: tidak bisa *.copet*, *.pancing*, *.rpg*, dan berjudi/bertaruh.\n😴 ${aturanTeks}`)
   }
 
   function blokirCmd(cmd) { return BLOKIR.includes(cmd) }
@@ -392,6 +430,6 @@ module.exports = (api) => {
     cmds: ['.kerja'],
     run: cmdKerja,
     flush: () => { for (const key of [...timers.keys()]) bersihkanTimer(key) },
-    expose: { sedangKerja: (key) => !!jobAktif(key), pesanUntuk, blokirCmd, pesanBlokir },
+    expose: { sedangKerja: (key) => !!jobAktif(key), pesanUntuk, blokirCmd, pesanBlokir, batalMati },
   }
 }

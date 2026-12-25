@@ -124,6 +124,58 @@ function ytdlpWhy(e) {
   return (hit || lines[lines.length - 1] || String(e?.message || '').split('\n')[0]).slice(0, 300)
 }
 
+// ===== Batas ukuran unduhan yt-dlp =====
+// --max-filesize saja tidak cukup: YouTube diunduh per potongan (baru ditolak setelah mendekati batas), dicek per bagian
+// (video/audio terpisah), tidak berlaku untuk format terfragmen (HLS/DASH), dan yt-dlp tetap keluar "sukses" saat membatalkan.
+// Jadi ada 3 lapis: (1) --match-filters menolak sebelum mengunduh bila ukuran total diketahui, (2) pengawas file di tmp/
+// menghentikan yt-dlp begitu unduhan melewati batas, (3) pesan pembatalan yt-dlp diubah jadi galat "terlalu besar".
+function errTerlaluBesar(maxMb) {
+  const e = new Error(`file terlalu besar (melebihi batas ${maxMb} MB)`)
+  e.tooBig = true
+  return e
+}
+// Total byte yang sudah diunduh untuk satu prefix. Hasil gabungan/konversi tidak dihitung supaya tidak terhitung dobel.
+function ukuranUnduhan(prefix) {
+  let total = 0
+  let names = []
+  try { names = fs.readdirSync('tmp') } catch { return 0 }
+  for (const n of names) {
+    if (!n.startsWith(`${prefix}.`) || n === `${prefix}.mp4` || n === `${prefix}.mp3` || n.includes('.temp.')) continue
+    try { total += fs.statSync(path.join('tmp', n)).size } catch {}
+  }
+  return total
+}
+async function ytdlpBerbatas(args, maxMb, prefix, opts = {}) {
+  const maxBytes = maxMb * 1024 * 1024
+  const { onStdout, ...execOpts } = opts
+  const stop = new AbortController()
+  let lewat = false
+  let selesaiUnduh = false // sudah masuk tahap gabung/konversi
+  let ekor = ''
+  const pantau = (chunk) => {
+    const teks = ekor + chunk.toString()
+    ekor = teks.slice(-200)
+    if (/File is larger than max-filesize|does not pass filter \(filesize/.test(teks)) lewat = true
+    if (/\[(Merger|ExtractAudio)\]/.test(teks)) selesaiUnduh = true
+    onStdout?.(chunk)
+  }
+  const timer = setInterval(() => {
+    if (selesaiUnduh || ukuranUnduhan(prefix) <= maxBytes) return
+    lewat = true
+    stop.abort()
+  }, 1000)
+  try {
+    await execFileP('yt-dlp', [
+      '--match-filters', `filesize<=?${maxBytes} & filesize_approx<=?${maxBytes}`,
+      '--max-filesize', `${maxMb}M`, ...args,
+    ], { ...execOpts, signal: stop.signal, onStdout: pantau })
+  } catch (e) {
+    if (lewat) throw errTerlaluBesar(maxMb)
+    throw e
+  } finally { clearInterval(timer) }
+  if (lewat) throw errTerlaluBesar(maxMb)
+}
+
 // Cookies untuk yt-dlp selain YouTube: memakai file GDL_COOKIES yang sama dengan gallery-dl
 // (satu cookies.txt format Netscape berisi semua situs: IG, FB, Niconico, dst).
 // Yang dipakai adalah salinan per unduhan (copyPath), karena yt-dlp menulis ulang file cookies
@@ -289,15 +341,15 @@ async function downloadVideo(url, outFile) {
   const sort = capped ? CAPPED_SORT : yt ? '' : `res:${OTHER_MAX_HEIGHT},vcodec:h264,acodec:aac`
   const cookieFile = `${outFile}.cookies.txt`
   try {
-    await execFileP('yt-dlp', [
+    await ytdlpBerbatas([
       '--newline', '--no-playlist', ...(yt ? [] : ['--playlist-items', '1']), '--merge-output-format', 'mp4',
       '-f', fmt, ...(sort ? ['-S', sort] : []), ...ytdlpCookieArgs(url, cookieFile),
-      '--max-filesize', `${MAX_VIDEO_MB}M`, '-o', outFile, url,
-    ], { timeout: DL_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024, onStdout: makeProgressLogger(label) })
+      '-o', outFile, url,
+    ], MAX_VIDEO_MB, path.basename(outFile, '.mp4'), { timeout: DL_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024, onStdout: makeProgressLogger(label) })
   } catch (e) {
     // Pinterest: yt-dlp gagal (atau tidak terpasang) -> coba ambil mp4/HLS langsung dari halaman pin.
     // Kalau cadangan ikut gagal, galat asli yt-dlp yang dilempar (dipakai gallery-dl dan platformErrorText).
-    if (!core.isPinterestHost(url) || e.killed) throw e
+    if (!core.isPinterestHost(url) || e.killed || e.tooBig) throw e
     log(`📌 yt-dlp gagal (${ytdlpWhy(e)}), mencoba ambil video langsung dari halaman pin`)
     try { await core.downloadPinterestVideoDirect(url, outFile); log('✅ Video pin diambil langsung dari halaman') }
     catch (err) { fs.rmSync(outFile, { force: true }); log(`⚠️ Ambil langsung gagal: ${String(err.message).split('\n')[0]}`); throw e }
@@ -313,11 +365,11 @@ async function downloadAudio(url, prefix) {
   const yt = isYoutubeUrl(url)
   const cookieFile = `tmp/${prefix}.cookies.txt`
   try {
-    await execFileP('yt-dlp', [
+    await ytdlpBerbatas([
       '--newline', '--no-playlist', ...(yt ? [] : ['--playlist-items', '1']), '-x', '--audio-format', 'mp3', '--audio-quality', '0',
       ...ytdlpCookieArgs(url, cookieFile),
-      '--max-filesize', `${MAX_AUDIO_MB}M`, '-o', `tmp/${prefix}.%(ext)s`, url,
-    ], { timeout: DL_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024, onStdout: makeProgressLogger(prefix) })
+      '-o', `tmp/${prefix}.%(ext)s`, url,
+    ], MAX_AUDIO_MB, prefix, { timeout: DL_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024, onStdout: makeProgressLogger(prefix) })
   } finally { fs.rmSync(cookieFile, { force: true }) }
   core.cacheStore(key, out, 'audio unduhan')
   return out
@@ -445,7 +497,7 @@ async function sendGalleryMedia(url, dirName, deliver) {
 // true = media sudah terkirim. false = tidak berlaku / gagal (alasan dicatat di log terminal),
 // pemanggil lanjut ke pesan galat aslinya.
 async function tryGalleryFallback(url, e, dirName, deliver) {
-  if (!canTryGalleryDl(url, e)) return false
+  if (e.tooBig || !canTryGalleryDl(url, e)) return false
   log(`🖼️ yt-dlp gagal (${ytdlpWhy(e)}), mencoba gallery-dl (${GDL_COOKIES ? 'dengan cookies' : 'TANPA cookies'}): ${url}`)
   try {
     const n = await sendGalleryMedia(url, dirName, deliver)
@@ -636,10 +688,10 @@ async function downloadMusic(target, prefix) {
   const out = `tmp/${prefix}.mp3`
   const key = core.cacheKey('music', core.normUrlKey(target))
   if (core.cacheLookup(key, out, 'lagu .play')) return out
-  await execFileP('yt-dlp', [
+  await ytdlpBerbatas([
     '--no-playlist', '-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '--audio-quality', '3',
-    '--max-filesize', `${MAX_AUDIO_MB}M`, '-o', `tmp/${prefix}.%(ext)s`, target,
-  ], { timeout: DL_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024 })
+    '-o', `tmp/${prefix}.%(ext)s`, target,
+  ], MAX_AUDIO_MB, prefix, { timeout: DL_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024 })
   if (!fs.existsSync(out)) throw new Error('FILE_TIDAK_ADA')
   core.cacheStore(key, out, 'lagu .play')
   return out
@@ -647,6 +699,7 @@ async function downloadMusic(target, prefix) {
 
 function ytErrorText(e) {
   const s = `${e.stderr || ''} ${e.message || ''}`
+  if (e.tooBig) return e.message
   if (e.message === 'FILE_TIDAK_ADA') return 'lagu terlalu panjang/besar atau tidak bisa diunduh'
   if (e.killed || /ETIMEDOUT|timed out/i.test(s)) return 'waktu unduh habis, coba lagi'
   if (/ENOENT/.test(s)) return 'yt-dlp tidak ditemukan'
@@ -743,6 +796,7 @@ function isPlatformUrl(url, domains) {
 }
 const hasDlPending = (base) => dlAsking.has(base) || [...dlPending.keys()].some((k) => k.startsWith(base + '|'))
 function platformErrorText(e) {
+  if (e.tooBig) return e.message
   if (e.code === 'ENOENT' && /yt-dlp/.test(e.message)) return 'yt-dlp tidak ditemukan'
   if (e.code === 'ENOENT') return 'file terlalu besar atau tidak bisa diunduh'
   if (e.killed) return 'waktu unduh habis'

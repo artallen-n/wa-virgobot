@@ -123,7 +123,7 @@ const PERINTAH = {
   '.settingslot': ['.setslot'],
   '.kondisi': ['.status'],
   '.tokoskin': ['.skinshop', '.skin'],
-  '.skinpreview': ['.previewskin', '.lihatskin'],
+  '.skinpreview': ['.previewskin', '.lihatskin', '.cekskin'],
   '.beliskin': ['.buyskin'],
   '.setskin': ['.pakaiskin', '.gantiskin'],
 

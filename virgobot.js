@@ -76,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.126 alpha'
+const BOT_VERSION = '1.5.130 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -417,6 +417,7 @@ const intiCore = {
   get medaliCatat() { return modApi.medali?.catat }, // dipakai ritual .revive (medali Necromancer)
   get medaliSync() { return modApi.medali?.sync }, // dipakai ritual .revive supaya medali The Zombie langsung tercatat
   get kebutuhanReset() { return modApi.kebutuhan?.reset }, // dipakai ritual .revive supaya bar lapar/haus penuh lagi
+  get kerjaBatal() { return modApi.kerja?.batalMati }, // meninggal (jual organ) saat bekerja = kerja batal
   get gamePending() { return gamePending },
   get getMeta() { return getMeta },
   get isAdminP() { return isAdminP },

@@ -47,6 +47,7 @@ function organResolve(key) {
   if (Math.random() * 100 >= organPeluang()) {
     j.sudahmati = true
     core.judolSave()
+    core.kerjaBatal?.(key)
     return { dead: true }
   }
   const hadiah = organHadiah()

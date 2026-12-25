@@ -2230,6 +2230,7 @@ module.exports = (api) => {
     const idsB = [...new Set([t.key, api.num(t.jid), api.num(t.mention || '')].filter(Boolean))]
     if (idsB.some((id) => idsA.includes(id))) return c.reply('❌ Tidak bisa melawan diri sendiri.')
     if (api.judolGet(t.key)?.sudahmati) return c.reply('💀 Lawanmu sudah meninggal. Arwah tidak bisa diajak adu.')
+    if (api.kerja?.sedangKerja?.(t.key)) return c.reply('🛠️ Lawanmu sedang bekerja. Tunggu sampai pekerjaannya selesai.')
     if (pendingAdu.has(c.jid)) return c.reply('⏳ Masih ada tantangan adu yang belum dijawab di grup ini. Tunggu selesai atau *.rpg tolak*.')
     const { rec } = recOf(me.key)
     const { rec: recB } = recOf(t.key)
@@ -2285,6 +2286,7 @@ module.exports = (api) => {
     const { rec: recA } = recOf(s.a)
     const { rec: recB } = recOf(s.b)
     if (api.judolGet(s.a)?.sudahmati || api.judolGet(s.b)?.sudahmati) return c.reply('💀 Ada pemain yang sudah meninggal. Tantangan adu dibatalkan.')
+    if (api.kerja?.sedangKerja?.(s.a) || api.kerja?.sedangKerja?.(s.b)) return c.reply('🛠️ Ada pemain yang sedang bekerja. Tantangan adu dibatalkan.')
     const timA = timSiap(s.a, recA)
     const timB = timSiap(s.b, recB)
     if (!timA || !timB) return c.reply('🧸 Tim salah satu pemain belum siap. Tantangan adu dibatalkan.')

@@ -104,9 +104,15 @@ module.exports = (api) => {
     return d[key]
   }
 
+  // Perkiraan waktu salah satu bar menyentuh 0% (0 bila pemain belum punya data).
+  const waktuHabis = (s) => Math.ceil(s.ts + Math.min((s.lapar / 100) * durasiLaparMs(), (s.haus / 100) * durasiHausMs())) + 1
+  const matiPada = (key) => { const s = load()[key]; return s ? waktuHabis(s) : 0 }
+  const periksaMati = (key) => { periksa(key); persist() }
+
   // Kurangi bar sesuai waktu yang lewat. Mengembalikan entri + apakah baru saja meninggal.
   function periksa(key, now = Date.now()) {
     const s = entri(key, now)
+    const tHabis = waktuHabis(s)
     const dt = Math.max(0, now - Math.min(s.ts, now))
     if (dt > 0) {
       s.lapar = clamp(s.lapar - (dt / durasiLaparMs()) * 100, 0, 100)
@@ -123,6 +129,7 @@ module.exports = (api) => {
         api.core.judolSave()
         api.log(`💀 ${key} meninggal karena ${sebab}`)
         matiBaru = true
+        api.kerja?.batalMati?.(key, Math.min(now, tHabis)) // meninggal saat bekerja = kerja batal
       }
     }
     return { s, matiBaru, sebab }
@@ -301,8 +308,9 @@ module.exports = (api) => {
     const now = Date.now()
     const r = periksa(me.key, now)
     if (r.matiBaru) persist()
-    const dead = !!api.judolGet(me.key)?.sudahmati
-    return c.reply(teksKondisi(me.key, r.s) + (dead ? `\n${api.THIN}\n☠️ Status: *Almarhum*` : ''))
+    // Almarhum: bar lapar & haus tidak ditampilkan lagi.
+    if (api.judolGet(me.key)?.sudahmati) return c.reply(`🩺 *KONDISI TUBUH*\n${api.THIN}\n☠️ Status: *Almarhum*`)
+    return c.reply(teksKondisi(me.key, r.s))
   }
 
   // ===== .inventory: isi tas per kategori + urutan =====
@@ -483,6 +491,6 @@ module.exports = (api) => {
     cmds: Object.keys(HANDLERS),
     run: (c) => HANDLERS[c.cmd](c),
     onAny,
-    expose: { reset },
+    expose: { reset, matiPada, periksaMati },
   }
 }

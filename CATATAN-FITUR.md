@@ -1479,3 +1479,29 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 
 - Tema boleh punya `atas()`: digambar paling akhir, menimpa kotak bio.
 - **Versi:** 1.5.125 → **1.5.126 alpha**. Belum diuji langsung di WhatsApp.
+
+### Kerja: daftar per sesi, blokir mancing/RPG, batal saat meninggal (1.5.127 alpha)
+
+- `.kerja` hanya menampilkan daftar sesi aktif; di luar jendela jam hanya jadwal (tanpa daftar).
+- `.pancing` (termasuk `.mancing`) dan `.rpg` masuk `BLOKIR`; adu RPG juga dicek saat menantang dan saat `.rpg terima`. `.toprpg`, `.tokopancing`, `.jual ikan` tetap boleh.
+- Meninggal saat bekerja = `batalMati` (tanpa upah, slot terbuka). Dipanggil dari `kebutuhan.periksa` (lapar/haus) dan `organResolve` (`core.kerjaBatal`). Timer kerja juga bangun saat bar diperkirakan habis (`kebutuhan.matiPada`). Pekerjaan yang selesai sebelum waktu kematian tetap digaji. Aturan istirahat 1 sesi tetap berlaku setelah kerja batal.
+- `.kondisi`/`.status` untuk almarhum tidak menampilkan bar lapar/haus.
+- **Versi:** 1.5.126 → **1.5.127 alpha**. Belum diuji langsung di WhatsApp.
+
+### Unduhan: penolakan ukuran yt-dlp diperbaiki (1.5.128 alpha)
+
+- **Jebakan:** `--max-filesize` baru menolak setelah mendekati batas pada unduhan per potongan (YouTube), dicek per bagian, tidak berlaku untuk HLS/DASH, dan yt-dlp keluar 0 saat membatalkan (video 1 jam berakhir timeout, bukan ditolak).
+- Semua unduhan yt-dlp (`downloadVideo`, `downloadAudio`, `downloadMusic`) lewat `ytdlpBerbatas`: `--match-filters` ukuran, pengawas ukuran file `tmp/<prefix>.*`, dan galat `tooBig` (tidak dialihkan ke gallery-dl).
+- Bila sumber tidak memberi ukuran (umumnya HLS), penolakan baru terjadi saat unduhan melewati batas; koneksi lambat masih bisa timeout lebih dulu.
+- **Versi:** 1.5.127 → **1.5.128 alpha**. Belum diuji ke YouTube asli / WhatsApp / Windows.
+
+### Alias `.cekskin` & notice font Anton (1.5.129 alpha)
+
+- `.cekskin` = alias `.skinpreview`.
+- Anton (`meme.ttf`) dipakai skin Judol, Adventurer Guild, dan SIM; `THIRD_PARTY_NOTICES.md` dan README dilengkapi.
+- **Versi:** 1.5.128 → **1.5.129 alpha**. Belum diuji langsung di WhatsApp.
+
+### Kredit font DejaVu Condensed (1.5.130 alpha)
+
+- Metadata DejaVu Sans Condensed memuat hak cipta Tavmjong Bah (2006); ditambahkan ke `THIRD_PARTY_NOTICES.md`.
+- **Versi:** 1.5.129 → **1.5.130 alpha**.
