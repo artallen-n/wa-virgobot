@@ -1372,6 +1372,16 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 
 - Tanda tangan di skin KTP dinaikkan supaya tidak tertabrak garis pemisah bawah (y=750). Elemen di kolom foto harus berakhir di atas garis itu.
 
+### Spreadsheet (1.5.112 alpha)
+
+- **Spreadsheet** (`spreadsheet`, Rp100.000, tanpa syarat medali): `akun/kartu-spreadsheet.js`, font DejaVu Condensed & Mono, ikon Tabler yang sudah ada. Tanpa logo/nama aplikasi asli. Medali satu per baris (maks. 9, sisanya diringkas dan ditulis di caption). Almarhum: berkas hanya-baca, rumus `#REF!`, nama dicoret, tab Arsip Almarhum, saturasi turun.
+- **Versi:** 1.5.111 → **1.5.112 alpha**. Belum diuji langsung di WhatsApp.
+
+### Necromancer (1.5.113 alpha)
+
+- **Necromancer** (`necromancer`, Rp100.000.000, syarat medali `necromancer`, tingkat apa pun): tema di `akun/kartu-tema.js`. Tema kini boleh memakai argumen `mati` di `efek`/`bingkai` dan hook `hiasMati`. Almarhum: lilin padam, arwah hilang, lingkaran putus, tulisan "Menunggu dibangkitkan".
+- **Versi:** 1.5.112 → **1.5.113 alpha**. Belum diuji langsung di WhatsApp.
+
 ### Terminal & Retro OS (1.5.107 alpha)
 
 - **Terminal** (`terminal`): `akun/kartu-terminal.js`. Foto diubah jadi ASCII art (tidak lewat `teks()` karena spasi harus utuh). Almarhum: prompt `arwah@`, kotak KERNEL PANIC.

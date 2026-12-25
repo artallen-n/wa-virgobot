@@ -177,6 +177,8 @@ const DEFS = [
   ['skin_harga_torii', 50000, 1, 1000000000000, true],
   ['skin_harga_terminal', 300000000, 1, 1000000000000, true],
   ['skin_harga_retro', 200000000, 1, 1000000000000, true],
+  ['skin_harga_spreadsheet', 100000, 1, 1000000000000, true],
+  ['skin_harga_necromancer', 100000000, 1, 1000000000000, true],
   // peluncur (dipakai batas-ram.ps1; di sini hanya divalidasi supaya salah ketik ketahuan)
   ['ram_maks_gb', 4, 0.5, 1024, false],
   ['cpu_maks_persen', 33, 1, 100, true],

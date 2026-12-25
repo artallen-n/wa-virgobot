@@ -80,7 +80,7 @@ Bagian VirgoBot sendiri dilisensikan [MIT](https://opensource.org/licenses/MIT) 
 
 ## DejaVu Sans Mono & DejaVu Sans Condensed (`aset/font/`)
 
-Dipakai skin `.profile` Terminal dan Retro OS. Copyright (c) 2003 Bitstream, Inc.; perubahan DejaVu bersifat public domain. Lisensi Bitstream Vera, teks lengkap di `aset/font/LICENSE-DejaVu.txt`. Berkas font tidak diubah.
+Dipakai skin `.profile` Spreadsheet, Terminal, dan Retro OS. Copyright (c) 2003 Bitstream, Inc.; perubahan DejaVu bersifat public domain. Lisensi Bitstream Vera, teks lengkap di `aset/font/LICENSE-DejaVu.txt`. Berkas font tidak diubah.
 
 ## Plus Jakarta Sans (`aset/font/`)
 

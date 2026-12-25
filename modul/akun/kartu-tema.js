@@ -1,4 +1,4 @@
-// modul/akun/kartu-tema.js — tema skin .profile yang memakai tata letak kartu.js (Kasino, Undead, Natal & Torii). Bukan modul perintah.
+// modul/akun/kartu-tema.js — tema skin .profile yang memakai tata letak kartu.js (Kasino, Undead, Natal, Torii & Necromancer). Bukan modul perintah.
 // Semua hiasan digambar sendiri sebagai SVG, diletakkan di tepi/pojok supaya tidak menutupi teks.
 
 // ----- bentuk kartu remi & chip -----
@@ -130,4 +130,49 @@ ${kuil.torii(270, 166, 448, 330)}<circle cx="270" cy="340" r="166" fill="#FFFFFF
   hiasFoto: () => kuil.sakura(405, 456, 30, '#F08C9B', 1, 12) + kuil.sakura(442, 428, 16, '#F6B4BD', 1, -20) + kuil.sakura(104, 218, 20, '#F08C9B', 0.9, 30),
 }
 
-module.exports = { kasino, undead, natal, torii }
+// ----- Necromancer: lingkaran pemanggilan, api arwah, lilin & tengkorak. `mati` = lilin padam, lingkaran putus -----
+const { lebar, teks } = require('../_inti/kartuteks')
+
+const tengkorak = (x, y, s, opacity = 1) =>
+  `<g transform="translate(${x} ${y}) scale(${s})" opacity="${opacity}"><path d="M0-30C-19-30-30-17-30-2c0 9 4 15 11 19v11h38V17c7-4 11-10 11-19 0-15-11-28-30-28Z" fill="#E8E0F5"/><ellipse cx="-12" cy="-1" rx="8" ry="9" fill="#1A1028"/><ellipse cx="12" cy="-1" rx="8" ry="9" fill="#1A1028"/><path d="M0 8l-5 9h10ZM-8 20v8M0 20v8M8 20v8" stroke="#1A1028" stroke-width="3" fill="#1A1028"/></g>`
+const lilinRitual = (x, y, s, mati) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-12 0h24v48h-24Z" fill="#D9CDEB"/><path d="M-12 0h24v8q-4 2-5 14q-5 2-5-10q-6-2-14-4Z" fill="#B9A8D6"/><path d="M0 0v-8" stroke="#1A1028" stroke-width="3"/>${mati
+    ? '<path d="M0-12c-10-10 10-14 0-26s6-16 2-24" fill="none" stroke="#C9C3D6" stroke-width="3" stroke-linecap="round" opacity="0.6"/>'
+    : '<circle cy="-22" r="22" fill="#5CF2C8" opacity="0.18"/><path d="M0-42C12-26 12-10 0-8C-12-10-12-26 0-42Z" fill="#5CF2C8"/><path d="M0-26C5-18 5-12 0-11C-5-12-5-18 0-26Z" fill="#E9FFF8"/>'}</g>`
+const arwah = (x, y, s, putar = 0) =>
+  `<g transform="translate(${x} ${y}) rotate(${putar}) scale(${s})"><path d="M0-22C16-22 22-8 18 6C14 20 2 22-4 40C-6 26-20 20-20 0C-20-13-12-22 0-22Z" fill="#5CF2C8" opacity="0.75"/><circle cx="-7" cy="-4" r="4" fill="#0E0A17"/><circle cx="7" cy="-4" r="4" fill="#0E0A17"/></g>`
+
+// Lingkaran sihir di sekeliling foto (pusat 270,340); rune = garis-garis buatan sendiri, bukan huruf
+const RUNE = ['M0-7V7M0-7l6 5M0 0l6 5', 'M-5-7L5 7M5-7L-5 7', 'M0-7V7M-6-2L0-7l6 5', 'M-5 7V-7L5 7V-7', 'M0-7l6 7-6 7-6-7Z']
+const lingkaran = (mati) => {
+  const warna = mati ? '#8D86A0' : '#B98CFF'
+  const rune = Array.from({ length: 20 }, (_, i) =>
+    `<path transform="rotate(${i * 18} 270 340) translate(270 164)" d="${RUNE[i % RUNE.length]}" fill="none" stroke="${warna}" stroke-width="2.5" stroke-linecap="round"/>`).join('')
+  return `<circle cx="270" cy="340" r="154" fill="none" stroke="${warna}" stroke-width="5"/><circle cx="270" cy="340" r="176" fill="none" stroke="${warna}" stroke-width="3"${mati ? ' stroke-dasharray="90 40 14 60"' : ''}/>${rune}`
+}
+
+const necromancer = {
+  warna: {
+    latarA: '#07040D', latarB: '#2B1150', kiri: '#1A1028', kanan: '#0E0A17', lembut: '#211534',
+    garis: '#45306B', utama: '#B98CFF', redup: '#A99BC4', tinta: '#F3EDFF', bayang: '#5B4683',
+  },
+  diAtasUtama: '#0E0A17',
+  pil: ['#4C1D95', '#FFFFFF'],
+  level: { latar: '#0E0A17', label: '#A99BC4', angka: '#5CF2C8', teks: '#F3EDFF', trek: '#45306B', isi: '#5CF2C8' },
+  efek: (mati) => `<g clip-path="url(#kartu)">
+<path d="M40 560C170 500 300 640 500 550V860H40Z" fill="#24143B" opacity="0.8"/>
+<path d="M500 790C760 730 940 880 1180 810S1470 720 1560 750V860H500Z" fill="#170F27"/>
+<circle cx="270" cy="340" r="215" fill="#7C3AED" opacity="0.1"/>
+${tengkorak(1530, 72, 0.7)}${tengkorak(1532, 838, 0.6, 0.8)}
+${lilinRitual(58, 566, 0.8, mati)}${lilinRitual(484, 578, 0.65, mati)}${lilinRitual(1538, 470, 0.7, mati)}${lilinRitual(1538, 700, 0.55, mati)}
+${mati ? '' : arwah(1532, 250, 0.9, 14) + arwah(470, 120, 0.7, -16) + arwah(72, 236, 0.6, 20)}</g>
+<rect x="40" y="40" width="1520" height="820" rx="40" fill="none" stroke="#6D3FC4" stroke-width="4"/>`,
+  bingkai: lingkaran,
+  hiasFoto: () => arwah(444, 222, 0.9, 20) + arwah(92, 456, 0.7, -18) + tengkorak(270, 508, 0.7),
+  hiasMati: () => {
+    const s = 'Menunggu dibangkitkan'
+    return teks(270 - lebar(s, 24, 600) / 2, 612, s, { size: 24, w: 600, warna: '#F3EDFF' })
+  },
+}
+
+module.exports = { kasino, undead, natal, torii, necromancer }

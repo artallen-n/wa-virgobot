@@ -1,6 +1,6 @@
 // modul/_inti/kartuteks.js — teks untuk kartu gambar (.ping, .info, .profile, .rpg, .cekfx, sambutan). Helper murni.
 // Teks diubah jadi path vektor (opentype.js) lalu dirender sharp, jadi hasilnya sama di Windows/Linux
-// tanpa perlu memasang font di sistem. Font: Plus Jakarta Sans (OFL) di aset/font/. Skin terminal & retro memakai
+// tanpa perlu memasang font di sistem. Font: Plus Jakarta Sans (OFL) di aset/font/. Skin spreadsheet, terminal & retro memakai
 // DejaVu (aset/font/LICENSE-DejaVu.txt) lewat w: 'mono' | 'monoB' | 'ui' | 'uiB'; dimuat hanya saat dipakai.
 const path = require('path')
 

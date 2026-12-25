@@ -1,10 +1,10 @@
 // modul/akun/kartu.js — gambar kartu .profile (PNG 1600x900, 16:9). Bukan modul perintah.
-// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino, undead, natal & torii di ./kartu-tema.js); ktp di ./kartu-ktp.js; passport di ./kartu-passport.js; rasi di ./kartu-rasi.js; trader di ./kartu-trader.js; terminal di ./kartu-terminal.js; retro di ./kartu-retro.js.
+// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino, undead, natal, torii & necromancer di ./kartu-tema.js); ktp di ./kartu-ktp.js; passport di ./kartu-passport.js; rasi di ./kartu-rasi.js; trader di ./kartu-trader.js; spreadsheet di ./kartu-spreadsheet.js; terminal di ./kartu-terminal.js; retro di ./kartu-retro.js.
 // Ikon & logo rasi Virgo: Tabler Icons (MIT) di aset/ikon/. Teks: ../_inti/kartuteks.js.
 const fs = require('fs')
 const path = require('path')
 const { fonts, bersih, lebar, teks } = require('../_inti/kartuteks')
-const TEMA_LAIN = require('./kartu-tema') // kasino, undead, natal & torii
+const TEMA_LAIN = require('./kartu-tema') // kasino, undead, natal, torii & necromancer
 
 const W = 1600
 const H = 900
@@ -157,7 +157,7 @@ async function fotoBulat(sharp, foto, abu) {
 /**
  * data = {
  *   bot, nama, foto (Buffer|null), mati,
- *   skin ('default' | 'dark' | 'ktp' | 'kasino' | 'undead' | 'natal' | 'passport' | 'rasi' | 'trader' | 'torii' | 'terminal' | 'retro', dua terakhir boleh berakhiran ':en'; tidak dikenal = default), nomorKartu (skin ktp, passport, trader & retro),
+ *   skin ('default' | 'dark' | 'ktp' | 'kasino' | 'undead' | 'natal' | 'passport' | 'rasi' | 'trader' | 'torii' | 'necromancer' | 'spreadsheet' | 'terminal' | 'retro', dua terakhir boleh berakhiran ':en'; tidak dikenal = default), nomorKartu (skin ktp, passport, trader & retro),
  *   level, xp, xpAwal, xpNaik (null = modul level tidak ada),
  *   info: [{ ikon, label, nilai }] (maks 9, grid 3 kolom),
  *   medali: [string], pajangan: string, bio: string
@@ -169,6 +169,7 @@ async function buatKartuProfil(data) {
   if (data.skin === 'passport') return require('./kartu-passport').buatKartuPassport(data)
   if (data.skin === 'rasi') return require('./kartu-rasi').buatKartuRasi(data)
   if (data.skin === 'trader') return require('./kartu-trader').buatKartuTrader(data)
+  if (data.skin === 'spreadsheet') return require('./kartu-spreadsheet').buatKartuSpreadsheet(data)
   const [dasar, bahasa] = String(data.skin || '').split(':') // 'terminal:en' = versi Inggris
   if (dasar === 'terminal' || dasar === 'retro') {
     const en = bahasa === 'en'
@@ -191,7 +192,7 @@ async function buatKartuProfil(data) {
   isi.push(`<rect x="40" y="40" width="1520" height="820" rx="40" fill="${warnaTema.kanan}"/>`)
   isi.push(`<path d="M80 40H500V860H80A40 40 0 0 1 40 820V80A40 40 0 0 1 80 40Z" fill="${warnaTema.kiri}"/>`)
 
-  isi.push(tema.efek())
+  isi.push(tema.efek(data.mati))
 
   // Panel kiri: logo, foto, nama, level
   const namaBot = bersih(data.bot, fonts()[800]) || 'VirgoBot'
@@ -205,12 +206,14 @@ async function buatKartuProfil(data) {
   isi.push(foto
     ? `<image x="120" y="190" width="300" height="300" clip-path="url(#bulat)" href="${foto}"/>`
     : `<g clip-path="url(#bulat)">${ikon('user', 139, 227, 262, warnaTema.bayang)}</g>`)
-  if (tema.bingkai) isi.push(tema.bingkai()) // juga untuk almarhum; warnanya ikut dipudarkan
+  if (tema.bingkai) isi.push(tema.bingkai(data.mati)) // juga untuk almarhum; warnanya ikut dipudarkan
   if (!data.mati) isi.push(tema.hiasFoto())
   if (data.mati) {
     isi.push(`<rect x="180" y="467" width="180" height="46" rx="23" fill="${tema.pil[0]}"/>`)
     isi.push(teks(270 - lebar('Almarhum', 24, 700) / 2, 498, 'Almarhum', { size: 24, w: 700, warna: tema.pil[1] }))
   }
+
+  if (data.mati && tema.hiasMati) isi.push(tema.hiasMati())
 
   // Nama di bawah foto, rata tengah
   const nama = bersih(data.nama, fonts()[800]) || 'Pengguna'

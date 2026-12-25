@@ -15,6 +15,8 @@ const SKIN_PROFIL = [
   { id: 'torii', nama: 'Torii', ikon: '⛩️', kunciHarga: 'skin_harga_torii', hargaBawaan: 50000, alias: ['rpg', 'kuil', 'fumorpg'], ket: 'Tema Fumo RPG: gerbang torii, sakura & ombak' },
   { id: 'terminal', nama: 'Terminal', ikon: '💻', kunciHarga: 'skin_harga_terminal', hargaBawaan: 300000000, alias: ['cli', 'hacker', 'shell'], inggris: true, ket: 'Layar command line dengan foto ASCII art' },
   { id: 'retro', nama: 'Retro OS', ikon: '🖥️', kunciHarga: 'skin_harga_retro', hargaBawaan: 200000000, alias: ['retroos', 'os', 'oslama', 'jadul', 'win98'], inggris: true, ket: 'Jendela OS akhir 90-an, abu-abu bevel 3D' },
+  { id: 'spreadsheet', nama: 'Spreadsheet', ikon: '📊', kunciHarga: 'skin_harga_spreadsheet', hargaBawaan: 100000, alias: ['sheet', 'sheets', 'excel', 'tabel', 'data'], ket: 'Profilmu jadi lembar kerja penuh data' },
+  { id: 'necromancer', nama: 'Necromancer', ikon: '🔮', kunciHarga: 'skin_harga_necromancer', hargaBawaan: 100000000, alias: ['necro', 'nekromanser'], ket: 'Lingkaran pemanggilan, api arwah & lilin ritual', medali: { id: 'necromancer', nama: 'Necromancer' } },
 ]
 
 // "Dark Mode", "dark-mode", "darkmode" -> skin dark. Tidak dikenal = null.

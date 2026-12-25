@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.2.4-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.111%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.113%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -331,7 +331,7 @@ Hukuman untuk anggota yang mengganggu: **semua pesan** orang yang dibungkam di g
 | `.setskin <nama>` (alias `.pakaiskin` `.gantiskin`) | pakai skin yang sudah dibeli |
 | `.setskin default` | kembali ke tampilan bawaan |
 
-Skin yang tersedia: **Dark Mode** (`dark`, Rp100.000.000), **KTP** (`ktp`, Rp200.000.000), **Kasino** (`kasino`, Rp250.000.000, wajib punya medali Gambler), **Undead** (`undead`, Rp200.000.000, wajib punya medali The Zombie), **Passport** (`passport`, Rp250.000.000, wajib punya medali Traveler), dan **Natal** (`natal`, gratis, limited: hanya bisa diambil di bulan Desember lewat `.beliskin natal`, setelah itu tetap milikmu). Ada juga **Rasi** (`rasi`, Rp100.000, simpel bergaya `.ping`) dan **Trader** (`trader`, Rp250.000.000, wajib punya medali FX Warrior), serta **Torii** (`torii`, Rp50.000, tema kartu `.rpg`). Dua lagi: **Terminal** (`terminal`, Rp300.000.000, layar command line dengan foto jadi ASCII art) dan **Retro OS** (`retro`, Rp200.000.000, jendela akhir 90-an dengan bevel abu-abu). Keduanya otomatis termasuk versi bahasa Inggris: `.setskin terminal eng` atau `.setskin retro eng`. Daftar di toko diurutkan dari yang termurah. Syarat medali dicek saat membeli; skin yang sudah dibeli tetap milikmu. Harga bisa diubah lewat `skin_harga_<nama>` di `pengaturan.ini`. Tiap skin punya varian almarhum. Perlu `.daftar`; pemain sudahmati tidak bisa membeli tetapi tetap bisa ganti skin. `.resetakun` ikut menghapus skin yang sudah dibeli.
+Skin yang tersedia: **Dark Mode** (`dark`, Rp100.000.000), **KTP** (`ktp`, Rp200.000.000), **Kasino** (`kasino`, Rp250.000.000, wajib punya medali Gambler), **Undead** (`undead`, Rp200.000.000, wajib punya medali The Zombie), **Passport** (`passport`, Rp250.000.000, wajib punya medali Traveler), dan **Natal** (`natal`, gratis, limited: hanya bisa diambil di bulan Desember lewat `.beliskin natal`, setelah itu tetap milikmu). Ada juga **Rasi** (`rasi`, Rp100.000, simpel bergaya `.ping`) dan **Trader** (`trader`, Rp250.000.000, wajib punya medali FX Warrior), serta **Torii** (`torii`, Rp50.000, tema kartu `.rpg`). Dua lagi: **Terminal** (`terminal`, Rp300.000.000, layar command line dengan foto jadi ASCII art) dan **Retro OS** (`retro`, Rp200.000.000, jendela akhir 90-an dengan bevel abu-abu). Keduanya otomatis termasuk versi bahasa Inggris: `.setskin terminal eng` atau `.setskin retro eng`. Daftar di toko diurutkan dari yang termurah. Syarat medali dicek saat membeli; skin yang sudah dibeli tetap milikmu. Harga bisa diubah lewat `skin_harga_<nama>` di `pengaturan.ini`. Tiap skin punya varian almarhum. Perlu `.daftar`; pemain sudahmati tidak bisa membeli tetapi tetap bisa ganti skin. `.resetakun` ikut menghapus skin yang sudah dibeli. Ada juga **Spreadsheet** (`spreadsheet`, alias `excel`, Rp100.000): profil berbentuk lembar kerja berisi tabel data. Lalu **Necromancer** (`necromancer`, alias `necro`, Rp100.000.000, wajib punya medali Necromancer).
 
 ### Medali `.medali`
 
@@ -808,7 +808,7 @@ Dibangun di atas karya open source berikut:
 - [Tabler Icons](https://github.com/tabler/tabler-icons) (MIT) — ikon dan logo rasi Virgo pada kartu gambar `.profile`, `.rpg`, dan sambutan member baru, disalin ke `aset/ikon/`
 - [Anton](https://github.com/googlefonts/AntonFont) (SIL OFL 1.1) — font `meme.ttf` untuk `.smeme` dan cadangan `.brat`
 - [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) (SIL OFL 1.1) — font teks kartu gambar `.ping`, `.info`, `.profile`, `.rpg`, `.cekfx`, dan sambutan member baru, disalin ke `aset/font/`
-- [DejaVu Fonts](https://dejavu-fonts.github.io/) (lisensi Bitstream Vera) — font skin `.profile` Terminal dan Retro OS, disalin ke `aset/font/`
+- [DejaVu Fonts](https://dejavu-fonts.github.io/) (lisensi Bitstream Vera) — font skin `.profile` Spreadsheet, Terminal, dan Retro OS, disalin ke `aset/font/`
 - [node-webpmux](https://github.com/ApeironTsuka/node-webpmux), [Jimp](https://github.com/jimp-dev/jimp), [jsQR](https://github.com/cozmo/jsQR), [qrcode](https://github.com/soldair/node-qrcode), [pino](https://github.com/pinojs/pino)
 
 ## Lisensi
