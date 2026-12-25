@@ -5,9 +5,14 @@
 // Pustaka Node (fs) di-require langsung seperti modul lain (modul/stiker, unduh, ...); api.core tidak membuka fs.
 
 const fs = require('fs')
+const path = require('path')
+const crypto = require('crypto')
 const buatTaruhanFc = require('./taruhanfc')
 const buatKoinAnim = require('./koinanim')
 const { aliasTeks } = require('../_inti/alias')
+// Video easter egg dari folder utama bot (tidak ikut repo, lihat .gitignore).
+const APELBUSUK_FILE = path.join(__dirname, '..', '..', 'apelbusuk.mp4')
+const KDM_FILE = path.join(__dirname, '..', '..', 'kdm.mp4')
 
 module.exports = (api) => {
   const core = api.core
@@ -304,10 +309,35 @@ module.exports = (api) => {
     return reply('📦 *SOURCE CODE*\nhttps://github.com/artallen-n/wa-virgobot.git')
   }
 
-  // .apelbusuk
+  // .apelbusuk — easter egg: balas video apelbusuk.mp4 dari folder utama; kalau file tidak ada, kirim tautan seperti dulu.
   async function cmd_apelbusuk(mctx) {
-    const { reply } = mctx
+    const { reply, send, msg } = mctx
+    const { log } = core
+    if (fs.existsSync(APELBUSUK_FILE)) {
+      try {
+        return await send({ video: fs.readFileSync(APELBUSUK_FILE), mimetype: 'video/mp4' }, { quoted: msg })
+      } catch (e) {
+        log(`⚠️ apelbusuk.mp4 tidak terkirim: ${String(e.message).split('\n')[0]}`)
+      }
+    }
     return reply('https://youtu.be/FtutLA63Cp8')
+  }
+
+  // .tontonkdm — easter egg tersembunyi: balas video kdm.mp4 dari folder utama; kalau file tidak ada, cukup teks.
+  // Juga mencatat langkah medali Financial Freedom...? (urutan: .mancing -> .tontonkdm -> .slot -> .minum kopi).
+  async function cmd_tontonkdm(mctx) {
+    const { reply, send, msg } = mctx
+    const { log } = core
+    const key = api.userFind(api.senderNums(msg))
+    if (key) { try { api.medali?.catat?.(key, 'finansial', 'tontonkdm', mctx) } catch {} }
+    if (fs.existsSync(KDM_FILE)) {
+      try {
+        return await send({ video: fs.readFileSync(KDM_FILE), mimetype: 'video/mp4' }, { quoted: msg })
+      } catch (e) {
+        log(`⚠️ kdm.mp4 tidak terkirim: ${String(e.message).split('\n')[0]}`)
+      }
+    }
+    return reply('🎬 *TONTON KDM*\nVideo kdm.mp4 tidak terdeteksi di folder utama bot.')
   }
 
   // .kerangajaib
@@ -318,6 +348,30 @@ module.exports = (api) => {
     const jawaban = ['Mungkin suatu hari', 'Tidak mungkin', 'Coba tanya lagi', 'Aku rasa tidak', 'Ya', 'Tidak']
     log(`🐚 Kerang ajaib dari ${from}: ${arg}`)
     return reply(`🐚 ${jawaban[Math.floor(Math.random() * jawaban.length)]}`)
+  }
+
+  // .cekjodoh nama|nama — persentase kecocokan jodoh (seru-seruan).
+  // Deterministik: nama dinormalkan, diurutkan (urutan dibalik = sama), lalu di-hash SHA-256.
+  const namaJodoh = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim()
+  function persenJodoh(a, b) {
+    const urut = [a, b].sort()
+    const seed = `jodoh|${urut[0]}|${urut[1]}`
+    const hash = crypto.createHash('sha256').update(seed).digest()
+    return hash.readUInt32BE(0) % 101
+  }
+  function cmd_cekjodoh(mctx) {
+    const { arg, from, reply } = mctx
+    const { log } = core
+    const teks = String(arg || '')
+    const pisah = teks.indexOf('|')
+    const nama1 = namaJodoh(pisah >= 0 ? teks.slice(0, pisah) : '')
+    const nama2 = namaJodoh(pisah >= 0 ? teks.slice(pisah + 1) : '')
+    if (!nama1 || !nama2) return reply('Gunakan: *.cekjodoh nama|nama*\nContoh: *.cekjodoh Budi|Siti*')
+    if (nama1.length > 60 || nama2.length > 60) return reply('❌ Nama terlalu panjang (maksimal 60 karakter).')
+    const persen = persenJodoh(nama1, nama2)
+    const bar = '█'.repeat(Math.round(persen / 10)) + '░'.repeat(10 - Math.round(persen / 10))
+    log(`💘 .cekjodoh dari ${from}: ${persen}%`)
+    return reply(`💘 *CEK JODOH* 💘\n\n${nama1} ❤️ ${nama2}\n\n${bar} *${persen}%*\n\nKecocokan kalian: ${persen}%`)
   }
 
   // .ragnamok
@@ -333,7 +387,9 @@ module.exports = (api) => {
     '.donasi': cmd_donasi,
     '.sourcecode': cmd_sourcecode,
     '.apelbusuk': cmd_apelbusuk,
+    '.tontonkdm': cmd_tontonkdm,
     '.kerangajaib': cmd_kerangajaib,
+    '.cekjodoh': cmd_cekjodoh,
     '.omkegams': cmd_omkegams,
     '.omkegamstl': cmd_omkegamstl,
     '.ragnamok': cmd_ragnamok,
@@ -349,7 +405,8 @@ module.exports = (api) => {
 ▸ *.fc @user all* — all-in: taruhan seluruh wallet penantang (lawan harus punya saldo ≥ itu)
    Lawan menjawab *.fc terima/tolak* · penantang bisa *.fc batal*
 ▸ *.kerangajaib <tanya>* — tanya kerang ajaib
-▸ *.apelbusuk* — kirim tautan video
+▸ *.cekjodoh nama|nama* — cek persentase kecocokan jodoh (tanpa .daftar)
+▸ *.apelbusuk* — easter egg
 ▸ *.omkegams <kata>* — ubah kata ke bahasa Omke Gams
 ▸ *.omkegamstl <kata>* — kembalikan kata Omke Gams ke kata semula
 ☢️ *.ragnamok <nomor>* — Spam nomor orang dengan stiker jomok`,

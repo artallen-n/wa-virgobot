@@ -57,7 +57,7 @@ async function cmdTransfer(c) {
   src.wallet -= amount
   dst.wallet = Math.min(WALLET_MAX, dst.wallet + got)
   userSave()
-  api.medali?.catat?.(me.key, 'transfer')
+  api.medali?.catat?.(me.key, 'transfer', 1, c)
   log(`💸 transfer ${me.key} -> ${t.key}: ${amount}${p.all ? ' (all)' : ''}${tax ? ` (pajak ${tax})` : ''}`)
   const who = playerMention(dst, t.mention)
   const body = `💸 *TRANSFER BERHASIL*\n${THIN}\nKe: ${who}\nDikirim: ${rp(amount)}\n` +
@@ -462,7 +462,7 @@ async function dagetGo(c, d) {
     return reply('❌ Gagal menyimpan kode ke data_redeem.json. Wallet tidak dipotong, coba lagi sebentar lagi.')
   }
   userSave()
-  api.medali?.catat?.(userKey, 'daget', total)
+  api.medali?.catat?.(userKey, 'daget', total, c)
   log(`🎟️ .buatdaget ${code} ${amount} x${quota} oleh ${userKey} (-${total})`)
   return reply(`✅ *KODE DAGET DIBUAT*\n${THIN}\n🎟️ Kode: *${code}* (tidak peka huruf besar/kecil)\n💰 Hadiah: ${rp(amount)} per pemain\n👥 Kuota: ${quota} pemain\n💸 Dipotong dari walletmu: ${rp(total)}\n💰 Saldo: ${rp(rec.wallet)}\nPemain klaim dengan: *.daget ${code}*` + pinjolTail(pr))
 }
@@ -590,7 +590,7 @@ async function cmdRedeem(c) {
   }
   redeemFails.delete(me.key)
   userSave()
-  api.medali?.catat?.(me.key, 'redeem')
+  api.medali?.catat?.(me.key, 'redeem', 1, c)
   log(`🎟️ ${cmd} ${r.code} ${me.key} +${me.rec.wallet - before} (sisa kuota ${Math.max(0, r.quota)})`)
   return reply(`🎟️ *${cmd === '.daget' ? 'DAGET' : 'REDEEM'} BERHASIL*\n${THIN}\nKode: ${r.code}\n💰 +${rp(me.rec.wallet - before)} masuk ke walletmu.\nSaldo: ${rp(me.rec.wallet)}` + pinjolTail(pr))
 }

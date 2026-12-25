@@ -454,7 +454,7 @@ return {
 ▸ *.setnama <nama>* — ganti nama profil (alias ${aliasTeks('.setnama', { tebal: true, pemisah: ' / ' })})
 ▸ *.setgender* — ganti gender profil (alias ${aliasTeks('.setgender', { tebal: true, pemisah: ' / ' })})
 ▸ *.resetakun* — ulang akun dari awal (hapus semua progres minigame, aset, kondisi tubuh, dan pekerjaan; seminggu sekali)`,
-    rahasia: (cf) => `🗑️ *.deluser <nomor/@tag>* (alias ${aliasTeks('.deluser', { tebal: true, pemisah: ' / ' })}) — hapus SEMUA data satu pemain: user.json, dataplayerjudol.json, inves.json, fx.json, fumo.json, rpg.json, medali.json, aset.json, kebutuhan.json, kerja.json, limit_harian.json, afk.json, taruhan (owner).
+    rahasia: (cf) => `🗑️ *.deluser <nomor/@tag>* (alias ${aliasTeks('.deluser', { tebal: true, pemisah: ' / ' })}) — hapus SEMUA data satu pemain: user.json, dataplayerjudol.json, inves.json, fx.json, fumo.json, rpg.json, medali.json, aset.json, kebutuhan.json, kerja.json, kerja_sesi.json, pancing.json, limit_harian.json, afk.json, taruhan (owner).
 ♻️ *.resetall* — hapus SEMUA data pemain seperti bot baru (khusus owner asli).`,
   },
   cmds: Object.keys(HANDLERS),

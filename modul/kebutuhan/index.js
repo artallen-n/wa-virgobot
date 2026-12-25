@@ -208,7 +208,10 @@ module.exports = (api) => {
     if (!me.key) return c.reply(api.NEED_DAFTAR)
     const toks = String(c.arg || '').split(/\s+/).filter(Boolean)
     const item = cariItem(toks[0])
-    if (!item) return c.reply(`Gunakan: *${cmd} <item>* (lihat *.toko* dan inventori di *.kondisi*)`)
+    if (!item) {
+      if (jenis === 'makanan' && /^ikan$/i.test(String(toks[0] || ''))) return cmdMakanIkan(c, me, toks)
+      return c.reply(`Gunakan: *${cmd} <item>* (lihat *.toko* dan inventori di *.kondisi*)${jenis === 'makanan' ? ' atau *.makan ikan [nama]* untuk ikan hasil pancingan' : ''}`)
+    }
     if (item.jenis !== jenis) return c.reply(`❌ *${item.nama}* itu ${item.jenis}, pakai *.${item.jenis === 'makanan' ? 'makan' : 'minum'} ${item.id}*.`)
     return (async () => {
       if (judolGet(me.key)?.sudahmati) return c.reply('💀 Kamu sudah meninggal dunia. Arwah tidak bisa makan atau minum.')
@@ -224,8 +227,27 @@ module.exports = (api) => {
       r.s.ts = now
       persist()
       log(`🍽️ ${cmd} ${me.key} ${item.id}`)
+      if (item.id === 'kopi') { try { api.medali?.catat?.(me.key, 'finansial', 'kopi', c) } catch {} } // kopi sudah dipotong dari inventori di atas
       return c.reply(`✅ *${jenis === 'makanan' ? 'MAKAN' : 'MINUM'}*\n${THIN}\nKamu ${jenis === 'makanan' ? 'makan' : 'minum'} *${item.nama}* (+${item.isi}% ${jenis === 'makanan' ? 'lapar' : 'haus'}).\n\n${teksKondisi(me.key, r.s)}`)
     })()
+  }
+
+  // .makan ikan [nama]: makan ikan hasil pancingan (modul pancing); isi lapar tergantung ikannya.
+  async function cmdMakanIkan(c, me, toks) {
+    const { THIN, judolGet, log } = api.core
+    if (judolGet(me.key)?.sudahmati) return c.reply('💀 Kamu sudah meninggal dunia. Arwah tidak bisa makan atau minum.')
+    const pancing = api.pancing
+    if (!pancing || typeof pancing.makanIkan !== 'function') return c.reply('❌ Modul pancing tidak tersedia. Beli makanan di *.toko*.')
+    const now = Date.now()
+    const r = periksa(me.key, now)
+    if (r.matiBaru) { persist(); return c.reply(`💀 Kamu meninggal karena ${r.sebab} sebelum sempat makan.`) }
+    const res = pancing.makanIkan(me.key, toks[1])
+    if (res.error) return c.reply(res.error)
+    r.s.lapar = clamp(r.s.lapar + res.isi, 0, 100)
+    r.s.ts = now
+    persist()
+    log(`🍽️ .makan ikan ${me.key} ${res.nama} ${res.berat}kg`)
+    return c.reply(`✅ *MAKAN IKAN*\n${THIN}\nKamu makan *${res.nama}* (${res.beratTeks}) (+${res.isi}% lapar).\n\n${teksKondisi(me.key, r.s)}`)
   }
 
   async function cmdKondisi(c) {
@@ -273,7 +295,7 @@ module.exports = (api) => {
     name: 'kebutuhan',
     menuOrder: 31,
     menus: {
-      ekonomi: `▸ *.kondisi* — cek bar lapar & haus serta inventori (lapar habis ${Math.round((durasiLaparMs() / 3600000) * 100) / 100} jam, haus ${Math.round((durasiHausMs() / 3600000) * 100) / 100} jam)\n▸ *.toko* — toko makanan & minuman · *.beli <nama> [jumlah]* · *.makan <item>* · *.minum <item>*\n   Bar ≤ ${batasPeringatan()}% memicu peringatan saat kamu chat di grup`,
+      ekonomi: `▸ *.kondisi* — cek bar lapar & haus serta inventori (lapar habis ${Math.round((durasiLaparMs() / 3600000) * 100) / 100} jam, haus ${Math.round((durasiHausMs() / 3600000) * 100) / 100} jam)\n▸ *.toko* — toko makanan & minuman · *.beli <nama> [jumlah]* · *.makan <item>* · *.makan ikan [nama]* (ikan hasil .pancing) · *.minum <item>*\n   Bar ≤ ${batasPeringatan()}% memicu peringatan saat kamu chat di grup`,
     },
     cmds: Object.keys(HANDLERS),
     run: (c) => HANDLERS[c.cmd](c),

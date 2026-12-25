@@ -40,6 +40,10 @@ qris.jpeg
 # Video easter egg .transferwallet (limaribu). Tidak ikut repo: pasang sendiri di folder utama.
 limaribu.mp4
 
+# Video easter egg .apelbusuk & .tontonkdm. Tidak ikut repo: pasang sendiri di folder utama.
+apelbusuk.mp4
+kdm.mp4
+
 # GIF lokal .kiss/.pat/.colek (opsional; tidak ikut repo). Isi aset/gif/<aksi>/*.gif atau *.mp4.
 aset/gif/
 
@@ -59,6 +63,8 @@ limit_harian.json
 aset.json
 kebutuhan.json
 kerja.json
+kerja_sesi.json
+pancing.json
 
 # Sisa penulisan data (makeJsonStore) & file data yang rusak/tercadangkan
 *.json.tmp

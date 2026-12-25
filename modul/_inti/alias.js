@@ -123,6 +123,8 @@ const PERINTAH = {
   '.settingslot': ['.setslot'],
 
   // game
+  '.pancing': ['.mancing'],
+  '.topikan': ['.topfish'],
   '.balap': ['.balapkuda', '.balapuma'],
   '.bj': ['.blackjack'],
   '.ttt': ['.tictactoe'],

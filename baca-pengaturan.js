@@ -146,10 +146,26 @@ const DEFS = [
   // .toko (modul/kebutuhan): tukang parkir. Peluang muncul tiap .toko (persen 0-100, desimal boleh; 0 = mati) dan biaya parkir (rupiah)
   ['toko_parkir_peluang', 10, 0, 100, false],
   ['toko_parkir_biaya', 2000, 0, 100000000, true],
-  // .kerja (modul/kerja): jendela jam mulai (jam lokal bot), jam selesai, durasi maksimum (jam)
+  // .kerja (modul/kerja): jendela jam mulai sesi pagi & sore (jam lokal bot), batas selesai sesi sore, durasi maksimum (jam)
   ['kerja_jam_mulai', 4, 0, 23, true],
-  ['kerja_jam_selesai', 8, 1, 24, true],
+  ['kerja_jam_selesai', 10, 1, 24, true],
+  ['kerja_sore_jam_mulai', 15, 0, 23, true],
+  ['kerja_sore_jam_selesai', 22, 1, 24, true],
+  ['kerja_sore_batas_jam', 4, 0, 23, true],
   ['kerja_maks_jam', 12, 1, 24, true],
+  // .pancing (modul/pancing): peluang gigit (persen), jendela tarik (detik), jeda antar lemparan (detik), kuota lemparan/hari
+  ['pancing_gigit_peluang', 65, 0, 100, false],
+  ['pancing_jendela_detik', 6, 1, 60, true],
+  ['pancing_cooldown_detik', 30, 0, 3600, true],
+  ['pancing_kuota_harian', 20, 0, 100000, true],
+  // .pancing: peluang dapat sampah & senar putus (persen), harga umpan (rupiah), langkah harga pasar (menit) & gejolak (persen)
+  ['pancing_sampah_persen', 10, 0, 100, false],
+  ['pancing_senar_persen', 4, 0, 100, false],
+  ['pancing_harga_cacing', 2000, 0, 100000000, true],
+  ['pancing_harga_udang', 5000, 0, 100000000, true],
+  ['pancing_harga_premium', 12000, 0, 100000000, true],
+  ['pancing_langkah_menit', 15, 1, 1440, true],
+  ['pancing_gejolak_persen', 100, 10, 500, false],
   // peluncur (dipakai batas-ram.ps1; di sini hanya divalidasi supaya salah ketik ketahuan)
   ['ram_maks_gb', 4, 0.5, 1024, false],
   ['cpu_maks_persen', 33, 1, 100, true],

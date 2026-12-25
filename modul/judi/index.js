@@ -92,6 +92,7 @@ async function cmdSlot(c) {
     const res = slotExecute(me.key, bet) // sinkron: saldo dicek ulang, dipotong, dan hasil disimpan sekaligus
     if (res.error) return await reply(slotReplyError(res))
     log(`🎰 .slot ${me.key} taruhan ${bet} -> ${res.outcome}`)
+    if (all) { try { api.medali?.catat?.(me.key, 'finansial', 'slot', c) } catch {} } // langkah Financial Freedom...? wajib .slot all
     return await slotPlay(c, res, slotText(res) + slotSecretHint(me.key) + (pjTail || ''))
   } finally { slotBusy.delete(me.key) }
 }
@@ -227,7 +228,7 @@ async function cmdTobat(c) {
   if (r.error === 'tunggu') return c.reply(`⏳ *TOBAT*\n${THIN}\nPintunya tetap ada, tapi belum 24 jam sejak tobat terakhir.\n⏰ Bisa lagi ${fmtAfkDur(Math.min(r.wait + 59999, TOBAT_COOLDOWN_MS - 1))} lagi.`)
   if (!r.ok) return c.reply('🙏 Kamu tidak tercatat di database judol. Bansosmu aman, tidak ada yang perlu dihapus.')
   judolSave()
-  api.medali?.catat?.(me.key, 'tobat')
+  api.medali?.catat?.(me.key, 'tobat', 1, c)
   log(`🙏 .tobat ${me.key}`)
   return c.reply(`🙏 *TOBAT*\n${THIN}\nStatus judolmu dihapus dari database. Kamu bisa menerima bansos lagi.\n⚠️ Kalau main judi lagi, peringatan *akan masuk database* muncul kembali.\n⏳ Tobat berikutnya baru bisa 24 jam lagi.`)
 }
