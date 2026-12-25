@@ -1,6 +1,7 @@
 // modul/_inti/kartuteks.js — teks untuk kartu gambar (.ping, .info, .profile, .rpg, .cekfx, sambutan). Helper murni.
 // Teks diubah jadi path vektor (opentype.js) lalu dirender sharp, jadi hasilnya sama di Windows/Linux
-// tanpa perlu memasang font di sistem. Font: Plus Jakarta Sans (OFL) di aset/font/.
+// tanpa perlu memasang font di sistem. Font: Plus Jakarta Sans (OFL) di aset/font/. Skin terminal & retro memakai
+// DejaVu (aset/font/LICENSE-DejaVu.txt) lewat w: 'mono' | 'monoB' | 'ui' | 'uiB'; dimuat hanya saat dipakai.
 const path = require('path')
 
 let fontCache = null
@@ -10,6 +11,11 @@ function fonts() {
   opentype = require('opentype.js')
   const muat = (n) => opentype.loadSync(path.join(__dirname, '..', '..', 'aset', 'font', `PlusJakartaSans-${n}.ttf`))
   fontCache = { 400: muat('Regular'), 600: muat('SemiBold'), 700: muat('Bold'), 800: muat('ExtraBold') }
+  const lain = { mono: 'DejaVuSansMono', monoB: 'DejaVuSansMono-Bold', ui: 'DejaVuSansCondensed', uiB: 'DejaVuSansCondensed-Bold' }
+  for (const [kunci, berkas] of Object.entries(lain)) {
+    let f = null
+    Object.defineProperty(fontCache, kunci, { get: () => f || (f = opentype.loadSync(path.join(__dirname, '..', '..', 'aset', 'font', `${berkas}.ttf`))) })
+  }
   return fontCache
 }
 

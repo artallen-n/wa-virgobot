@@ -78,6 +78,10 @@ Pihak ketiga lain (Baileys, FFmpeg, yt-dlp, dan seterusnya) dipakai sebagai depe
 
 Bagian VirgoBot sendiri dilisensikan [MIT](https://opensource.org/licenses/MIT) (lihat `LICENSE`). Notice MIT di atas tetap berlaku untuk bagian yang diadaptasi dari kedua proyek itu, dan mencantumkannya tidak menghapus kewajiban atribusi apa pun.
 
+## DejaVu Sans Mono & DejaVu Sans Condensed (`aset/font/`)
+
+Dipakai skin `.profile` Terminal dan Retro OS. Copyright (c) 2003 Bitstream, Inc.; perubahan DejaVu bersifat public domain. Lisensi Bitstream Vera, teks lengkap di `aset/font/LICENSE-DejaVu.txt`. Berkas font tidak diubah.
+
 ## Plus Jakarta Sans (`aset/font/`)
 
 Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans). Lisensi SIL Open Font License 1.1, teks lengkap di `aset/font/OFL.txt`.

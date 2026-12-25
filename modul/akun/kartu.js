@@ -1,5 +1,5 @@
 // modul/akun/kartu.js — gambar kartu .profile (PNG 1600x900, 16:9). Bukan modul perintah.
-// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino, undead, natal & torii di ./kartu-tema.js); ktp di ./kartu-ktp.js; passport di ./kartu-passport.js; rasi di ./kartu-rasi.js; trader di ./kartu-trader.js.
+// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino, undead, natal & torii di ./kartu-tema.js); ktp di ./kartu-ktp.js; passport di ./kartu-passport.js; rasi di ./kartu-rasi.js; trader di ./kartu-trader.js; terminal di ./kartu-terminal.js; retro di ./kartu-retro.js.
 // Ikon & logo rasi Virgo: Tabler Icons (MIT) di aset/ikon/. Teks: ../_inti/kartuteks.js.
 const fs = require('fs')
 const path = require('path')
@@ -44,18 +44,18 @@ function pas(x, y, str, { size, min, maks, ...opsi }) {
 }
 
 // Bungkus teks jadi maksimal `baris` baris (baris baru dari pengguna dipertahankan)
-function bungkus(str, size, maks, baris) {
-  const f = fonts()[400]
+function bungkus(str, size, maks, baris, w = 400) {
+  const f = fonts()[w]
   const hasil = []
   for (const par of String(str).split('\n')) {
     let kini = ''
     for (const kata of bersih(par, f).split(' ').filter(Boolean)) {
       const coba = kini ? `${kini} ${kata}` : kata
-      if (lebar(coba, size) <= maks) { kini = coba; continue }
+      if (lebar(coba, size, w) <= maks) { kini = coba; continue }
       if (kini) hasil.push(kini)
       kini = ''
       for (const h of kata) {
-        if (lebar(kini + h, size) > maks) { hasil.push(kini); kini = '' }
+        if (lebar(kini + h, size, w) > maks) { hasil.push(kini); kini = '' }
         kini += h
       }
     }
@@ -65,7 +65,7 @@ function bungkus(str, size, maks, baris) {
   const out = hasil.slice(0, baris)
   if (terpotong) {
     let akhir = out[baris - 1]
-    while (akhir && lebar(`${akhir}…`, size) > maks) akhir = akhir.slice(0, -1)
+    while (akhir && lebar(`${akhir}…`, size, w) > maks) akhir = akhir.slice(0, -1)
     out[baris - 1] = `${akhir.trimEnd()}…`
   }
   return { baris: out, terpotong }
@@ -157,7 +157,7 @@ async function fotoBulat(sharp, foto, abu) {
 /**
  * data = {
  *   bot, nama, foto (Buffer|null), mati,
- *   skin ('default' | 'dark' | 'ktp' | 'kasino' | 'undead' | 'natal' | 'passport' | 'rasi' | 'trader' | 'torii'; tidak dikenal = default), nomorKartu (skin ktp, passport & trader),
+ *   skin ('default' | 'dark' | 'ktp' | 'kasino' | 'undead' | 'natal' | 'passport' | 'rasi' | 'trader' | 'torii' | 'terminal' | 'retro', dua terakhir boleh berakhiran ':en'; tidak dikenal = default), nomorKartu (skin ktp, passport, trader & retro),
  *   level, xp, xpAwal, xpNaik (null = modul level tidak ada),
  *   info: [{ ikon, label, nilai }] (maks 9, grid 3 kolom),
  *   medali: [string], pajangan: string, bio: string
@@ -169,6 +169,12 @@ async function buatKartuProfil(data) {
   if (data.skin === 'passport') return require('./kartu-passport').buatKartuPassport(data)
   if (data.skin === 'rasi') return require('./kartu-rasi').buatKartuRasi(data)
   if (data.skin === 'trader') return require('./kartu-trader').buatKartuTrader(data)
+  const [dasar, bahasa] = String(data.skin || '').split(':') // 'terminal:en' = versi Inggris
+  if (dasar === 'terminal' || dasar === 'retro') {
+    const en = bahasa === 'en'
+    const isian = en ? { ...require('./kartu-inggris').terjemahkan(data), en } : data
+    return dasar === 'terminal' ? require('./kartu-terminal').buatKartuTerminal(isian) : require('./kartu-retro').buatKartuRetro(isian)
+  }
   fonts()
   const sharp = require('sharp')
   const tema = { dark: TEMA.dark, ...TEMA_LAIN }[data.skin] || TEMA.default

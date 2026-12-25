@@ -1371,3 +1371,24 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 ### Tanda tangan KTP (1.5.106 alpha)
 
 - Tanda tangan di skin KTP dinaikkan supaya tidak tertabrak garis pemisah bawah (y=750). Elemen di kolom foto harus berakhir di atas garis itu.
+
+### Terminal & Retro OS (1.5.107 alpha)
+
+- **Terminal** (`terminal`): `akun/kartu-terminal.js`. Foto diubah jadi ASCII art (tidak lewat `teks()` karena spasi harus utuh). Almarhum: prompt `arwah@`, kotak KERNEL PANIC.
+- **Retro OS** (`retro`): `akun/kartu-retro.js`, tanpa logo/nama OS asli. Almarhum: judul jendela nonaktif + dialog "operasi ilegal" (hanya selebar kolom foto supaya data tetap terbaca).
+- **Font:** DejaVu (Mono & Sans Condensed) lewat `w: 'mono' | 'monoB' | 'ui' | 'uiB'` di `_inti/kartuteks.js`, dimuat saat dipakai. `bungkus()` kini menerima argumen bobot.
+- **Harga:** keduanya Rp200.000.000 tanpa syarat medali; harga bawaan Undead turun dari Rp300.000.000 ke Rp200.000.000.
+- **Versi:** 1.5.106 → **1.5.107 alpha**. Belum diuji langsung di WhatsApp.
+
+### Harga & tata letak Terminal (1.5.108 alpha)
+
+- Harga bawaan `skin_harga_terminal` jadi Rp300.000.000.
+- Bagian kanan mengalir mengikuti jumlah baris; prompt berkursor (atau pesan `[ GAGAL ]`) menempel tepat di bawah bio.
+- **Versi:** 1.5.107 → **1.5.108 alpha**. Belum diuji langsung di WhatsApp.
+
+### Versi Inggris Terminal & Retro OS (1.5.109 alpha)
+
+- **Kepemilikan:** ikut skin dasar, tidak ada entri baru di `skins`. Pemakaian disimpan sebagai `skin: 'terminal:en'` / `'retro:en'`.
+- **Teks:** label & nilai buatan bot diterjemahkan di `akun/kartu-inggris.js`; teks statis lewat `t(id, en)` di tiap kartu. Baris info baru di `profileCardData` perlu ditambahkan juga di `kartu-inggris.js`.
+- **Tidak diterjemahkan:** nama, bio, pajangan, medali, gender custom, dan balasan chat bot.
+- **Versi:** 1.5.108 → **1.5.109 alpha**. Belum diuji langsung di WhatsApp.
