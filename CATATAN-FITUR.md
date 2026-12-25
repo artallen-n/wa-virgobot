@@ -1392,3 +1392,17 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Teks:** label & nilai buatan bot diterjemahkan di `akun/kartu-inggris.js`; teks statis lewat `t(id, en)` di tiap kartu. Baris info baru di `profileCardData` perlu ditambahkan juga di `kartu-inggris.js`.
 - **Tidak diterjemahkan:** nama, bio, pajangan, medali, gender custom, dan balasan chat bot.
 - **Versi:** 1.5.108 → **1.5.109 alpha**. Belum diuji langsung di WhatsApp.
+
+## 9.50 Urutan medali di profil (`.medali urutan`, 1.5.110 alpha)
+
+- **Perintah:** `.medali urutan <nama, nama, ...>` (alias subperintah `susun`/`pin`/`atur`) memilih medali yang tampil paling depan di `.profile`, mis. `.medali urutan Necromancer, FX Warrior, The Zombie`. Tanpa nama = tampilkan pilihan sekarang + daftar medali yang dimiliki; `.medali urutan reset` (atau `hapus`/`default`/`bawaan`/`kosong`) = kembali ke urutan bawaan. Sisa medali tetap mengikuti urutan `MEDALI`.
+- **Data:** `medali.json: <pemain>.urutan` = array id keluarga medali (`necromancer`, bukan `Necromancer III`), jadi tetap benar saat tingkat naik/turun. `normEntry` membuang id tak dikenal dan ganda. Id yang medalinya sedang tidak dimiliki dilewati saat tampil tetapi **tetap tersimpan**, dan muncul lagi di posisinya bila medali itu didapat kembali. `.deluser`/`.resetall`/`.resetakun` menghapusnya bersama entri medali (hook yang sudah ada).
+- **Satu titik urutan:** `urutkanMilik(e)` di `medali/index.js` dipakai `profileLine` dan daftar `.medali`. `modul/akun` tidak diubah: `profileText` dan `profileCardData` (semua skin kartu) membaca `profileLine`, jadi ikut berubah. Pada kartu, medali yang tidak muat diringkas "+N lainnya" dari **belakang**, sehingga yang dipilih tetap terlihat.
+- **Pencocokan nama:** `cariMedali` menormalkan huruf (tanpa aksen, tanda baca jadi spasi, spasi diabaikan sehingga `childfree` = `child free`), lalu mencoba sama persis → awalan → mengandung (min. 3 huruf); awalan `the ` boleh dihilangkan dan tingkat I–V/1–5 di belakang nama diabaikan. Lebih dari satu kecocokan = galat menyebut kandidatnya. Tanpa pemisah (`fx warrior necromancer`), `uraiUrutan` menyusun kata dari nama terpanjang yang cocok **persis**; kalau gagal, pemain diminta memakai koma.
+- **Rahasia:** pencocokan hanya terhadap medali yang **sedang dimiliki** pemain itu, bukan seluruh `MEDALI`, supaya nama medali yang belum didapat (daftar rahasia, §9.18) tidak bisa ditebak lewat perintah ini. Medali yang tidak dimiliki dibalas "tidak ada di medali yang kamu miliki".
+- **Dokumen & versi:** `README.md` (badge, baris Akun & level, bagian Medali), `AGENTS.md` (kepala, §5, §8.1), `modul/README.md`, entri ini. 1.5.109 → **1.5.110 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS). Jumlah modul (65), alias, kunci `pengaturan.ini`/env tetap.
+- **Verifikasi:** `node --check` file yang diubah; simulasi modul dengan `api` tiruan: urutan dengan koma dan tanpa koma, alias subperintah, nama tanpa tingkat/awalan/`the`, duplikat, ambigu, medali yang tidak dimiliki, pemain tanpa medali, `reset`, `.medali off`, muat ulang `medali.json` dengan `urutan` berisi id ngawur/ganda. **Belum diuji langsung di WhatsApp.**
+
+### Alias `.setname` (1.5.111 alpha)
+
+- `.setname` ditambahkan sebagai alias `.setnama` di `PERINTAH` (`_inti/alias.js`); tidak ada perubahan modul. Jumlah alias di log start sekarang 233 (angka di AGENTS §8.3 sebelumnya sudah ketinggalan 230). 1.5.110 → **1.5.111 alpha**.

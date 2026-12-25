@@ -1,5 +1,6 @@
 // modul/medali/index.js — medali/achievement pemain. Tampil di .profile (kalau aktif) dan diatur lewat .medali on/off.
-// Data di medali.json: { "<pemain>": { pakai, milik: { <id>: { lv, waktu } }, hitung: { redeem, tobat, revive, daget }, admin: [jid...], grup: [jid...] } }.
+// Data di medali.json: { "<pemain>": { pakai, urutan: [id...], milik: { <id>: { lv, waktu } }, hitung: { redeem, tobat, revive, daget }, admin: [jid...], grup: [jid...] } }.
+// `urutan` = id keluarga medali yang dipajang paling depan di .profile (diatur .medali urutan); sisanya mengikuti urutan bawaan MEDALI.
 // Medali dinamis dicek ulang lewat sync(key) dari data pemain; medali event dicatat modul lain lewat api.medali.catat(key, event).
 // Daftar medali yang belum didapat bersifat rahasia: hanya owner yang melihatnya di .medali.
 const ROMAN = ['I', 'II', 'III', 'IV', 'V']
@@ -146,7 +147,7 @@ const store = api.makeJsonStore('./medali.json', 'medali.json')
 let data = null
 let saves = 0
 
-const emptyEntry = () => ({ pakai: true, milik: {}, hitung: { redeem: 0, tobat: 0, revive: 0, daget: 0, finf: 0 }, admin: [], grup: [] })
+const emptyEntry = () => ({ pakai: true, urutan: [], milik: {}, hitung: { redeem: 0, tobat: 0, revive: 0, daget: 0, finf: 0 }, admin: [], grup: [] })
 const uniqStr = (v) => [...new Set((Array.isArray(v) ? v : []).filter((x) => typeof x === 'string' && x))]
 const normEntry = (raw) => {
   const e = emptyEntry()
@@ -167,6 +168,7 @@ const normEntry = (raw) => {
   e.hitung.finf = Math.max(0, Math.min(FINF_LANGKAH.length - 1, Math.floor(Number(raw.hitung?.finf) || 0)))
   e.admin = uniqStr(raw.admin)
   e.grup = uniqStr(raw.grup)
+  e.urutan = uniqStr(raw.urutan).filter((id) => MEDAL_BY_ID[id]) // id yang tidak dikenal dibuang
   return e
 }
 const load = () => {
@@ -404,12 +406,78 @@ function punya(key, id, ctx = null) {
   return !!load()[key]?.milik[id]
 }
 
+// Medali yang dimiliki, yang dipilih pemain (e.urutan) di depan sesuai urutan pilihannya, sisanya urutan bawaan MEDALI.
+// id di e.urutan yang sedang tidak dimiliki dilewati (tetap tersimpan, muncul lagi kalau medalinya didapat kembali).
+function urutkanMilik(e) {
+  const milik = MEDALI.filter((m) => e.milik[m.id])
+  const pin = Array.isArray(e.urutan) ? e.urutan : []
+  const depan = pin.map((id) => milik.find((m) => m.id === id)).filter(Boolean)
+  return [...depan, ...milik.filter((m) => !pin.includes(m.id))]
+}
+
 function profileLine(key) {
   const e = sync(key)
   if (!e || e.pakai === false) return ''
-  const milik = MEDALI.filter((m) => e.milik[m.id])
+  const milik = urutkanMilik(e)
   if (!milik.length) return ''
   return `🎖️ Medali: ${milik.map((m) => namaLengkap(m, e.milik[m.id].lv)).join(', ')}`
+}
+
+// ----- .medali urutan: cocokkan nama ketikan pemain dengan medali yang dimilikinya -----
+const normNama = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+const rapat = (s) => s.replace(/ /g, '')
+const TOKEN_TINGKAT = /^(i|ii|iii|iv|v|[1-5])$/
+const bentukNama = (def) => {
+  const n = normNama(def.nama)
+  return [...new Set([n, normNama(def.id), n.startsWith('the ') ? n.slice(4) : n])].map(rapat).filter(Boolean)
+}
+// Hasil: { def } bila cocok satu medali, { kosong: true } bila tidak ada, { ganda: [nama...] } bila lebih dari satu.
+// Tahap: sama persis -> awalan -> mengandung (min. 3 huruf). Tingkat di belakang nama ("necromancer III") diabaikan.
+function cariMedali(teks, pool, { longgar = true } = {}) {
+  const q1 = normNama(teks)
+  if (!q1) return { kosong: true }
+  const kata = q1.split(' ')
+  const qs = [rapat(q1)]
+  if (kata.length > 1 && TOKEN_TINGKAT.test(kata[kata.length - 1])) qs.push(rapat(kata.slice(0, -1).join(' ')))
+  const tahap = [(f, q) => f === q]
+  if (longgar) tahap.push((f, q) => f.startsWith(q), (f, q) => q.length >= 3 && f.includes(q))
+  for (const cocok of tahap) {
+    const hit = pool.filter((m) => bentukNama(m).some((f) => qs.some((q) => cocok(f, q))))
+    if (hit.length === 1) return { def: hit[0] }
+    if (hit.length > 1) return { ganda: hit.map((m) => m.nama) }
+  }
+  return { kosong: true }
+}
+
+// Potong daftar menurut koma/titik koma/garis tegak/baris baru. Tanpa pemisah ("necromancer fx warrior"),
+// kata disusun otomatis dari nama medali terpanjang yang cocok persis.
+function uraiUrutan(teks, pool) {
+  const potong = String(teks || '').split(/[,;|\n]+/).map((x) => x.trim()).filter(Boolean)
+  const hasil = []
+  const tambah = (def) => { if (!hasil.some((m) => m.id === def.id)) hasil.push(def) }
+  for (const bagian of potong) {
+    const r = cariMedali(bagian, pool)
+    if (r.def) { tambah(r.def); continue }
+    if (r.ganda) return { galat: `❓ "${bagian}" cocok dengan lebih dari satu medalimu (${r.ganda.join(', ')}). Tulis namanya lebih lengkap.` }
+    const kata = bagian.split(/\s+/)
+    if (kata.length > 1) {
+      let i = 0
+      const sementara = []
+      while (i < kata.length) {
+        let ketemu = null
+        for (let j = kata.length; j > i && !ketemu; j--) {
+          const rr = cariMedali(kata.slice(i, j).join(' '), pool, { longgar: false })
+          if (rr.def) { ketemu = rr.def; i = j }
+        }
+        if (!ketemu) return { galat: `❓ "${kata.slice(i).join(' ')}" tidak ada di medali yang kamu miliki. Kalau menulis lebih dari satu medali, pisahkan dengan koma.` }
+        sementara.push(ketemu)
+      }
+      sementara.forEach(tambah)
+      continue
+    }
+    return { galat: `❓ "${bagian}" tidak ada di medali yang kamu miliki. Cek daftar medalimu di *.medali*.` }
+  }
+  return { hasil }
 }
 
 // .deluser / .resetall
@@ -491,6 +559,49 @@ async function onAny(c) {
   }
 }
 
+// .medali urutan [nama, nama, ... | reset]: pilih medali yang tampil paling depan di .profile.
+async function cmdUrutan(c, me, key) {
+  const { THIN } = core
+  const sisa = String(c.arg || '').trim().replace(/^\S+\s*/, '')
+  const e0 = sync(key) || emptyEntry()
+  const milik = MEDALI.filter((m) => e0.milik[m.id])
+  const caraPakai = `Cara pakai: *.medali urutan Necromancer, FX Warrior, The Zombie*\nHapus pilihan: *.medali urutan reset*`
+  if (!sisa) {
+    const depan = urutkanMilik(e0).filter((m) => (e0.urutan || []).includes(m.id))
+    const lines = ['📌 *URUTAN MEDALI DI PROFIL*', THIN]
+    if (depan.length) {
+      depan.forEach((m, i) => lines.push(`${i + 1}. ${m.ikon} ${namaLengkap(m, e0.milik[m.id].lv)}`))
+      lines.push('_Medali lainnya mengikuti urutan biasa._')
+    } else {
+      lines.push('Belum ada pilihan, urutan medali mengikuti bawaan.')
+    }
+    if (milik.length) lines.push('', `Medalimu: ${milik.map((m) => m.nama).join(', ')}`)
+    lines.push(THIN, caraPakai)
+    return c.reply(lines.join('\n'))
+  }
+  if (['reset', 'hapus', 'default', 'bawaan', 'kosong'].includes(normNama(sisa))) {
+    const a = bukaAksi(key)
+    if (!a.e.urutan.length) return c.reply('ℹ️ Urutan medali memang sudah bawaan.')
+    a.e.urutan = []
+    a.tandai()
+    a.simpan()
+    return c.reply('✅ Urutan medali dikembalikan ke bawaan.')
+  }
+  if (!milik.length) return c.reply('🎖️ Kamu belum punya medali untuk diurutkan. Lihat caranya di *.medali*.')
+  const u = uraiUrutan(sisa, milik)
+  if (u.galat) return c.reply(`${u.galat}\n\n${caraPakai}`)
+  const a = bukaAksi(key)
+  a.e.urutan = u.hasil.map((m) => m.id)
+  a.tandai()
+  a.simpan()
+  const lines = ['✅ *Urutan medali di profil diatur*', THIN]
+  u.hasil.forEach((m, i) => lines.push(`${i + 1}. ${m.ikon} ${namaLengkap(m, e0.milik[m.id].lv)}`))
+  if (milik.length > u.hasil.length) lines.push('_Medali lainnya mengikuti urutan biasa._')
+  if (a.e.pakai === false) lines.push('', 'ℹ️ Medali sedang nonaktif di profil. Aktifkan dengan *.medali on*.')
+  lines.push(THIN, 'Lihat hasilnya di *.profile*')
+  return c.reply(lines.join('\n'))
+}
+
 async function cmdMedali(c) {
   const { NEED_DAFTAR, THIN } = core
   const me = await core.playerSelf(c)
@@ -514,15 +625,16 @@ async function cmdMedali(c) {
     a.simpan()
     return c.reply('✅ Medali dinonaktifkan dan tidak tampil di *.profile*.')
   }
+  if (['urutan', 'susun', 'pin', 'atur'].includes(sub)) return cmdUrutan(c, me, key)
   if (sub && !['daftar', 'list', 'lihat'].includes(sub)) {
-    return c.reply('🎖️ Gunakan: *.medali* untuk melihat medali, atau *.medali on* / *.medali off* untuk mengatur tampil di profil.')
+    return c.reply('🎖️ Gunakan: *.medali* untuk melihat medali, *.medali on* / *.medali off* untuk mengatur tampil di profil, atau *.medali urutan <nama, nama>* untuk memilih medali yang tampil paling depan.')
   }
   if (c.isGroup) {
     try { await cekAdmin(c, key) } catch (e) { api.log(`⚠️ medali cek admin: ${String(e.message).split('\n')[0]}`) }
   }
   const e = sync(key) || emptyEntry()
   const isOwner = !!(c.isOwner || (Array.isArray(me.rec.ids) && core.playerIsOwner(me.rec)))
-  const milik = MEDALI.filter((m) => e.milik[m.id])
+  const milik = urutkanMilik(e)
   const lines = ['🎖️ *MEDALI*', THIN, `👤 ${me.rec.nama || 'Pemain'}`, `Tampil di profil: ${e.pakai ? 'Aktif' : 'Nonaktif'}`, THIN]
   if (milik.length) {
     lines.push(isOwner ? `🏆 *Medali dimiliki (${milik.length}/${MEDALI.length})*` : `🏆 *Medali dimiliki (${milik.length})*`)
@@ -540,7 +652,7 @@ async function cmdMedali(c) {
     if (belum.length) for (const m of belum) lines.push(`• ${m.ikon} *${m.nama}* — ${m.caraSemua || m.cara()}`)
     else lines.push('_Semua medali sudah didapat._')
   }
-  lines.push('', THIN, 'Atur tampil di profil: *.medali on* / *.medali off*')
+  lines.push('', THIN, 'Atur tampil di profil: *.medali on* / *.medali off*', 'Pilih yang paling depan: *.medali urutan <nama, nama>*')
   return c.reply(lines.join('\n'))
 }
 
@@ -548,12 +660,12 @@ return {
   name: 'medali',
   menuOrder: 5,
   menus: {
-    akun: '▸ *.medali* — lihat medali · *.medali on/off* — tampil/tidak di profil',
+    akun: '▸ *.medali* — lihat medali · *.medali on/off* — tampil/tidak di profil\n▸ *.medali urutan <nama, nama>* — pilih medali yang tampil paling depan di profil (*reset* untuk bawaan)',
   },
   cmds: ['.medali'],
   run: (c) => cmdMedali(c),
   onAny,
   expose: { profileLine, catat, sync, punya },
-  _sim: { MEDALI, MEDAL_BY_ID, ROMAN, sync, catat, profileLine, load, get: () => data, cekAdmin },
+  _sim: { MEDALI, MEDAL_BY_ID, ROMAN, sync, catat, profileLine, load, get: () => data, cekAdmin, urutkanMilik, cariMedali, uraiUrutan },
 }
 }
