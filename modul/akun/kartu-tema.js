@@ -207,9 +207,11 @@ const natalV2 = {
 <path d="M500 800C700 770 880 860 1100 836S1440 790 1560 826V860H500Z" fill="#E7F1FA"/>
 <path d="M40 850C160 800 330 866 500 830V860H40Z" fill="#FFFFFF" opacity="0.9"/>
 ${butirSalju(462, 120, 14, 0.5)}${butirSalju(78, 250, 11, 0.5)}${butirSalju(478, 420, 9, 0.5)}${butirSalju(66, 600, 10, 0.5)}
-${cemara(1512, 792, 0.72)}${cemara(1456, 822, 0.45)}
 ${lampuNatal()}</g>`,
   bingkai: () => `<circle cx="270" cy="340" r="164" fill="none" stroke="#1F8A4C" stroke-width="12"/><circle cx="270" cy="340" r="164" fill="none" stroke="#FFD76A" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 50.5"/>`,
+  // lapisan paling atas: pohon berdiri di depan kotak bio
+  ruangBio: 80, // baris bio dibungkus lebih awal supaya tidak tertutup pohon
+  atas: () => `<g clip-path="url(#kartu)">${cemara(1512, 792, 0.72)}${cemara(1456, 822, 0.45)}</g>`,
   hiasFoto: () => topiSanta('#D3202F') + butirSalju(96, 214, 20, 1) + butirSalju(452, 452, 16, 1),
 }
 

@@ -1474,3 +1474,8 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 
 - Blok tanda tangan rata kanan-tengah (`TTD_X`/`TTD_L`), goresan baru + garis nama. Ketersediaan sama untuk hidup dan almarhum (cukup dicoret).
 - **Versi:** 1.5.124 → **1.5.125 alpha**. Belum diuji langsung di WhatsApp.
+
+### Natal v2: pohon di depan bio (1.5.126 alpha)
+
+- Tema boleh punya `atas()`: digambar paling akhir, menimpa kotak bio.
+- **Versi:** 1.5.125 → **1.5.126 alpha**. Belum diuji langsung di WhatsApp.

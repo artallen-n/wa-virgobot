@@ -263,7 +263,7 @@ async function buatKartuProfil(data) {
   const maksMedali = data.pajangan || barisInfo > 2 ? 2 : 3
   const medali = data.medali.length ? chip(data.medali, X, 0, L, maksMedali, warnaTema) : null
   const tMedali = medali ? medali.baris * 60 - 12 : 34
-  const bio = bungkus(data.bio || 'Belum ada bio.', 24, L - 90, 3)
+  const bio = bungkus(data.bio || 'Belum ada bio.', 24, L - 90 - (tema.ruangBio || 0), 3)
   // Bio yang isinya emoji semua tidak bisa digambar: arahkan ke caption
   if (!bio.baris.length) bio.baris.push('Lihat di pesan bawah gambar')
   const tBio = 82 + bio.baris.length * 32
@@ -316,6 +316,7 @@ async function buatKartuProfil(data) {
     isi.push(teks(X + 68, atas + 66 + i * 32, b, { size: 24, warna: data.bio ? warnaTema.tinta : warnaTema.redup }))
   })
 
+  if (tema.atas) isi.push(tema.atas()) // hiasan yang menimpa kotak bio
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${isi.join('')}</svg>`
   let gambar = sharp(Buffer.from(svg))
   if (data.mati) gambar = gambar.modulate({ saturation: 0.15, brightness: 0.95 }) // almarhum: seluruh kartu dipudarkan
