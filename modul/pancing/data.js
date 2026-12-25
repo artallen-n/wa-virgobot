@@ -58,12 +58,13 @@ const SAMPAH = [
   { id: 'batu', nama: 'Batu Licin', minKg: 0.5, maxKg: 3, hargaKg: 100, ikon: '🪨' },
 ]
 
-// Joran bertingkat: makin tinggi = peluang ikan langka/legendaris lebih besar, jendela tarik lebih longgar,
+// Joran bertingkat (upgrade WAJIB berurutan: bambu -> fiber -> karbon, tidak boleh melompat). Harga dibuat mahal
+// supaya terasa seperti peralatan sungguhan (fiber Rp750.000, karbon Rp3.500.000). Joran bertingkat: makin tinggi = peluang ikan langka/legendaris lebih besar, jendela tarik lebih longgar,
 // dan peluang senar putus lebih kecil (putus = pengali persen senar putus).
 const JORAN = [
   { id: 'bambu', nama: 'Joran Bambu', harga: 0, langka: 1, legendaris: 1, jendela: 0, putus: 1, ket: 'joran sederhana, jendela tarik normal' },
-  { id: 'fiber', nama: 'Joran Fiber', harga: 75000, langka: 1.5, legendaris: 1.5, jendela: 1, putus: 0.6, ket: 'lebih lentur, jendela tarik +1 detik' },
-  { id: 'karbon', nama: 'Joran Karbon', harga: 250000, langka: 2.5, legendaris: 3, jendela: 2, putus: 0.3, ket: 'ringan & kuat, jendela tarik +2 detik' },
+  { id: 'fiber', nama: 'Joran Fiber', harga: 750000, langka: 1.5, legendaris: 1.5, jendela: 1, putus: 0.6, ket: 'lebih lentur, jendela tarik +1 detik' },
+  { id: 'karbon', nama: 'Joran Karbon', harga: 3500000, langka: 2.5, legendaris: 3, jendela: 2, putus: 0.3, ket: 'ringan & kuat, jendela tarik +2 detik' },
 ]
 
 // Umpan sekali pakai. `gigit` = tambahan peluang gigit (persen), langka/legendaris = pengali peluang rarity.

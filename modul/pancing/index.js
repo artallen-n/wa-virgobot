@@ -442,7 +442,7 @@ module.exports = (api) => {
     const stok = UMPAN.filter((u) => u.id !== 'tanpa').map((u) => `${u.nama} x${p.umpan[u.id] || 0}`).join(' · ')
     const rekor = p.rekor ? `${IKAN_BY_ID.get(p.rekor.id).nama} (${kgTeks(p.rekor.berat)})` : '-'
     const kuotaTeks = c.kuotaHarian > 0 ? `${pakai}/${c.kuotaHarian}` : `${pakai}/tanpa batas`
-    return `🎣 *PANCING*\n${THIN}\n📍 *Lokasi* (terbuka sesuai level)\n${daftarLokasi(me.rec, p)}\n\n🎣 Joran: *${j.nama}* (${j.ket})\n🪱 Umpan: ${stok}\n🏆 Rekor pribadi: ${rekor}\n📦 Keranjang: ${p.tangkap.length}/${TANGKAP_MAKS} tangkapan\n📅 Kuota hari ini: ${kuotaTeks}\n${THIN}\n▸ *.pancing* — lempar kail di lokasi terakhir tanpa umpan\n▸ *.pancing <lokasi> [umpan]* — pilih lokasi & umpan (cacing/udang/premium), contoh: *.pancing sungai udang*\n▸ *.tokopancing* — beli joran & umpan\n▸ *.jual ikan [jenis|semua]* — jual hasil tangkapan (harga per kg bergerak)\n▸ *.makan ikan [nama]* — makan ikan, menambah bar lapar\n▸ *.topikan* — ikan terberat di grup\n\n❗ Saat muncul *Ada gigitan!*, balas *tarik* sebelum waktu habis (${c.jendelaDetik} dtk + bonus joran). Kalau terlambat, ikan lepas.\n💡 Penghasilan pancing di bawah kerja serabutan; pakai *.kerja* untuk upah tetap. Harga umpan & jual bisa berubah pelan.`
+    return `🎣 *PANCING*\n${THIN}\n📍 *Lokasi* (terbuka sesuai level)\n${daftarLokasi(me.rec, p)}\n\n🎣 Joran: *${j.nama}* (${j.ket})\n🪱 Umpan: ${stok}\n🏆 Rekor pribadi: ${rekor}\n📦 Keranjang: ${p.tangkap.length}/${TANGKAP_MAKS} tangkapan\n📅 Kuota hari ini: ${kuotaTeks}\n${THIN}\n▸ *.pancing* — lempar kail di lokasi terakhir tanpa umpan\n▸ *.pancing <lokasi> [umpan]* — pilih lokasi & umpan (cacing/udang/premium), contoh: *.pancing sungai udang*\n▸ *.tokopancing* — beli joran & umpan\n▸ *.inventory mancing* — stok umpan, joran & hasil tangkapan\n▸ *.jual ikan [jenis|semua]* — jual hasil tangkapan (harga per kg bergerak)\n▸ *.makan ikan [nama]* — makan ikan, menambah bar lapar\n▸ *.topikan* — ikan terberat di grup\n\n❗ Saat muncul *Ada gigitan!*, balas *tarik* sebelum waktu habis (${c.jendelaDetik} dtk + bonus joran). Kalau terlambat, ikan lepas.\n💡 Penghasilan pancing di bawah kerja serabutan; pakai *.kerja* untuk upah tetap. Harga umpan & jual bisa berubah pelan.`
   }
 
   function tokoTeks(p) {
@@ -455,9 +455,9 @@ module.exports = (api) => {
       : '✨ Kamu sudah memakai joran terbaik.'
     const daftarUmpan = UMPAN.filter((u) => u.id !== 'tanpa').map((u) => {
       const tambah = u.gigit > 0 ? `+${u.gigit}%` : `${u.gigit}%`
-      return `▸ *${u.nama}* (\`${u.id}\`) — ${rp(hargaUmpan(u))} · stok ${p.umpan[u.id] || 0} · peluang gigit ${tambah}, langka x${u.langka}, legendaris x${u.legendaris} · _${u.ket}_`
+      return `▸ *${u.nama}* (\`${u.id}\`) — ${rp(hargaUmpan(u))} · peluang gigit ${tambah}, langka x${u.langka}, legendaris x${u.legendaris} · _${u.ket}_`
     }).join('\n')
-    return `🎣 *TOKO PANCING*\n${THIN}\n🎣 Joran: *${now.nama}*\n   _${now.ket}_ · langka x${now.langka}, legendaris x${now.legendaris}, jendela tarik +${now.jendela} dtk\n${nextTeks}\n\n🪱 *Umpan* (sekali pakai)\n${daftarUmpan}\n${THIN}\n▸ *.tokopancing beli <cacing|udang|premium> [jumlah]* — beli umpan\n▸ *.tokopancing joran <bambu|fiber|karbon>* — beli/upgrade joran\n▸ *.pancing [lokasi] [umpan]* — lempar kail\n▸ *.jual ikan [jenis|semua]* — jual hasil tangkapan\n▸ *.makan ikan [nama]* — makan ikan\n▸ *.topikan* — ikan terberat di grup`
+    return `🎣 *TOKO PANCING*\n${THIN}\n🎣 Joran: *${now.nama}*\n   _${now.ket}_ · langka x${now.langka}, legendaris x${now.legendaris}, jendela tarik +${now.jendela} dtk\n${nextTeks}\n\n🪱 *Umpan* (sekali pakai)\n${daftarUmpan}\n${THIN}\n▸ *.tokopancing beli <cacing|udang|premium> [jumlah]* — beli umpan\n▸ *.tokopancing joran <bambu|fiber|karbon>* — upgrade joran (bertahap, satu tingkat berikutnya)\n▸ *.inventory mancing* — cek stok umpan, joran & hasil tangkapan\n▸ *.pancing [lokasi] [umpan]* — lempar kail\n▸ *.jual ikan [jenis|semua]* — jual hasil tangkapan\n▸ *.makan ikan [nama]* — makan ikan\n▸ *.topikan* — ikan terberat di grup`
   }
 
   // ===== .pancing =====
@@ -573,7 +573,9 @@ module.exports = (api) => {
       if (!target) return c.reply('🛒 Gunakan: *.tokopancing joran <bambu|fiber|karbon>*')
       const idxNow = JORAN.findIndex((x) => x.id === p.joran)
       const idxTarget = JORAN.findIndex((x) => x.id === target.id)
-      if (idxTarget <= idxNow) return c.reply(`🎣 Kamu sudah memakai *${JORAN[idxNow].nama}*. Pilih joran yang lebih tinggi: ${JORAN.slice(idxNow + 1).map((x) => x.id).join(', ') || '(tidak ada)'}.`)
+      const berikut = JORAN[idxNow + 1]
+      if (idxTarget <= idxNow) return c.reply(`🎣 Kamu sudah memakai *${JORAN[idxNow].nama}*.${berikut ? ` Upgrade berikutnya: *.tokopancing joran ${berikut.id}* (${rp(berikut.harga)}).` : ' Itu sudah joran terbaik.'}`)
+      if (idxTarget > idxNow + 1) return c.reply(`🔒 Upgrade joran harus bertahap. Kamu masih memakai *${JORAN[idxNow].nama}*, beli dulu *${berikut.nama}* (${rp(berikut.harga)}) sebelum *${target.nama}*.\nGunakan: *.tokopancing joran ${berikut.id}*`)
       const pr = pinjolSettle(me.key)
       if (me.rec.wallet < target.harga) return c.reply(`❌ Saldo tidak cukup. *${target.nama}* = ${rp(target.harga)}, saldo kamu ${rp(me.rec.wallet)}.` + pinjolTail(pr))
       me.rec.wallet -= target.harga
@@ -581,7 +583,7 @@ module.exports = (api) => {
       persist()
       userSave()
       log(`🎣 .tokopancing joran ${me.key} -> ${target.id} (${target.harga})`)
-      return c.reply(`✅ *BELI JORAN*\n${THIN}\nSekarang kamu memakai *${target.nama}*!\n_${target.ket}_\n💰 Peluang langka x${target.langka} · legendaris x${target.legendaris} · jendela tarik +${target.jendela} dtk\n💸 Biaya: ${rp(target.harga)}\n💰 Saldo: ${rp(me.rec.wallet)}` + pinjolTail(pr))
+      return c.reply(`✅ *UPGRADE JORAN*\n${THIN}\nSekarang kamu memakai *${target.nama}*!\n_${target.ket}_\n💰 Peluang langka x${target.langka} · legendaris x${target.legendaris} · jendela tarik +${target.jendela} dtk\n💸 Biaya: ${rp(target.harga)}\n💰 Saldo: ${rp(me.rec.wallet)}` + pinjolTail(pr))
     }
 
     return c.reply(tokoTeks(p))
@@ -605,7 +607,7 @@ module.exports = (api) => {
     if (!semua) {
       const cocok = (it) => it.id === tok || it.nama.toLowerCase() === tok || it.nama.toLowerCase().includes(tok) || it.id.includes(tok)
       target = p.tangkap.filter((x) => cocok(ITEM_BY_ID.get(x.id)))
-      if (!target.length) return c.reply(`❌ Kamu tidak punya *${toks[1]}* di keranjang. Lihat isi dengan *.pancing bantuan*.`)
+      if (!target.length) return c.reply(`❌ Kamu tidak punya *${toks[1]}* di keranjang. Lihat isinya dengan *.inventory ikan*.`)
     }
     const rincian = new Map()
     let total = 0
@@ -680,6 +682,89 @@ module.exports = (api) => {
     return { nama: it.nama, isi: it.isi, berat: c.berat, beratTeks: kgTeks(c.berat) }
   }
 
+  // Isi inventori mancing untuk .inventory (modul kebutuhan): joran, stok umpan, dan keranjang tangkapan
+  // dikelompokkan per jenis (ikan dan sampah dipisah). Hanya baca; tidak membuat entri pemain baru.
+  const RANK_RARITY = { biasa: 0, langka: 1, legendaris: 2 }
+  function inventori(key) {
+    const now = Date.now()
+    updateMarket(now)
+    const p = load().players[key]
+    const j = JORAN_BY_ID.get(p?.joran) || JORAN[0]
+    const umpan = UMPAN.filter((u) => u.id !== 'tanpa').map((u) => ({ id: u.id, nama: u.nama, ket: u.ket, jumlah: p?.umpan?.[u.id] || 0 }))
+    const grup = new Map()
+    for (const x of p?.tangkap || []) {
+      const it = ITEM_BY_ID.get(x.id)
+      if (!it) continue
+      const price = harga(it.id)
+      const g = grup.get(it.id) || {
+        id: it.id, nama: it.nama, ikon: it.ikon, sampah: !IKAN_BY_ID.has(it.id), isi: it.isi || 0,
+        rarityNama: it.rarity ? rarityTeks(it.rarity) : '', rank: it.rarity ? RANK_RARITY[it.rarity] || 0 : 0,
+        hargaKg: price, jumlah: 0, totalKg: 0, maxKg: 0, nilai: 0,
+      }
+      g.jumlah += 1
+      g.totalKg += x.berat
+      g.maxKg = Math.max(g.maxKg, x.berat)
+      g.nilai += Math.max(1, Math.round(price * x.berat))
+      grup.set(it.id, g)
+    }
+    const semua = [...grup.values()].map((g) => ({ ...g, totalKg: Math.round(g.totalKg * 100) / 100 }))
+    const rekor = p?.rekor && IKAN_BY_ID.has(p.rekor.id) ? { nama: IKAN_BY_ID.get(p.rekor.id).nama, berat: p.rekor.berat } : null
+    return {
+      joran: { id: j.id, nama: j.nama, ket: j.ket, langka: j.langka, legendaris: j.legendaris, jendela: j.jendela },
+      umpan,
+      ikan: semua.filter((g) => !g.sampah),
+      sampah: semua.filter((g) => g.sampah),
+      keranjang: p?.tangkap?.length || 0,
+      keranjangMaks: TANGKAP_MAKS,
+      rekor,
+      totalTangkapan: p?.tangkapan || 0,
+    }
+  }
+
+  // ===== .buang (dipakai modul kebutuhan) =====
+  // Item mancing milik pemain yang bisa dibuang: stok umpan + ikan/sampah di keranjang (per jenis). Joran tidak bisa dibuang.
+  function isiBuang(key) {
+    const p = load().players[key]
+    if (!p) return []
+    const out = []
+    for (const u of UMPAN) {
+      if (u.id === 'tanpa') continue
+      const n = p.umpan[u.id] || 0
+      if (n > 0) out.push({ tipe: 'umpan', id: u.id, nama: u.nama, jumlah: n })
+    }
+    const hitung = new Map()
+    for (const x of p.tangkap) hitung.set(x.id, (hitung.get(x.id) || 0) + 1)
+    for (const [id, n] of hitung) {
+      const it = ITEM_BY_ID.get(id)
+      if (it) out.push({ tipe: IKAN_BY_ID.has(id) ? 'ikan' : 'sampah', id, nama: it.nama, jumlah: n })
+    }
+    return out
+  }
+
+  // Buang `qty` buah satu jenis. Ikan/sampah: yang paling ringan dibuang lebih dulu (sama seperti makanIkan).
+  function buang(key, tipe, id, qty) {
+    const p = load().players[key]
+    const n = Math.floor(Number(qty))
+    if (!p || !Number.isFinite(n) || n < 1) return { error: '❌ Jumlah tidak valid.' }
+    if (tipe === 'umpan') {
+      const punya = p.umpan[id] || 0
+      if (punya < n) return { error: `❌ Stok umpan tidak cukup (punya ${punya}).` }
+      p.umpan[id] = punya - n
+      if (p.umpan[id] <= 0) delete p.umpan[id]
+      persist()
+      return { jumlah: n, sisa: p.umpan[id] || 0, kg: 0 }
+    }
+    const idx = []
+    p.tangkap.forEach((x, i) => { if (x.id === id) idx.push(i) })
+    if (idx.length < n) return { error: `❌ Kamu hanya punya ${idx.length} di keranjang.` }
+    idx.sort((a, b) => p.tangkap[a].berat - p.tangkap[b].berat)
+    const hapus = new Set(idx.slice(0, n))
+    const kg = [...hapus].reduce((s, i) => s + p.tangkap[i].berat, 0)
+    p.tangkap = p.tangkap.filter((_, i) => !hapus.has(i))
+    persist()
+    return { jumlah: n, sisa: idx.length - n, kg: Math.round(kg * 100) / 100 }
+  }
+
   // Jumlah ikan (bukan sampah) yang pernah ditangkap, untuk medali Raja Pemancing.
   function jumlahTangkapan(key) {
     return load().players[key]?.tangkapan || 0
@@ -720,7 +805,7 @@ module.exports = (api) => {
     name: 'pancing',
     menuOrder: 33,
     menus: {
-      ekonomi: `▸ *.pancing [lokasi] [umpan]* — minigame mancing: lempar kail, tunggu gigitan, balas *tarik* sebelum waktu habis (4 lokasi terbuka sesuai level: kolam → sungai → danau → laut, 30 ikan + sampah, joran bertingkat, umpan sekali pakai; kuota & jeda harian)\n   *.tokopancing* — beli joran (bambu/fiber/karbon) & umpan (cacing/udang/premium) · *.jual ikan [jenis|semua]* · *.makan ikan [nama]* · *.topikan* · *.pancing bantuan*`,
+      ekonomi: `▸ *.pancing [lokasi] [umpan]* — minigame mancing: lempar kail, tunggu gigitan, balas *tarik* sebelum waktu habis (4 lokasi terbuka sesuai level: kolam → sungai → danau → laut, 30 ikan + sampah, joran bertingkat, umpan sekali pakai; kuota & jeda harian)\n   *.tokopancing* — beli joran (bambu/fiber/karbon) & umpan (cacing/udang/premium) · *.jual ikan [jenis|semua]* · *.makan ikan [nama]* · *.topikan* · *.inventory mancing* (stok umpan, joran & tangkapan) · *.buang* · *.pancing bantuan*`,
     },
     cmds: ['.pancing', '.tokopancing', '.jual', '.topikan'],
     run: (c) => {
@@ -734,11 +819,11 @@ module.exports = (api) => {
       for (const st of aktif.values()) { st.selesai = true; if (st.timer) clearTimeout(st.timer) }
       aktif.clear()
     },
-    expose: { makanIkan, jumlahTangkapan },
+    expose: { makanIkan, jumlahTangkapan, inventori, isiBuang, buang },
     _sim: {
       LOCATIONS, IKAN, SAMPAH, JORAN, UMPAN, TANGKAP_MAKS,
       load, cfg, harga, hargaUmpan, updateMarket, rollHasil, playerOf, kuotaHariIni,
-      cmdPancing, cmdTokoPancing, cmdJual, cmdTopIkan, onText, makanIkan, jumlahTangkapan,
+      cmdPancing, cmdTokoPancing, cmdJual, cmdTopIkan, onText, makanIkan, jumlahTangkapan, inventori, isiBuang, buang,
       aktif: () => aktif, busy: () => busy, teksDapat, teksLepas,
     },
   }

@@ -2,6 +2,8 @@
 // Non-direct: lewat playerCommand + hook onAny. Data di kebutuhan.json:
 // { "<key>": { lapar, haus, ts, peringatan, inventori: { "<id>": jumlah } } }.
 // Bar turun linear sesuai waktu nyata: lapar penuh dalam 168 jam, haus penuh dalam 72 jam (bisa diatur di [kebutuhan]).
+// .kondisi hanya menampilkan bar; isi tas (makanan, minuman, joran, umpan, ikan, sampah) ada di .inventory; .buang membuang item.
+const { aliasTeks } = require('../_inti/alias')
 const ITEM = [
   { id: 'nasi', nama: 'Nasi', jenis: 'makanan', harga: 15000, isi: 35 },
   { id: 'mie', nama: 'Mie Instan', jenis: 'makanan', harga: 8000, isi: 20 },
@@ -16,6 +18,50 @@ const ITEM = [
 ]
 const ITEM_BY_ID = new Map(ITEM.map((x) => [x.id, x]))
 const QTY_MAKS = 999
+const kgTeks = (b) => `${Number(b).toFixed(2).replace('.', ',')} kg`
+
+// .inventory [kategori] [urutan]: nama yang diketik -> kunci resmi.
+const petaNama = (tabel) => {
+  const m = new Map()
+  for (const [kunci, daftar] of Object.entries(tabel)) for (const n of daftar) m.set(n, kunci)
+  return m
+}
+const KAT_INV = petaNama({
+  makanan: ['makanan', 'makan', 'food'],
+  minuman: ['minuman', 'minum', 'drink'],
+  joran: ['joran', 'alat', 'peralatan', 'rod'],
+  umpan: ['umpan', 'bait'],
+  ikan: ['ikan', 'fish', 'tangkapan', 'hasil'],
+  sampah: ['sampah', 'rongsok', 'trash'],
+  mancing: ['mancing', 'pancing', 'fishing'],
+  semua: ['semua', 'all'],
+})
+const URUT_INV = petaNama({
+  nilai: ['nilai', 'harga', 'termahal'],
+  berat: ['berat', 'kg', 'terberat'],
+  nama: ['nama', 'abjad', 'az'],
+  langka: ['langka', 'rarity'],
+  jumlah: ['jumlah', 'banyak', 'terbanyak'],
+})
+const URUT_KUNCI = { nilai: 'nilai', berat: 'totalKg', jumlah: 'jumlah', langka: 'rank' } // 'nama' = abjad
+const GRUP_INV = {
+  semua: ['makanan', 'minuman', 'joran', 'umpan', 'ikan', 'sampah'],
+  mancing: ['joran', 'umpan', 'ikan', 'sampah'],
+}
+const USAGE_INV = 'Gunakan: *.inventory [kategori] [urutan]*\nKategori: makanan, minuman, joran, umpan, ikan, sampah, mancing (semua item mancing), semua\nUrutan: nilai, berat, nama, langka, jumlah\nContoh: *.inventory ikan berat*'
+
+// Urutkan baris daftar. Tanpa `urut` = urutan asli. Angka terbesar dulu; seri atau 'nama' = abjad.
+function urutkan(rows, urut) {
+  if (!urut) return rows
+  const f = URUT_KUNCI[urut]
+  return [...rows].sort((a, b) => {
+    if (f) {
+      const d = (Number(b[f]) || 0) - (Number(a[f]) || 0)
+      if (d) return d
+    }
+    return String(a.nama).localeCompare(String(b.nama), 'id')
+  })
+}
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n))
 
 module.exports = (api) => {
@@ -118,8 +164,7 @@ module.exports = (api) => {
   const batasPeringatan = () => clamp(Number(v().kondisi_peringatan_persen) || 40, 1, 99)
 
   function teksKondisi(key, s) {
-    const inv = Object.entries(s.inventori).map(([id, n]) => `${ITEM_BY_ID.get(id).nama} x${n}`)
-    return `🩺 *KONDISI TUBUH*\n${api.THIN}\n🍽️ Lapar: ${bar(s.lapar)}\n   Sisa waktu sebelum 0%: ${s.lapar > 0 ? sisaJam(s.lapar, durasiLaparMs()) : '-'}\n💧 Haus: ${bar(s.haus)}\n   Sisa waktu sebelum 0%: ${s.haus > 0 ? sisaJam(s.haus, durasiHausMs()) : '-'}\n${api.THIN}\n🎒 Inventori: ${inv.length ? inv.join(', ') : 'kosong'}\n🛒 Beli di *.toko* · makan *.makan <item>* · minum *.minum <item>*`
+    return `🩺 *KONDISI TUBUH*\n${api.THIN}\n🍽️ Lapar: ${bar(s.lapar)}\n   Sisa waktu sebelum 0%: ${s.lapar > 0 ? sisaJam(s.lapar, durasiLaparMs()) : '-'}\n💧 Haus: ${bar(s.haus)}\n   Sisa waktu sebelum 0%: ${s.haus > 0 ? sisaJam(s.haus, durasiHausMs()) : '-'}\n${api.THIN}\n🛒 Beli di *.toko* · makan *.makan <item>* · minum *.minum <item>*\n🎒 Isi tasmu ada di *.inventory*`
   }
 
   // Hook semua pesan: bar tetap diperbarui dan (di grup saja) peringatan muncul karena pesan pengguna.
@@ -174,7 +219,7 @@ module.exports = (api) => {
     if (!me.key) return c.reply(api.NEED_DAFTAR)
     const parkir = tukangParkir(me)
     const fmt = (list) => list.map((x) => `▸ *${x.nama}* (\`${x.id}\`) — ${rp(x.harga)} · +${x.isi}% ${x.jenis === 'makanan' ? 'lapar' : 'haus'}`).join('\n')
-    return c.reply(parkir + `🛒 *TOKO MAKANAN & MINUMAN*\n${THIN}\n🍽️ *Makanan*\n${fmt(ITEM.filter((x) => x.jenis === 'makanan'))}\n\n💧 *Minuman*\n${fmt(ITEM.filter((x) => x.jenis === 'minuman'))}\n${THIN}\n▸ *.beli <nama> [jumlah]* — beli, masuk inventori\n▸ *.makan <item>* — makan dari inventori\n▸ *.minum <item>* — minum dari inventori\n▸ *.kondisi* — cek bar lapar/haus & inventori`)
+    return c.reply(parkir + `🛒 *TOKO MAKANAN & MINUMAN*\n${THIN}\n🍽️ *Makanan*\n${fmt(ITEM.filter((x) => x.jenis === 'makanan'))}\n\n💧 *Minuman*\n${fmt(ITEM.filter((x) => x.jenis === 'minuman'))}\n${THIN}\n▸ *.beli <nama> [jumlah]* — beli, masuk inventori\n▸ *.makan <item>* — makan dari inventori\n▸ *.minum <item>* — minum dari inventori\n▸ *.kondisi* — cek bar lapar/haus\n▸ *.inventory* — cek isi tas (makanan, minuman, ikan, item mancing)\n▸ *.buang <item> [jumlah|semua]* — buang item dari inventory`)
   }
 
   async function cmdBeli(c) {
@@ -210,7 +255,7 @@ module.exports = (api) => {
     const item = cariItem(toks[0])
     if (!item) {
       if (jenis === 'makanan' && /^ikan$/i.test(String(toks[0] || ''))) return cmdMakanIkan(c, me, toks)
-      return c.reply(`Gunakan: *${cmd} <item>* (lihat *.toko* dan inventori di *.kondisi*)${jenis === 'makanan' ? ' atau *.makan ikan [nama]* untuk ikan hasil pancingan' : ''}`)
+      return c.reply(`Gunakan: *${cmd} <item>* (lihat *.toko* dan isi tasmu di *.inventory*)${jenis === 'makanan' ? ' atau *.makan ikan [nama]* untuk ikan hasil pancingan' : ''}`)
     }
     if (item.jenis !== jenis) return c.reply(`❌ *${item.nama}* itu ${item.jenis}, pakai *.${item.jenis === 'makanan' ? 'makan' : 'minum'} ${item.id}*.`)
     return (async () => {
@@ -260,6 +305,142 @@ module.exports = (api) => {
     return c.reply(teksKondisi(me.key, r.s) + (dead ? `\n${api.THIN}\n☠️ Status: *Almarhum*` : ''))
   }
 
+  // ===== .inventory: isi tas per kategori + urutan =====
+  // Makanan/minuman dari kebutuhan.json; joran, umpan, dan tangkapan dari modul pancing (api.pancing.inventori, hanya baca).
+  const labelUrut = (urut) => (urut ? ` _(urut: ${urut})_` : '')
+
+  function secKonsumsi(jenis, inv, urut) {
+    const ikon = jenis === 'makanan' ? '🍽️' : '💧'
+    const judul = jenis === 'makanan' ? 'Makanan' : 'Minuman'
+    const efek = jenis === 'makanan' ? 'lapar' : 'haus'
+    const rows = ITEM.filter((x) => x.jenis === jenis && inv[x.id] > 0).map((x) => ({ id: x.id, nama: x.nama, jumlah: inv[x.id], isi: x.isi }))
+    if (!rows.length) return `${ikon} *${judul}*: kosong — beli di *.toko*`
+    const baris = urutkan(rows, urut).map((r) => `▸ *${r.nama}* x${r.jumlah} · +${r.isi}% ${efek} (\`${r.id}\`)`)
+    return `${ikon} *${judul}*${labelUrut(urut)}\n${baris.join('\n')}`
+  }
+
+  function secJoran(m) {
+    const j = m.joran
+    return `🎣 *Joran*\n▸ *${j.nama}* — _${j.ket}_\n   langka x${j.langka} · legendaris x${j.legendaris} · jendela tarik +${j.jendela} dtk`
+  }
+
+  function secUmpan(m, urut) {
+    const rows = m.umpan.filter((u) => u.jumlah > 0)
+    if (!rows.length) return '🪱 *Umpan*: kosong — beli di *.tokopancing*'
+    const baris = urutkan(rows, urut).map((u) => `▸ *${u.nama}* x${u.jumlah} · _${u.ket}_`)
+    return `🪱 *Umpan*${labelUrut(urut)}\n${baris.join('\n')}`
+  }
+
+  // Ikan dan sampah hasil pancingan dikelompokkan per jenis; urutan bawaan = nilai jual tertinggi.
+  function secTangkapan(rows, urut, tipe) {
+    const { rp } = api.core
+    const ikan = tipe === 'ikan'
+    const judul = ikan ? '🐟 *Ikan*' : '🗑️ *Sampah*'
+    if (!rows.length) return ikan ? '🐟 *Ikan*: belum ada tangkapan — coba *.pancing*' : '🗑️ *Sampah*: kosong'
+    const pakai = urut || 'nilai'
+    const baris = urutkan(rows, pakai).map((g) => {
+      const berat = `${kgTeks(g.totalKg)}${g.jumlah > 1 ? ` (terberat ${kgTeks(g.maxKg)})` : ''}`
+      const langka = ikan && g.rarityNama ? ` · ${g.rarityNama}` : ''
+      const isi = ikan && g.isi > 0 ? ` · 🍽️ +${g.isi}% lapar` : ''
+      return `▸ ${g.ikon} *${g.nama}* x${g.jumlah}${langka} · ${berat} · ≈ ${rp(g.nilai)}${isi}`
+    })
+    const jml = rows.reduce((s, g) => s + g.jumlah, 0)
+    const kgTotal = rows.reduce((s, g) => s + g.totalKg, 0)
+    const nilai = rows.reduce((s, g) => s + g.nilai, 0)
+    return `${judul}${labelUrut(pakai)}\n${baris.join('\n')}\n   Total: ${jml} ${ikan ? 'ekor' : 'item'} · ${kgTeks(kgTotal)} · ≈ ${rp(nilai)} (harga pasar sekarang)`
+  }
+
+  function footerPancing(m) {
+    const t = [`📦 Keranjang: ${m.keranjang}/${m.keranjangMaks} (ikan + sampah)`]
+    if (m.rekor) t.push(`🏆 Rekor pribadi: ${m.rekor.nama} (${kgTeks(m.rekor.berat)})`)
+    t.push(`🎣 Total ikan pernah ditangkap: ${m.totalTangkapan}`)
+    t.push('💡 Jual: *.jual ikan [jenis|semua]* · makan: *.makan ikan [nama]*')
+    return t.join('\n')
+  }
+
+  async function cmdInventory(c) {
+    const me = await api.core.playerSelf(c)
+    if (!me.key) return c.reply(api.NEED_DAFTAR)
+    const toks = String(c.arg || '').toLowerCase().split(/[\s,]+/).filter(Boolean)
+    let kat = null
+    let urut = null
+    for (const t of toks) {
+      if (!kat && KAT_INV.has(t)) kat = KAT_INV.get(t)
+      else if (!urut && URUT_INV.has(t)) urut = URUT_INV.get(t)
+      else return c.reply(`❌ Pilihan *${t}* tidak dikenal atau dobel.\n${USAGE_INV}`)
+    }
+    kat = kat || 'semua'
+    const inv = load()[me.key]?.inventori || {}
+    const m = typeof api.pancing?.inventori === 'function' ? api.pancing.inventori(me.key) : null
+    const tutup = '🎣 Data mancing belum tersedia (modul pancing tidak aktif).'
+    const BAGIAN = {
+      makanan: () => secKonsumsi('makanan', inv, urut),
+      minuman: () => secKonsumsi('minuman', inv, urut),
+      joran: () => (m ? secJoran(m) : tutup),
+      umpan: () => (m ? secUmpan(m, urut) : tutup),
+      ikan: () => (m ? secTangkapan(m.ikan, urut, 'ikan') : tutup),
+      sampah: () => (m ? secTangkapan(m.sampah, urut, 'sampah') : tutup),
+    }
+    const daftar = GRUP_INV[kat] || [kat]
+    const isi = daftar.map((k) => BAGIAN[k]())
+    const footer = m && daftar.some((k) => k === 'ikan' || k === 'sampah') ? `\n${api.THIN}\n${footerPancing(m)}` : ''
+    const judul = kat === 'semua' ? '' : ` — ${kat.toUpperCase()}`
+    return c.reply(`🎒 *INVENTORY*${judul}\n${api.THIN}\n${isi.join('\n\n')}${footer}\n${api.THIN}\n💡 Filter: *.inventory <makanan|minuman|joran|umpan|ikan|sampah|mancing>*\n💡 Urutkan: *.inventory ikan <nilai|berat|nama|langka|jumlah>*\n🗑️ Buang item: *.buang <item> [jumlah|semua]*`)
+  }
+
+  // ===== .buang <item> [jumlah|semua]: buang item dari inventory =====
+  // Makanan/minuman dari kebutuhan.json; umpan, ikan, sampah lewat api.pancing.isiBuang/buang. Joran tidak bisa dibuang.
+  async function cmdBuang(c) {
+    const { THIN, playerSelf } = api.core
+    const me = await playerSelf(c)
+    if (!me.key) return c.reply(api.NEED_DAFTAR)
+    const usage = '🗑️ Gunakan: *.buang <item> [jumlah|semua]*\nContoh: *.buang nasi 2* · *.buang teri semua* · *.buang cacing*\nLihat isi tasmu di *.inventory*.'
+    const toks = String(c.arg || '').toLowerCase().split(/\s+/).filter(Boolean)
+    if (!toks.length) return c.reply(usage)
+    let qtyTok = null
+    const akhir = toks[toks.length - 1]
+    if (toks.length > 1 && (/^\d+$/.test(akhir) || ['semua', 'all', 'habis'].includes(akhir))) qtyTok = toks.pop()
+    const nama = toks.join(' ')
+
+    const s = load()[me.key]
+    const inv = s?.inventori || {}
+    const kandidat = []
+    for (const x of ITEM) if (inv[x.id] > 0) kandidat.push({ tipe: x.jenis, id: x.id, nama: x.nama, jumlah: inv[x.id] })
+    if (typeof api.pancing?.isiBuang === 'function') kandidat.push(...api.pancing.isiBuang(me.key))
+    const persis = kandidat.filter((k) => k.id === nama || k.nama.toLowerCase() === nama)
+    const cocok = persis.length ? persis : kandidat.filter((k) => k.id.includes(nama) || k.nama.toLowerCase().includes(nama))
+    if (!cocok.length) {
+      if (/\b(joran|bambu|fiber|karbon)\b/.test(nama)) return c.reply('🎣 Joran tidak bisa dibuang. Kamu hanya bisa menaikkan tingkatnya lewat *.tokopancing joran*.')
+      return c.reply(`❌ Kamu tidak punya *${nama}* di inventory. Lihat isi tasmu di *.inventory*.`)
+    }
+    if (cocok.length > 1) {
+      const daftar = cocok.slice(0, 12).map((k) => `▸ ${k.nama} (\`${k.id}\`) x${k.jumlah}`).join('\n')
+      return c.reply(`❓ Ada beberapa item yang cocok dengan *${nama}*:\n${daftar}${cocok.length > 12 ? `\n… dan ${cocok.length - 12} lainnya` : ''}\nTulis nama lengkap atau kodenya, contoh: *.buang ${cocok[0].id} 1*`)
+    }
+    const item = cocok[0]
+    let qty = 1
+    if (qtyTok === 'semua' || qtyTok === 'all' || qtyTok === 'habis') qty = item.jumlah
+    else if (qtyTok) qty = Number(qtyTok)
+    if (!Number.isSafeInteger(qty) || qty < 1) return c.reply(`❌ Jumlah tidak valid. ${usage}`)
+    if (qty > item.jumlah) return c.reply(`❌ Kamu hanya punya ${item.jumlah} *${item.nama}*, tidak bisa membuang ${qty}.`)
+
+    let sisa = 0
+    let beratTeks = ''
+    if (item.tipe === 'makanan' || item.tipe === 'minuman') {
+      s.inventori[item.id] = item.jumlah - qty
+      if (s.inventori[item.id] <= 0) delete s.inventori[item.id]
+      sisa = s.inventori[item.id] || 0
+      persist()
+    } else {
+      const res = typeof api.pancing?.buang === 'function' ? api.pancing.buang(me.key, item.tipe, item.id, qty) : { error: '❌ Modul pancing tidak tersedia.' }
+      if (res.error) return c.reply(res.error)
+      sisa = res.sisa
+      if (res.kg > 0) beratTeks = `\n⚖️ Berat terbuang: ${kgTeks(res.kg)}${item.jumlah > 1 ? ' (yang paling ringan dibuang lebih dulu)' : ''}`
+    }
+    api.log(`🗑️ .buang ${me.key} ${item.id} x${qty}`)
+    return c.reply(`🗑️ *BUANG*\n${THIN}\nKamu membuang *${qty} ${item.nama}*.${beratTeks}\n📦 Sisa ${item.nama}: ${sisa}\n💡 Barang yang dibuang tidak bisa dikembalikan dan tidak menghasilkan uang.`)
+  }
+
   // Dipanggil setelah .revive berhasil: bar diisi penuh kembali (inventori tetap).
   function reset(key) {
     const d = load()
@@ -289,13 +470,15 @@ module.exports = (api) => {
     '.makan': (c) => cmdKonsumsi(c, 'makanan'),
     '.minum': (c) => cmdKonsumsi(c, 'minuman'),
     '.kondisi': cmdKondisi,
+    '.inventory': cmdInventory,
+    '.buang': cmdBuang,
   }
 
   return {
     name: 'kebutuhan',
     menuOrder: 31,
     menus: {
-      ekonomi: `▸ *.kondisi* — cek bar lapar & haus serta inventori (lapar habis ${Math.round((durasiLaparMs() / 3600000) * 100) / 100} jam, haus ${Math.round((durasiHausMs() / 3600000) * 100) / 100} jam)\n▸ *.toko* — toko makanan & minuman · *.beli <nama> [jumlah]* · *.makan <item>* · *.makan ikan [nama]* (ikan hasil .pancing) · *.minum <item>*\n   Bar ≤ ${batasPeringatan()}% memicu peringatan saat kamu chat di grup`,
+      ekonomi: `▸ *.kondisi* (${aliasTeks('.kondisi')}) — cek bar lapar & haus (lapar habis ${Math.round((durasiLaparMs() / 3600000) * 100) / 100} jam, haus ${Math.round((durasiHausMs() / 3600000) * 100) / 100} jam)\n▸ *.inventory [kategori] [urutan]* — isi tasmu: makanan, minuman, joran, umpan, ikan & sampah hasil pancing (contoh: *.inventory ikan berat*)\n▸ *.buang <item> [jumlah|semua]* — buang item dari inventory (makanan, minuman, umpan, ikan, sampah)\n▸ *.toko* — toko makanan & minuman · *.beli <nama> [jumlah]* · *.makan <item>* · *.makan ikan [nama]* (ikan hasil .pancing) · *.minum <item>*\n   Bar ≤ ${batasPeringatan()}% memicu peringatan saat kamu chat di grup`,
     },
     cmds: Object.keys(HANDLERS),
     run: (c) => HANDLERS[c.cmd](c),

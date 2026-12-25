@@ -121,6 +121,7 @@ const PERINTAH = {
   '.topslot': ['.rankslot', '.toprekorslot'],
   '.tobat': ['.taubat'],
   '.settingslot': ['.setslot'],
+  '.kondisi': ['.status'],
 
   // game
   '.pancing': ['.mancing'],
