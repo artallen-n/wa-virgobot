@@ -4,7 +4,7 @@
 
 Bot memuat otomatis `modul/<nama>/index.js` (gaya folder). Nama berawalan `_` diabaikan loader. Modul yang rusak hanya dilewati (`❌ Modul X gagal dimuat`), bot tidak crash.
 
-## Modul fitur (64)
+## Modul fitur (65)
 
 `direct` = dilayani langsung dengan konteks lengkap (`submit`, `react`, `cutNotice`, dst.). Yang lain lewat `playerCommand`.
 
@@ -75,6 +75,7 @@ Tabel ini hanya memuat perintah asli; alias ada di `_inti/alias.js`.
 | `alkitab/` | .alkitab (alias `.bible`; Alkitab Terjemahan Baru lewat API bolls.life: baca pasal/ayat/rentang, cari, ayat harian, acak, daftar kitab, bantuan; tanpa data/pengaturan/.daftar/wallet) | direct |
 | `alquran/` | .alquran (alias `.quran`; Al-Qur'an Terjemahan Kemenag lewat API equran.id: baca surah/ayat/rentang, cari, tafsir, ayat harian, acak, daftar surah, info surah, bantuan; tanpa data/pengaturan/.daftar/wallet) | direct |
 | `announcement/` | .announcement .addbc .delbc .listbc | non-direct |
+| `tokoskin/` | .tokoskin .beliskin .setskin (skin kartu `.profile`; data di `user.json`) | non-direct |
 | `utilitas/` | .roll .choose .calc .time .hash .base64 (murni: tanpa data/pengaturan/.daftar/wallet) | direct |
 | `_contoh/` | template fitur baru (tidak dimuat) | — |
 

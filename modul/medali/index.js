@@ -398,6 +398,12 @@ function catat(key, event, nilai = 1, ctx = null) {
 }
 
 // Satu baris untuk .profile; '' kalau medali nonaktif atau belum punya medali.
+// Dipakai .tokoskin: cek dari data terkini apakah pemain punya medali (tidak terpengaruh .medali off).
+function punya(key, id, ctx = null) {
+  sync(key, ctx)
+  return !!load()[key]?.milik[id]
+}
+
 function profileLine(key) {
   const e = sync(key)
   if (!e || e.pakai === false) return ''
@@ -547,7 +553,7 @@ return {
   cmds: ['.medali'],
   run: (c) => cmdMedali(c),
   onAny,
-  expose: { profileLine, catat, sync },
+  expose: { profileLine, catat, sync, punya },
   _sim: { MEDALI, MEDAL_BY_ID, ROMAN, sync, catat, profileLine, load, get: () => data, cekAdmin },
 }
 }

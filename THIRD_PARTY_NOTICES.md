@@ -82,6 +82,10 @@ Bagian VirgoBot sendiri dilisensikan [MIT](https://opensource.org/licenses/MIT) 
 
 Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans). Lisensi SIL Open Font License 1.1, teks lengkap di `aset/font/OFL.txt`.
 
+## Anton (`meme.ttf`)
+
+Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git). Lisensi SIL Open Font License 1.1 (https://openfontlicense.org). Teks ketentuan lisensinya sama dengan yang ada di `aset/font/OFL.txt`; baris hak cipta untuk font ini adalah yang tertulis di atas. Dipakai tanpa diubah untuk `.smeme` dan sebagai font cadangan `.brat`.
+
 ## Tabler Icons (`aset/ikon/`)
 
 - Sumber: https://github.com/tabler/tabler-icons (paket `@tabler/icons` 3.56.0)

@@ -122,6 +122,9 @@ const PERINTAH = {
   '.tobat': ['.taubat'],
   '.settingslot': ['.setslot'],
   '.kondisi': ['.status'],
+  '.tokoskin': ['.skinshop', '.skin'],
+  '.beliskin': ['.buyskin'],
+  '.setskin': ['.pakaiskin', '.gantiskin'],
 
   // game
   '.pancing': ['.mancing'],

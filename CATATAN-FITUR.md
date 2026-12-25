@@ -1331,3 +1331,21 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - Data dari `dataKartu` (`rpg/index.js`); info baru masuk ke `statusText` **dan** `dataKartu`. Gambar memuat maks 6 fumo tim; sisanya (bila `rpg_tim_maks` > 6), serta skill/item yang terpotong, ditulis di caption.
 - Gambar gagal dibuat atau dikirim → balas `statusText` seperti biasa (log `⚠️ .rpg: kartu gambar gagal`). Foto profil gagal diambil → siluet.
 - **Versi:** 1.5.99 → **1.5.100 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).
+
+## 9.49 Toko skin profil: Dark Mode & KTP (1.5.101 alpha)
+
+- **Perintah:** `.tokoskin [profil|rpg]`, `.beliskin <nama>`, `.setskin <nama|default>` (modul `tokoskin/`). Skin RPG belum ada (balasan coming soon).
+- **Data:** `user.json: skin` (dipakai) dan `skins` (dibeli). `userLoad` menyusun ulang objek pemain dari daftar field, jadi field baru yang tidak ditulis di sana hilang saat restart.
+- **Menambah skin:** `akun/skin.js` (daftar + alias), gambar (`TEMA` di `akun/kartu.js` bila tata letak sama, atau berkas sendiri seperti `kartu-ktp.js`), kunci harga di `DEFS` + `pengaturan.contoh.ini`. Wajib punya varian `mati` (saturasi turun + elemen almarhum).
+- **KTP:** sengaja parodi ("Kartu Tanda Pemain", tanpa lambang negara, ada tulisan bukan dokumen resmi). Nomornya `VG-xxxx-xxxx-xxxx` dari hash kunci pemain, bukan nomor WhatsApp.
+- **Caption:** skin baru harus mengembalikan `terpotong` berbentuk sama dengan `buatKartuProfil` supaya `profileCaption` melengkapi isian yang terpotong.
+- **Verifikasi:** `node --check`; boot 65 modul; simulasi beli/pakai/muat ulang dengan `api` tiruan; render hidup & almarhum; kartu default identik piksel dengan 1.5.100. **Belum diuji langsung di WhatsApp.**
+- **Versi:** 1.5.100 → **1.5.101 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).
+
+### Kasino & Undead (1.5.102 alpha)
+
+- Tata letak sama dengan default; palet + hiasan di `akun/kartu-tema.js` (`bingkai` digambar juga untuk almarhum).
+- Syarat beli: `medali: { id, nama }` di `akun/skin.js` (`gambler`, `the_zombie`), dicek `api.medali.punya` (menjalankan `sync`). Keduanya medali dinamis, tetapi skin yang sudah dibeli **tidak** dicabut kalau medalinya hilang.
+- Toko hanya menampilkan nama medali syarat, bukan cara mendapatkannya (daftar medali tetap rahasia).
+- **Versi:** 1.5.101 → **1.5.102 alpha**. Belum diuji langsung di WhatsApp.
+

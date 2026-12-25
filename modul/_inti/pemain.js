@@ -60,6 +60,8 @@ function userLoad() {
       daftar: Number.isFinite(v.daftar) ? v.daftar : Date.now(),
       xp: Number.isFinite(Number(v.xp)) && Number(v.xp) > 0 ? Math.floor(Math.min(Number(v.xp), 1e12)) : 0, // modul/level.js
       level: Number.isFinite(Number(v.level)) && Number(v.level) > 0 ? Math.floor(Math.min(Number(v.level), 1e6)) : 0,
+      skin: typeof v.skin === 'string' && v.skin ? v.skin.slice(0, 20) : 'default', // skin .profile yang dipakai (modul/akun/skin.js)
+      skins: Array.isArray(v.skins) ? [...new Set(v.skins.filter((x) => typeof x === 'string' && x))] : [], // skin yang sudah dibeli
       namaCustom: v.namaCustom === true, // true = nickname dari .daftar <nama>, tidak ditimpa nama WhatsApp
       resetAkun: Number.isFinite(v.resetAkun) && v.resetAkun > 0 ? Math.floor(v.resetAkun) : 0, // .resetakun terakhir (epoch ms), untuk jeda 7 hari
     }

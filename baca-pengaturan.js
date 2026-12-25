@@ -166,6 +166,10 @@ const DEFS = [
   ['pancing_harga_premium', 12000, 0, 100000000, true],
   ['pancing_langkah_menit', 15, 1, 1440, true],
   ['pancing_gejolak_persen', 100, 10, 500, false],
+  ['skin_harga_dark', 100000000, 1, 1000000000000, true],
+  ['skin_harga_ktp', 200000000, 1, 1000000000000, true],
+  ['skin_harga_kasino', 250000000, 1, 1000000000000, true],
+  ['skin_harga_undead', 300000000, 1, 1000000000000, true],
   // peluncur (dipakai batas-ram.ps1; di sini hanya divalidasi supaya salah ketik ketahuan)
   ['ram_maks_gb', 4, 0.5, 1024, false],
   ['cpu_maks_persen', 33, 1, 100, true],

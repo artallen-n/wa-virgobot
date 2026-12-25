@@ -1,8 +1,10 @@
 // modul/akun/kartu.js — gambar kartu .profile (PNG 1600x900, 16:9). Bukan modul perintah.
+// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino & undead di ./kartu-tema.js); ktp di ./kartu-ktp.js.
 // Ikon & logo rasi Virgo: Tabler Icons (MIT) di aset/ikon/. Teks: ../_inti/kartuteks.js.
 const fs = require('fs')
 const path = require('path')
 const { fonts, bersih, lebar, teks } = require('../_inti/kartuteks')
+const TEMA_LAIN = require('./kartu-tema') // kasino & undead
 
 const W = 1600
 const H = 900
@@ -70,7 +72,7 @@ function bungkus(str, size, maks, baris) {
 }
 
 // Susun medali sebagai chip; yang tidak muat diringkas jadi "+N lainnya"
-function chip(daftar, x, y, maksLebar, maksBaris) {
+function chip(daftar, x, y, maksLebar, maksBaris, warna = WARNA) {
   const size = 24
   const lebarChip = (s) => Math.min(maksLebar, lebar(s, size, 600) + 36)
   const tata = (items) => {
@@ -93,8 +95,8 @@ function chip(daftar, x, y, maksLebar, maksBaris) {
   }
   const svg = t.pos.map((p) => {
     const py = y + p.baris * 60
-    return `<rect x="${x + p.x}" y="${py}" width="${p.l}" height="48" rx="24" fill="${WARNA.lembut}"/>` +
-      teks(x + p.x + 18, py + 33, p.s, { size, w: 600, warna: WARNA.tinta, maks: p.l - 35 })
+    return `<rect x="${x + p.x}" y="${py}" width="${p.l}" height="48" rx="24" fill="${warna.lembut}"/>` +
+      teks(x + p.x + 18, py + 33, p.s, { size, w: 600, warna: warna.tinta, maks: p.l - 35 })
   }).join('')
   return { svg, terpotong: n < daftar.length, baris: t.jumlah }
 }
@@ -114,6 +116,35 @@ const efekKartu = () => `<g clip-path="url(#kartu)">
 <path d="M1390 92l44-52h30l-44 52zM1446 92l44-52h30l-44 52zM1502 92l44-52h30l-44 52z" fill="${WARNA.utama}" opacity="0.28"/>
 ${titik(70, 560, 4, 3)}${titik(1420, 800, 6, 2)}</g>`
 
+// ----- skin Dark Mode: langit malam, bulan sabit, bintang -----
+const WARNA_GELAP = {
+  latarA: '#05060D', latarB: '#2A2F63', kiri: '#161B31', kanan: '#0E1120', lembut: '#1B213D',
+  garis: '#313A68', utama: '#93A5FF', redup: '#8E98C8', tinta: '#EEF0FF', bayang: '#465080',
+}
+const bintang = (x, y, r, opacity = 1) =>
+  `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="#FFE9A8" opacity="${opacity}"/>`
+const efekGelap = () => `<g clip-path="url(#kartu)">
+<path d="M40 540C170 470 300 640 500 530V860H40Z" fill="#1E2547" opacity="0.7"/>
+<path d="M40 700C190 610 310 800 500 710V860H40Z" fill="#283163" opacity="0.6"/>
+<circle cx="500" cy="90" r="130" fill="#93A5FF" opacity="0.06"/>
+<path d="M500 770C760 700 940 900 1180 800S1470 640 1560 690V860H500Z" fill="#151A33"/>
+<path d="M900 860C1120 760 1300 890 1560 770V860Z" fill="#1C2344" opacity="0.8"/>
+<circle cx="1512" cy="68" r="34" fill="#FFE9A8" opacity="0.09"/>
+<path transform="translate(613 16) scale(0.6)" d="M1500 62A40 40 0 1 0 1530 126A32 32 0 0 1 1500 62Z" fill="#FFE9A8"/>
+${[[1420, 70, 10], [1385, 128, 5], [1538, 190, 7], [700, 72, 6], [980, 62, 4], [1240, 84, 7], [70, 250, 6], [470, 140, 5], [1530, 430, 5], [520, 420, 4], [1420, 804, 7], [1500, 832, 4], [76, 590, 8], [120, 560, 4]]
+    .map(([x, y, r], i) => bintang(x, y, r, i % 3 ? 0.55 : 0.9)).join('')}</g>`
+
+const TEMA = {
+  default: {
+    warna: WARNA, efek: efekKartu, diAtasUtama: '#FFFFFF', pil: [WARNA.tinta, '#FFFFFF'],
+    hiasFoto: () => kilau(440, 214, 22) + kilau(92, 452, 18) + kilau(462, 266, 9, 0.6),
+  },
+  dark: {
+    warna: WARNA_GELAP, efek: efekGelap, diAtasUtama: '#0E1120', pil: ['#3A4272', '#FFFFFF'],
+    hiasFoto: () => bintang(440, 214, 22) + bintang(92, 452, 18) + bintang(462, 266, 9, 0.6),
+  },
+}
+
 async function fotoBulat(sharp, foto, abu) {
   if (!foto) return null
   try {
@@ -126,6 +157,7 @@ async function fotoBulat(sharp, foto, abu) {
 /**
  * data = {
  *   bot, nama, foto (Buffer|null), mati,
+ *   skin ('default' | 'dark' | 'ktp' | 'kasino' | 'undead'; tidak dikenal = default), nomorKartu (hanya skin ktp),
  *   level, xp, xpAwal, xpNaik (null = modul level tidak ada),
  *   info: [{ ikon, label, nilai }] (maks 9, grid 3 kolom),
  *   medali: [string], pajangan: string, bio: string
@@ -133,8 +165,11 @@ async function fotoBulat(sharp, foto, abu) {
  * Mengembalikan { png, terpotong: { info: [{ label, nilai }], bio, medali, pajangan } } supaya pemanggil bisa melengkapi di caption.
  */
 async function buatKartuProfil(data) {
+  if (data.skin === 'ktp') return require('./kartu-ktp').buatKartuKtp(data) // lazy: kartu-ktp memakai helper file ini
   fonts()
   const sharp = require('sharp')
+  const tema = { dark: TEMA.dark, ...TEMA_LAIN }[data.skin] || TEMA.default
+  const warnaTema = tema.warna
   const isi = []
   const terpotong = { info: [] }
   // Catat isian yang tidak utuh di gambar (terpotong atau berisi emoji/huruf tak dikenal) untuk ditulis di caption
@@ -142,54 +177,55 @@ async function buatKartuProfil(data) {
     if (adaHilang(nilai, w) || lebar(bersih(nilai, fonts()[w]), min, w) > maks) terpotong.info.push({ label, nilai })
   }
 
-  isi.push(`<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${WARNA.latarA}"/><stop offset="1" stop-color="${WARNA.latarB}"/></linearGradient><clipPath id="bulat"><circle cx="270" cy="340" r="150"/></clipPath><clipPath id="kartu"><rect x="40" y="40" width="1520" height="820" rx="40"/></clipPath></defs>`)
+  isi.push(`<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${warnaTema.latarA}"/><stop offset="1" stop-color="${warnaTema.latarB}"/></linearGradient><clipPath id="bulat"><circle cx="270" cy="340" r="150"/></clipPath><clipPath id="kartu"><rect x="40" y="40" width="1520" height="820" rx="40"/></clipPath></defs>`)
   isi.push(`<rect width="${W}" height="${H}" fill="url(#bg)"/>`)
-  isi.push(`<rect x="40" y="40" width="1520" height="820" rx="40" fill="${WARNA.kanan}"/>`)
-  isi.push(`<path d="M80 40H500V860H80A40 40 0 0 1 40 820V80A40 40 0 0 1 80 40Z" fill="${WARNA.kiri}"/>`)
+  isi.push(`<rect x="40" y="40" width="1520" height="820" rx="40" fill="${warnaTema.kanan}"/>`)
+  isi.push(`<path d="M80 40H500V860H80A40 40 0 0 1 40 820V80A40 40 0 0 1 80 40Z" fill="${warnaTema.kiri}"/>`)
 
-  isi.push(efekKartu())
+  isi.push(tema.efek())
 
   // Panel kiri: logo, foto, nama, level
   const namaBot = bersih(data.bot, fonts()[800]) || 'VirgoBot'
-  isi.push(`<rect x="80" y="80" width="72" height="72" rx="22" fill="${WARNA.utama}"/>`)
-  isi.push(ikon('zodiac-virgo', 92, 92, 48, '#FFFFFF'))
-  isi.push(pas(172, 130, namaBot, { size: 40, min: 24, maks: 290, w: 800, warna: WARNA.tinta }))
+  isi.push(`<rect x="80" y="80" width="72" height="72" rx="22" fill="${warnaTema.utama}"/>`)
+  isi.push(ikon('zodiac-virgo', 92, 92, 48, tema.diAtasUtama))
+  isi.push(pas(172, 130, namaBot, { size: 40, min: 24, maks: 290, w: 800, warna: warnaTema.tinta }))
 
-  isi.push(`<circle cx="270" cy="340" r="166" fill="none" stroke="${WARNA.utama}" stroke-width="${data.mati ? 8 : 3}" opacity="${data.mati ? 1 : 0.55}"/>`)
-  isi.push(`<circle cx="270" cy="340" r="150" fill="${WARNA.garis}"/>`)
+  isi.push(`<circle cx="270" cy="340" r="166" fill="none" stroke="${warnaTema.utama}" stroke-width="${data.mati ? 8 : 3}" opacity="${data.mati ? 1 : 0.55}"/>`)
+  isi.push(`<circle cx="270" cy="340" r="150" fill="${warnaTema.garis}"/>`)
   const foto = await fotoBulat(sharp, data.foto, data.mati)
   isi.push(foto
     ? `<image x="120" y="190" width="300" height="300" clip-path="url(#bulat)" href="${foto}"/>`
-    : `<g clip-path="url(#bulat)">${ikon('user', 139, 227, 262, WARNA.bayang)}</g>`)
-  if (!data.mati) isi.push(kilau(440, 214, 22) + kilau(92, 452, 18) + kilau(462, 266, 9, 0.6))
+    : `<g clip-path="url(#bulat)">${ikon('user', 139, 227, 262, warnaTema.bayang)}</g>`)
+  if (tema.bingkai) isi.push(tema.bingkai()) // juga untuk almarhum; warnanya ikut dipudarkan
+  if (!data.mati) isi.push(tema.hiasFoto())
   if (data.mati) {
-    isi.push(`<rect x="180" y="467" width="180" height="46" rx="23" fill="${WARNA.tinta}"/>`)
-    isi.push(teks(270 - lebar('Almarhum', 24, 700) / 2, 498, 'Almarhum', { size: 24, w: 700, warna: '#FFFFFF' }))
+    isi.push(`<rect x="180" y="467" width="180" height="46" rx="23" fill="${tema.pil[0]}"/>`)
+    isi.push(teks(270 - lebar('Almarhum', 24, 700) / 2, 498, 'Almarhum', { size: 24, w: 700, warna: tema.pil[1] }))
   }
 
   // Nama di bawah foto, rata tengah
   const nama = bersih(data.nama, fonts()[800]) || 'Pengguna'
   let ukuranNama = 46
   while (ukuranNama > 28 && lebar(nama, ukuranNama, 800) > 390) ukuranNama--
-  isi.push(teks(270 - Math.min(390, lebar(nama, ukuranNama, 800)) / 2, 574, nama, { size: ukuranNama, w: 800, warna: WARNA.tinta, maks: 390 }))
+  isi.push(teks(270 - Math.min(390, lebar(nama, ukuranNama, 800)) / 2, 574, nama, { size: ukuranNama, w: 800, warna: warnaTema.tinta, maks: 390 }))
 
   // Kotak level: Level | XP
-  isi.push(`<rect x="72" y="630" width="396" height="190" rx="32" fill="${WARNA.kanan}" opacity="0.92"/>`)
-  isi.push(`<rect x="212" y="662" width="3" height="126" rx="1.5" fill="${WARNA.garis}"/>`)
+  isi.push(`<rect x="72" y="630" width="396" height="190" rx="32" fill="${warnaTema.kanan}" opacity="0.92"/>`)
+  isi.push(`<rect x="212" y="662" width="3" height="126" rx="1.5" fill="${warnaTema.garis}"/>`)
   const tengah = (x, y, str, o) => pas(x - Math.min(o.maks, lebar(str, o.size, o.w)) / 2, y, str, o)
-  isi.push(tengah(142, 690, 'Level', { size: 28, min: 28, maks: 120, w: 700, warna: WARNA.redup }))
-  isi.push(tengah(142, 782, String(data.level), { size: 88, min: 24, maks: 120, w: 800, warna: WARNA.utama }))
+  isi.push(tengah(142, 690, 'Level', { size: 28, min: 28, maks: 120, w: 700, warna: warnaTema.redup }))
+  isi.push(tengah(142, 782, String(data.level), { size: 88, min: 24, maks: 120, w: 800, warna: warnaTema.utama }))
   const angka = (n) => Number(n).toLocaleString('id-ID')
   cek('Level', String(data.level), 120, 24, 800)
   cek('XP', angka(data.xp), 204, 18, 800)
   const adaBatas = data.xpNaik !== null && data.xpNaik !== undefined
-  isi.push(teks(240, 690, 'XP', { size: 28, w: 700, warna: WARNA.redup }))
-  isi.push(pas(240, 734, angka(data.xp), { size: 40, min: 18, maks: 204, w: 800, warna: WARNA.tinta }))
+  isi.push(teks(240, 690, 'XP', { size: 28, w: 700, warna: warnaTema.redup }))
+  isi.push(pas(240, 734, angka(data.xp), { size: 40, min: 18, maks: 204, w: 800, warna: warnaTema.tinta }))
   if (adaBatas) {
     const p = Math.max(0, Math.min(1, (data.xp - data.xpAwal) / Math.max(1, data.xpNaik - data.xpAwal)))
-    isi.push(`<rect x="240" y="750" width="200" height="12" rx="6" fill="${WARNA.garis}"/>`)
-    if (p > 0) isi.push(`<rect x="240" y="750" width="${Math.max(12, 200 * p)}" height="12" rx="6" fill="${WARNA.utama}"/>`)
-    isi.push(pas(240, 788, `dari ${angka(data.xpNaik)}`, { size: 22, min: 16, maks: 204, w: 600, warna: WARNA.redup }))
+    isi.push(`<rect x="240" y="750" width="200" height="12" rx="6" fill="${warnaTema.garis}"/>`)
+    if (p > 0) isi.push(`<rect x="240" y="750" width="${Math.max(12, 200 * p)}" height="12" rx="6" fill="${warnaTema.utama}"/>`)
+    isi.push(pas(240, 788, `dari ${angka(data.xpNaik)}`, { size: 22, min: 16, maks: 204, w: 600, warna: warnaTema.redup }))
   }
 
   // Panel kanan: grid info 3 kolom dengan jarak seragam
@@ -197,9 +233,9 @@ async function buatKartuProfil(data) {
   const L = 964
   const judul = (y, nama, ik) => {
     const l = lebar(nama, 32, 800)
-    isi.push(ikon(ik, X, y - 30, 36))
-    isi.push(teks(X + 50, y, nama, { size: 32, w: 800, warna: WARNA.tinta }))
-    isi.push(`<rect x="${X + 70 + l}" y="${y - 12}" width="${Math.max(0, L - 70 - l)}" height="2" fill="${WARNA.garis}"/>`)
+    isi.push(ikon(ik, X, y - 30, 36, warnaTema.utama))
+    isi.push(teks(X + 50, y, nama, { size: 32, w: 800, warna: warnaTema.tinta }))
+    isi.push(`<rect x="${X + 70 + l}" y="${y - 12}" width="${Math.max(0, L - 70 - l)}" height="2" fill="${warnaTema.garis}"/>`)
   }
   // Tinggi tiap bagian dihitung dulu, lalu sisa ruang dibagi rata supaya tidak ada area kosong besar
   const info = data.info.slice(0, 9)
@@ -207,7 +243,7 @@ async function buatKartuProfil(data) {
   const lebarKolom = Math.round(L / kolom) + 6
   const barisInfo = Math.ceil(info.length / kolom)
   const maksMedali = data.pajangan || barisInfo > 2 ? 2 : 3
-  const medali = data.medali.length ? chip(data.medali, X, 0, L, maksMedali) : null
+  const medali = data.medali.length ? chip(data.medali, X, 0, L, maksMedali, warnaTema) : null
   const tMedali = medali ? medali.baris * 60 - 12 : 34
   const bio = bungkus(data.bio || 'Belum ada bio.', 24, L - 90, 3)
   // Bio yang isinya emoji semua tidak bisa digambar: arahkan ke caption
@@ -225,10 +261,10 @@ async function buatKartuProfil(data) {
     cek(it.label, it.nilai, 236, 18, 700)
     const x = X + (i % kolom) * lebarKolom
     const y = 132 + Math.floor(i / kolom) * (68 + jedaGrid)
-    isi.push(`<rect x="${x}" y="${y}" width="68" height="68" rx="20" fill="${WARNA.lembut}"/>`)
-    isi.push(ikon(it.ikon, x + 15, y + 15, 38))
-    isi.push(teks(x + 84, y + 25, it.label, { size: 20, w: 600, warna: WARNA.redup, maks: 230 }))
-    isi.push(pas(x + 84, y + 61, bersih(it.nilai, fonts()[700]) || '-', { size: 30, min: 18, maks: 236, w: 700, warna: WARNA.tinta }))
+    isi.push(`<rect x="${x}" y="${y}" width="68" height="68" rx="20" fill="${warnaTema.lembut}"/>`)
+    isi.push(ikon(it.ikon, x + 15, y + 15, 38, warnaTema.utama))
+    isi.push(teks(x + 84, y + 25, it.label, { size: 20, w: 600, warna: warnaTema.redup, maks: 230 }))
+    isi.push(pas(x + 84, y + 61, bersih(it.nilai, fonts()[700]) || '-', { size: 30, min: 18, maks: 236, w: 700, warna: warnaTema.tinta }))
   })
 
   let y = 132 + barisInfo * 68 + Math.max(0, barisInfo - 1) * jedaGrid + jeda
@@ -238,28 +274,28 @@ async function buatKartuProfil(data) {
     isi.push(`<g transform="translate(0 ${y})">${medali.svg}</g>`)
     terpotong.medali = medali.terpotong || data.medali.some((m) => adaHilang(m, 600))
   } else {
-    isi.push(teks(X, y + 26, 'Belum ada medali', { size: 24, warna: WARNA.redup }))
+    isi.push(teks(X, y + 26, 'Belum ada medali', { size: 24, warna: warnaTema.redup }))
   }
   y += tMedali
   if (data.pajangan) {
     const p = `Pajangan: ${data.pajangan}`
     terpotong.pajangan = adaHilang(p) || lebar(bersih(p, fonts()[400]), 22) > L
-    isi.push(teks(X, y + 34, p, { size: 22, warna: WARNA.tinta, maks: L }))
+    isi.push(teks(X, y + 34, p, { size: 22, warna: warnaTema.tinta, maks: L }))
   }
 
   // Kotak bio menempel di bawah; isinya di tengah secara vertikal
   const bioY = 828 - tinggiBio
   const atas = bioY + (tinggiBio - (36 + bio.baris.length * 32)) / 2
-  isi.push(`<rect x="${X}" y="${bioY}" width="${L}" height="${tinggiBio}" rx="28" fill="${WARNA.lembut}" stroke="${WARNA.garis}" stroke-width="2"/>`)
-  isi.push(ikon('pencil', X + 24, atas + 2, 32))
-  isi.push(teks(X + 68, atas + 29, 'Bio', { size: 28, w: 800, warna: WARNA.utama }))
+  isi.push(`<rect x="${X}" y="${bioY}" width="${L}" height="${tinggiBio}" rx="28" fill="${warnaTema.lembut}" stroke="${warnaTema.garis}" stroke-width="2"/>`)
+  isi.push(ikon('pencil', X + 24, atas + 2, 32, warnaTema.utama))
+  isi.push(teks(X + 68, atas + 29, 'Bio', { size: 28, w: 800, warna: warnaTema.utama }))
   terpotong.bio = !!data.bio && (bio.terpotong || String(data.bio).split('\n').some((b) => adaHilang(b)))
   if (terpotong.bio) {
     const petunjuk = 'Selengkapnya di bawah gambar'
-    isi.push(teks(X + L - 28, atas + 28, petunjuk, { size: 20, w: 600, warna: WARNA.redup, rata: 'kanan' }))
+    isi.push(teks(X + L - 28, atas + 28, petunjuk, { size: 20, w: 600, warna: warnaTema.redup, rata: 'kanan' }))
   }
   bio.baris.forEach((b, i) => {
-    isi.push(teks(X + 68, atas + 66 + i * 32, b, { size: 24, warna: data.bio ? WARNA.tinta : WARNA.redup }))
+    isi.push(teks(X + 68, atas + 66 + i * 32, b, { size: 24, warna: data.bio ? warnaTema.tinta : warnaTema.redup }))
   })
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${isi.join('')}</svg>`
@@ -268,4 +304,4 @@ async function buatKartuProfil(data) {
   return { png: await gambar.png({ compressionLevel: 9 }).toBuffer(), terpotong }
 }
 
-module.exports = { buatKartuProfil, ikon }
+module.exports = { buatKartuProfil, ikon, fotoBulat, pas, bungkus, adaHilang }

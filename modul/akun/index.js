@@ -2,6 +2,7 @@
 const { aliasTeks } = require('../_inti/alias')
 const limit = require('../_inti/limitharian')
 const { buatKartuProfil } = require('./kartu')
+const { nomorKartu } = require('./skin')
 module.exports = (api) => {
 const core = api.core
 
@@ -63,6 +64,8 @@ function profileCardData(rec, dead, isOwnerRole, key, foto) {
     nama: rec.nama || 'Pengguna',
     foto,
     mati: dead,
+    skin: rec.skin || 'default',
+    nomorKartu: nomorKartu(key),
     level,
     xp: Math.floor(Number(rec.xp) || 0), // bukan `| 0`: XP di atas 2,1 miliar akan jadi minus
     xpAwal: api.level?.xpFor(level) ?? null,
@@ -258,7 +261,7 @@ function resetAkun(key, nama, gender) {
   delete judolLoad()[key]
   judolSave()
   if (nama !== rec.nama) { rec.nama = nama; rec.namaCustom = true }
-  Object.assign(rec, { gender, bio: '', wallet: START_WALLET, xp: 0, level: 0, resetAkun: Date.now() })
+  Object.assign(rec, { gender, bio: '', wallet: START_WALLET, xp: 0, level: 0, skin: 'default', skins: [], resetAkun: Date.now() })
   userSave()
   log(`🔄 .resetakun ${key} (${rec.nama})`)
   return rec
@@ -314,7 +317,7 @@ async function cmdResetAkun(c) {
   if (!me.key) return c.reply(core.NEED_DAFTAR)
   const tolak = resetDitolak(me.key)
   if (tolak) return c.reply(tolak)
-  return resetTanya(c, me.key, resetPilihNama, me.rec.nama, `⚠️ *RESET AKUN (1/2)*\n${core.THIN}\nSemua progresmu akan *hilang permanen*: wallet, level/XP, bio, bank, utang, status meninggal, slot, jeda .daily/.bansos, investasi, forex, koleksi gacha, Fumo RPG, dan medali.\nHanya bisa dilakukan *seminggu sekali*.\n${core.THIN}\nBalas pesan ini dengan *nama baru* (maks. 40 karakter).\nBalas *-* untuk tetap memakai nama *${me.rec.nama || 'Pengguna'}*, atau *batal*.\n(berlaku 1 menit)`)
+  return resetTanya(c, me.key, resetPilihNama, me.rec.nama, `⚠️ *RESET AKUN (1/2)*\n${core.THIN}\nSemua progresmu akan *hilang permanen*: wallet, level/XP, bio, skin profil, bank, utang, status meninggal, slot, jeda .daily/.bansos, investasi, forex, koleksi gacha, Fumo RPG, dan medali.\nHanya bisa dilakukan *seminggu sekali*.\n${core.THIN}\nBalas pesan ini dengan *nama baru* (maks. 40 karakter).\nBalas *-* untuk tetap memakai nama *${me.rec.nama || 'Pengguna'}*, atau *batal*.\n(berlaku 1 menit)`)
 }
 
 async function cmdDelUser(c) {

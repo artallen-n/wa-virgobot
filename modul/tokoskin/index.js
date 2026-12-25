@@ -1,0 +1,82 @@
+// modul/tokoskin/index.js — .tokoskin, .beliskin, .setskin. Non-direct (lewat playerCommand).
+// Kepemilikan disimpan di user.json: skins (yang dibeli) & skin (yang dipakai). Daftar skin: ../akun/skin.js.
+const { aliasTeks } = require('../_inti/alias')
+const { SKIN_PROFIL, cariSkin } = require('../akun/skin')
+
+module.exports = (api) => {
+  const harga = (s) => Math.floor(Number(api.core.PENGATURAN.v[s.kunciHarga]) || s.hargaBawaan)
+  const punya = (rec) => (Array.isArray(rec.skins) ? rec.skins : [])
+  const dipakai = (rec) => SKIN_PROFIL.find((s) => s.id === rec.skin && punya(rec).includes(s.id))
+  const namaDipakai = (rec) => dipakai(rec)?.nama || 'Default'
+
+  // Skin bersyarat medali: syarat dicek hanya saat membeli. Modul medali tidak ada = syarat dianggap belum terpenuhi.
+  const bolehBeli = (s, c, me) => !s.medali || !!api.medali?.punya?.(me.key, s.medali.id, c)
+  const syarat = (s, c, me) => (s.medali && !punya(me.rec).includes(s.id) ? `\n   ${bolehBeli(s, c, me) ? '🔓' : '🔒'} Syarat: medali *${s.medali.nama}*` : '')
+
+  async function cmdTokoSkin(c, me) {
+    const { THIN, rp } = api.core
+    const pilihan = String(c.arg || '').trim().toLowerCase()
+    if (pilihan === 'rpg') return c.reply(`⚔️ *SKIN RPG*\n${THIN}\n🚧 _Coming soon!_ Skin untuk kartu Fumo RPG masih disiapkan.`)
+    if (pilihan !== 'profil' && pilihan !== 'profile') {
+      return c.reply(`🎨 *TOKO SKIN*\n${THIN}\n▸ *.tokoskin profil* — skin kartu profil\n▸ *.tokoskin rpg* — skin Fumo RPG _(coming soon)_\n${THIN}\n🖼️ Skin profil yang dipakai: *${namaDipakai(me.rec)}*`)
+    }
+    const daftar = SKIN_PROFIL.map((s) => `${s.ikon} *${s.nama}* (\`${s.id}\`)\n   ${s.ket}\n   ${punya(me.rec).includes(s.id) ? '✅ Sudah dimiliki' : `💰 ${rp(harga(s))}`}${syarat(s, c, me)}`).join('\n\n')
+    return c.reply(`🎨 *TOKO SKIN PROFIL*\n${THIN}\n${daftar}\n${THIN}\n▸ *.beliskin <nama>* — beli (sekali bayar, permanen)\n▸ *.setskin <nama>* — pakai skin\n▸ *.setskin default* — kembali ke tampilan bawaan\n💰 Saldo: ${rp(me.rec.wallet)}`)
+  }
+
+  async function cmdBeliSkin(c, me) {
+    const { THIN, judolGet, log, pinjolSettle, pinjolTail, rp, userSave } = api.core
+    const skin = cariSkin(c.arg)
+    if (!skin) return c.reply('🎨 Gunakan: *.beliskin <nama>*\nContoh: *.beliskin dark*\nLihat daftar di *.tokoskin profil*')
+    if (judolGet(me.key)?.sudahmati) return c.reply('💀 Kamu sudah meninggal dunia. Arwah tidak bisa belanja skin.')
+    if (punya(me.rec).includes(skin.id)) return c.reply(`ℹ️ Kamu sudah punya skin *${skin.nama}*. Pakai dengan *.setskin ${skin.id}*.`)
+    if (!bolehBeli(skin, c, me)) return c.reply(`🔒 Skin *${skin.nama}* hanya bisa dibeli kalau kamu punya medali *${skin.medali.nama}*. Cek medalimu di *.medali*.`)
+    const pr = pinjolSettle(me.key)
+    const total = harga(skin)
+    if (me.rec.wallet < total) return c.reply(`❌ Saldo tidak cukup. Skin ${skin.nama} = ${rp(total)}, saldo kamu ${rp(me.rec.wallet)}.` + pinjolTail(pr))
+    // tidak ada await antara cek saldo dan potong saldo, jadi tidak bisa terbeli dua kali
+    me.rec.wallet -= total
+    me.rec.skins = [...punya(me.rec), skin.id]
+    userSave()
+    log(`🎨 .beliskin ${me.key} ${skin.id} = ${total}`)
+    return c.reply(`✅ *SKIN TERBELI*\n${THIN}\n${skin.ikon} *${skin.nama}*\n💸 Harga: ${rp(total)}\n💰 Saldo: ${rp(me.rec.wallet)}\n\nPakai dengan *.setskin ${skin.id}*` + pinjolTail(pr))
+  }
+
+  // Arwah tetap boleh ganti skin (hanya tampilan; tiap skin punya varian almarhum).
+  async function cmdSetSkin(c, me) {
+    const { log, userSave } = api.core
+    const arg = String(c.arg || '').trim()
+    if (!arg) {
+      const milik = ['default', ...SKIN_PROFIL.filter((s) => punya(me.rec).includes(s.id)).map((s) => s.id)]
+      return c.reply(`🎨 Gunakan: *.setskin <nama>*\nDipakai sekarang: *${namaDipakai(me.rec)}*\nSkin milikmu: ${milik.map((x) => `\`${x}\``).join(', ')}`)
+    }
+    if (arg.toLowerCase() === 'default') {
+      me.rec.skin = 'default'
+      userSave()
+      return c.reply('✅ Skin profil kembali ke *Default*.')
+    }
+    const skin = cariSkin(arg)
+    if (!skin) return c.reply('❌ Skin tidak dikenal. Lihat daftar di *.tokoskin profil*')
+    if (!punya(me.rec).includes(skin.id)) return c.reply(`❌ Kamu belum punya skin *${skin.nama}*. Beli dulu dengan *.beliskin ${skin.id}*.`)
+    me.rec.skin = skin.id
+    userSave()
+    log(`🎨 .setskin ${me.key} ${skin.id}`)
+    return c.reply(`✅ Skin profil diganti ke *${skin.nama}*. Cek di *.profil*.`)
+  }
+
+  const HANDLERS = { '.tokoskin': cmdTokoSkin, '.beliskin': cmdBeliSkin, '.setskin': cmdSetSkin }
+
+  return {
+    name: 'tokoskin',
+    menuOrder: 2,
+    menus: {
+      akun: () => `▸ *.tokoskin [profil|rpg]* — toko skin (${aliasTeks('.tokoskin')})\n▸ *.beliskin <nama>* — beli skin profil\n▸ *.setskin <nama|default>* — ganti skin profil`,
+    },
+    cmds: Object.keys(HANDLERS),
+    run: async (c) => {
+      const me = await api.playerSelf(c)
+      if (!me.key) return c.reply(api.NEED_DAFTAR)
+      return HANDLERS[c.cmd](c, me)
+    },
+  }
+}
