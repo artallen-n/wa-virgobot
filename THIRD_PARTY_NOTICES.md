@@ -88,7 +88,7 @@ Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotyp
 
 ## Anton (`meme.ttf`)
 
-Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git). Lisensi SIL Open Font License 1.1 (https://openfontlicense.org). Teks ketentuan lisensinya sama dengan yang ada di `aset/font/OFL.txt`; baris hak cipta untuk font ini adalah yang tertulis di atas. Dipakai tanpa diubah untuk `.smeme` dan sebagai font cadangan `.brat`.
+Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git). Lisensi SIL Open Font License 1.1 (https://openfontlicense.org). Teks ketentuan lisensinya sama dengan yang ada di `aset/font/OFL.txt`; baris hak cipta untuk font ini adalah yang tertulis di atas. Dipakai tanpa diubah untuk `.smeme`, sebagai font cadangan `.brat`, dan untuk judul skin `.profile` Judol.
 
 ## Tabler Icons (`aset/ikon/`)
 

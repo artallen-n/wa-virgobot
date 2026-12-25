@@ -16,6 +16,9 @@ const SKIN_PROFIL = [
   { id: 'terminal', nama: 'Terminal', ikon: '💻', kunciHarga: 'skin_harga_terminal', hargaBawaan: 300000000, alias: ['cli', 'hacker', 'shell'], inggris: true, ket: 'Layar command line dengan foto ASCII art' },
   { id: 'retro', nama: 'Retro OS', ikon: '🖥️', kunciHarga: 'skin_harga_retro', hargaBawaan: 200000000, alias: ['retroos', 'os', 'oslama', 'jadul', 'win98'], inggris: true, ket: 'Jendela OS akhir 90-an, abu-abu bevel 3D' },
   { id: 'spreadsheet', nama: 'Spreadsheet', ikon: '📊', kunciHarga: 'skin_harga_spreadsheet', hargaBawaan: 100000, alias: ['sheet', 'sheets', 'excel', 'tabel', 'data'], ket: 'Profilmu jadi lembar kerja penuh data' },
+  { id: 'judol', nama: 'Judol', ikon: '🎰', kunciHarga: 'skin_harga_judol', hargaBawaan: 0, alias: ['gacor', 'maxwin', 'rungkad', 'jabar'], ket: 'Parodi situs gacor lokal rasa Jawa Barat', medali: { id: 'pure_jabar', nama: 'Pure Jabar Bloodline' } },
+  { id: 'guild', nama: 'Adventurer Guild', ikon: '🗡️', kunciHarga: 'skin_harga_guild', hargaBawaan: 150000000, alias: ['adventurer', 'adventurerguild', 'petualang', 'guildcard'], ket: 'Kartu anggota guild petualang dengan rank & segel lilin' },
+  { id: 'sim', nama: 'SIM', ikon: '🏍️', kunciHarga: 'skin_harga_sim', hargaBawaan: 200000000, alias: ['simmode', 'suratizinmain', 'suratizinmengemudi'], ket: 'Profilmu jadi Surat Izin Main' },
   { id: 'necromancer', nama: 'Necromancer', ikon: '🔮', kunciHarga: 'skin_harga_necromancer', hargaBawaan: 100000000, alias: ['necro', 'nekromanser'], ket: 'Lingkaran pemanggilan, api arwah & lilin ritual', medali: { id: 'necromancer', nama: 'Necromancer' } },
 ]
 

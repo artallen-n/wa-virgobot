@@ -1382,6 +1382,32 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Necromancer** (`necromancer`, Rp100.000.000, syarat medali `necromancer`, tingkat apa pun): tema di `akun/kartu-tema.js`. Tema kini boleh memakai argumen `mati` di `efek`/`bingkai` dan hook `hiasMati`. Almarhum: lilin padam, arwah hilang, lingkaran putus, tulisan "Menunggu dibangkitkan".
 - **Versi:** 1.5.112 → **1.5.113 alpha**. Belum diuji langsung di WhatsApp.
 
+### Judol (1.5.114 alpha)
+
+- **Judol** (`judol`, `skin_harga_judol` bawaan 0, syarat medali `pure_jabar` tingkat apa pun): tata letak sendiri `akun/kartu-judol.js`. Parodi (tanpa nama/logo situs atau game asli, ada tulisan bukan situs judi). Angka RTP hanya hiasan. Almarhum: RUNGKAD, gulungan silang, RTP 0%, pita duka.
+- **Font:** judul memakai Anton (`meme.ttf`) lewat `w: 'judul'` di `_inti/kartuteks.js`; berkas tidak ada = Plus Jakarta Sans ExtraBold. Tidak ada aset baru.
+- **Versi:** 1.5.113 → **1.5.114 alpha**. Belum diuji langsung di WhatsApp.
+
+### Teks Judol (1.5.115 alpha)
+
+- Label member jadi "MEMBER VVIP ULTRA PRO MAX" dan teks bawah diganti sesuai permintaan. Versi 1.5.114 → **1.5.115 alpha**.
+
+### Adventurer Guild (1.5.116 alpha)
+
+- **Guild** (`guild`, Rp150.000.000, tanpa syarat medali): `akun/kartu-guild.js`. Rank dari level (F < 5, E < 10, D < 20, C < 30, B < 45, A < 60, S), job dari hash nomor kartu; keduanya hanya hiasan. Almarhum: cap GUGUR, pita duka, rank †. Belum diuji langsung di WhatsApp.
+
+### SIM (1.5.117 alpha)
+
+- **SIM** (`sim`, Rp200.000.000, tanpa syarat medali): `akun/kartu-sim.js`. Parodi "Surat Izin Main" (tanpa lambang negara/kepolisian, ada tulisan bukan dokumen resmi). Golongan dari level (C < 10, A < 20, B1 < 35, B2). Almarhum: cap SIM DICABUT dan pita duka. Belum diuji langsung di WhatsApp.
+
+### SIM tanpa gambar motor (1.5.118 alpha)
+
+- Gambar motor di kanan atas skin SIM dihapus sesuai permintaan.
+
+### Teks masa berlaku SIM (1.5.119 alpha)
+
+- "SEUMUR HIDUP (GAME)" jadi "SEUMUR HIDUP".
+
 ### Terminal & Retro OS (1.5.107 alpha)
 
 - **Terminal** (`terminal`): `akun/kartu-terminal.js`. Foto diubah jadi ASCII art (tidak lewat `teks()` karena spasi harus utuh). Almarhum: prompt `arwah@`, kotak KERNEL PANIC.

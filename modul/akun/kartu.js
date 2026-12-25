@@ -1,5 +1,5 @@
 // modul/akun/kartu.js — gambar kartu .profile (PNG 1600x900, 16:9). Bukan modul perintah.
-// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino, undead, natal, torii & necromancer di ./kartu-tema.js); ktp di ./kartu-ktp.js; passport di ./kartu-passport.js; rasi di ./kartu-rasi.js; trader di ./kartu-trader.js; spreadsheet di ./kartu-spreadsheet.js; terminal di ./kartu-terminal.js; retro di ./kartu-retro.js.
+// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino, undead, natal, torii & necromancer di ./kartu-tema.js); ktp di ./kartu-ktp.js; passport di ./kartu-passport.js; rasi di ./kartu-rasi.js; trader di ./kartu-trader.js; judol di ./kartu-judol.js; guild di ./kartu-guild.js; sim di ./kartu-sim.js; spreadsheet di ./kartu-spreadsheet.js; terminal di ./kartu-terminal.js; retro di ./kartu-retro.js.
 // Ikon & logo rasi Virgo: Tabler Icons (MIT) di aset/ikon/. Teks: ../_inti/kartuteks.js.
 const fs = require('fs')
 const path = require('path')
@@ -157,7 +157,7 @@ async function fotoBulat(sharp, foto, abu) {
 /**
  * data = {
  *   bot, nama, foto (Buffer|null), mati,
- *   skin ('default' | 'dark' | 'ktp' | 'kasino' | 'undead' | 'natal' | 'passport' | 'rasi' | 'trader' | 'torii' | 'necromancer' | 'spreadsheet' | 'terminal' | 'retro', dua terakhir boleh berakhiran ':en'; tidak dikenal = default), nomorKartu (skin ktp, passport, trader & retro),
+ *   skin ('default' | 'dark' | 'ktp' | 'kasino' | 'undead' | 'natal' | 'passport' | 'rasi' | 'trader' | 'torii' | 'necromancer' | 'judol' | 'guild' | 'sim' | 'spreadsheet' | 'terminal' | 'retro', dua terakhir boleh berakhiran ':en'; tidak dikenal = default), nomorKartu (skin ktp, passport, trader & retro),
  *   level, xp, xpAwal, xpNaik (null = modul level tidak ada),
  *   info: [{ ikon, label, nilai }] (maks 9, grid 3 kolom),
  *   medali: [string], pajangan: string, bio: string
@@ -169,6 +169,9 @@ async function buatKartuProfil(data) {
   if (data.skin === 'passport') return require('./kartu-passport').buatKartuPassport(data)
   if (data.skin === 'rasi') return require('./kartu-rasi').buatKartuRasi(data)
   if (data.skin === 'trader') return require('./kartu-trader').buatKartuTrader(data)
+  if (data.skin === 'sim') return require('./kartu-sim').buatKartuSim(data)
+  if (data.skin === 'guild') return require('./kartu-guild').buatKartuGuild(data)
+  if (data.skin === 'judol') return require('./kartu-judol').buatKartuJudol(data)
   if (data.skin === 'spreadsheet') return require('./kartu-spreadsheet').buatKartuSpreadsheet(data)
   const [dasar, bahasa] = String(data.skin || '').split(':') // 'terminal:en' = versi Inggris
   if (dasar === 'terminal' || dasar === 'retro') {
