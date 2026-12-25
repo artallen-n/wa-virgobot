@@ -1,4 +1,4 @@
-// modul/_inti/kartuteks.js — teks untuk kartu gambar (.ping & .profile). Helper murni.
+// modul/_inti/kartuteks.js — teks untuk kartu gambar (.ping, .info, .profile, .rpg, .cekfx, sambutan). Helper murni.
 // Teks diubah jadi path vektor (opentype.js) lalu dirender sharp, jadi hasilnya sama di Windows/Linux
 // tanpa perlu memasang font di sistem. Font: Plus Jakarta Sans (OFL) di aset/font/.
 const path = require('path')

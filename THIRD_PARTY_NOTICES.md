@@ -86,7 +86,7 @@ Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotyp
 
 - Sumber: https://github.com/tabler/tabler-icons (paket `@tabler/icons` 3.56.0)
 - Lisensi: MIT, teks lengkap juga di `aset/ikon/LICENSE-tabler.txt`
-- Dipakai tanpa diubah sebagai ikon dan logo (rasi Virgo, `zodiac-virgo.svg`) pada kartu gambar `.profile`; hanya warna dan ukuran diatur saat dirender.
+- Dipakai tanpa diubah sebagai ikon dan logo (rasi Virgo, `zodiac-virgo.svg`) pada kartu gambar `.profile`, `.rpg`, dan sambutan member baru; hanya warna dan ukuran diatur saat dirender.
 
 ```
 MIT License

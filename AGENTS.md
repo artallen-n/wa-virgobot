@@ -87,7 +87,7 @@ wa-virgobot/
 │  ├─ _inti/              MESIN BERSAMA (bukan perintah). Lihat §6.
 │  │  ├─ alias.js         SEMUA alias perintah + kategori .menu (§9.16)
 │  │  ├─ datafumo.js      SATU sumber data fumo (nama, tier, stat awal, serangan); dipakai gacha & rpg (§6.3, §9.17)
-│  │  ├─ kartuteks.js     teks → path vektor untuk kartu gambar .ping & .profile (helper murni)
+│  │  ├─ kartuteks.js     teks → path vektor untuk kartu gambar .ping, .info, .profile, .rpg, .cekfx & sambutan (helper murni)
 │  │  ├─ limitharian.js   jatah harian .ai/.hd/.rembg/.translate/.perbaiki (helper murni, §6.3, §9.13)
 │  ├─ <fitur>/index.js    64 modul fitur, dimuat otomatis (pancing/ punya data.js; unduh/ juga punya kit.js; tg/ punya args.js + telegram.js + zip.js; cpns/ punya soal-*.js; rpg/ juga punya kartu.js; siapakahaku/, tebakastronomi/, tebakanatomi/, tebakpribahasa/, tebakhewan/, tebaktouhou/ punya soal.js; hiburan/ punya taruhanfc.js + koinanim.js; rpg/ punya data-fumo.js, data-item.js, data-map.js, data-yokai.js)
 │  ├─ _contoh/            template fitur baru (tidak dimuat)
@@ -256,7 +256,7 @@ File berikut **bukan** pola `(core) =>`. Semuanya helper murni (`module.exports 
 - `alias.js` — data murni semua alias; dipakai `virgobot.js` dan modul yang menulis alias di menu. Di luar urutan §6.1 karena tidak bergantung pada apa pun.
 - `datafumo.js` — SATU sumber data fumo (31 nama, tier/rarity, stat awal unik, nama serangan); dipakai `modul/rpg/data-fumo.js` dan `modul/gacha/index.js` (§9.17).
 - `kartusambut.js` — gambar sambutan member baru; dipakai `_inti/grup.js`; memakai `kartuteks.js` dan `ikon` dari `akun/kartu.js`.
-- `kartuteks.js` — font + teks jadi path vektor (opentype.js); dipakai `modul/sistem/kartu.js`, `modul/akun/kartu.js`, dan `modul/fx/kartu.js`.
+- `kartuteks.js` — font + teks jadi path vektor (opentype.js); dipakai `modul/sistem/kartu.js`, `modul/akun/kartu.js`, `modul/fx/kartu.js`, `modul/rpg/kartu.js`, dan `kartusambut.js`. `ikon` (Tabler Icons) diekspor `akun/kartu.js` dan dipakai juga oleh `rpg/kartu.js` & `kartusambut.js`.
 - `apicadangan.js` — klien API cadangan; dipakai modul `hd`, `rembg`, dan `ai`.
 - `cariprogram.js` — pencari program lokal; dipakai modul `hd` dan `rembg`.
 - `limitharian.js` — jatah harian `.ai`/`.hd`/`.rembg`/`.translate`/`.perbaiki`; dipakai modul `hd`, `rembg`, `ai`, `translate`, dan `perbaiki`.
