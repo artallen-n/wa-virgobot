@@ -97,7 +97,7 @@ async function buatKartuRpg(data) {
 
   isi.push(`<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${WARNA.latarA}"/><stop offset="1" stop-color="${WARNA.latarB}"/></linearGradient><clipPath id="bulat"><circle cx="270" cy="392" r="122"/></clipPath><clipPath id="kartu"><rect x="40" y="40" width="1520" height="820" rx="24"/></clipPath></defs>`)
   isi.push(`<rect width="${W}" height="${H}" fill="url(#bg)"/>`)
-  isi.push(ombak(0, 24, 22, 26, 38, '#FFFFFF', 0.14))
+  isi.push(ombak(0, 24, 22, 42, 38, '#FFFFFF', 0.14))
   isi.push(`<rect x="40" y="40" width="1520" height="820" rx="24" fill="${WARNA.kertas}"/>`)
 
   // Hiasan di dalam kartu: panel kiri, matahari, ombak, dan torii samar di belakang panel kanan
