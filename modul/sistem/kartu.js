@@ -1,4 +1,4 @@
-// modul/sistem/kartu.js — gambar kartu .ping (PNG). Bukan modul perintah (loader hanya memuat modul/<nama>/index.js).
+// modul/sistem/kartu.js — gambar kartu .ping dan .info (PNG). Bukan modul perintah (loader hanya memuat modul/<nama>/index.js).
 // Teks digambar lewat ../_inti/kartuteks.js (dipakai bersama kartu .profile).
 const { fonts, bersih, lebar, teks } = require('../_inti/kartuteks')
 
@@ -99,4 +99,62 @@ async function buatKartuPing(data) {
   return sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer()
 }
 
-module.exports = { buatKartuPing }
+// Kartu .info: warna, font, dan rasi sama dengan .ping, tetapi susunannya header lebar + kotak
+const KEPALA = 260 // tinggi header
+const CELAH = 20
+
+/**
+ * data = {
+ *   nama, versi, waktu, privat: boolean,
+ *   runtime: [[label, nilai] x4],
+ *   batas: [[label, nilai] x6]
+ * }
+ * Ukuran 1200x800. Rincian lengkap dikirim sebagai caption.
+ */
+async function buatKartuInfo(data) {
+  fonts()
+  const sharp = require('sharp')
+  const l = W - PAD * 2
+  const isi = [`<rect width="${W}" height="${KEPALA}" fill="${WARNA.malam}"/>`]
+
+  // Header: identitas di kiri, rasi Virgo di kanan
+  const nama = bersih(data.nama, fonts()[800]) || 'VirgoBot'
+  isi.push(teks(PAD, 98, nama, { size: 56, w: 800, warna: '#FFFFFF', maks: 640 }))
+  isi.push(teks(PAD, 142, `Info bot · v${data.versi}`, { size: 24, w: 600, warna: WARNA.kabut, maks: 640 }))
+  isi.push(rasi(764, 44, 372, 172))
+
+  // Lencana mode: titik dan teks dipusatkan pada garis tengah lencana yang sama
+  const mode = data.privat ? 'Mode privat' : 'Mode publik'
+  const tengah = 200
+  const lencana = lebar(mode, 22, 600) + 64
+  const dasar = tengah + 8 // setengah tinggi huruf kapital ukuran 22
+  isi.push(`<rect x="${PAD}" y="${tengah - 24}" width="${lencana}" height="48" rx="24" fill="#FFFFFF" opacity="0.12"/>`)
+  isi.push(`<circle cx="${PAD + 24}" cy="${tengah}" r="7" fill="${data.privat ? '#FFCB6B' : '#7BE0A8'}"/>`)
+  isi.push(teks(PAD + 42, dasar, mode, { size: 22, w: 600, warna: '#FFFFFF' }))
+  isi.push(teks(PAD + lencana + 20, dasar, data.waktu, { size: 20, warna: WARNA.kabut, maks: 400 }))
+
+  // Runtime: empat kolom sejajar
+  isi.push(teks(PAD, 318, 'Runtime', { size: 30, w: 800, warna: WARNA.merekTua }))
+  data.runtime.forEach(([label, nilai], i) => {
+    const x = PAD + i * (l / 4)
+    isi.push(teks(x, 362, label, { size: 20, warna: WARNA.redup, maks: l / 4 - CELAH }))
+    isi.push(teks(x, 400, nilai, { size: 30, w: 700, maks: l / 4 - CELAH }))
+  })
+  isi.push(`<rect x="${PAD}" y="432" width="${l}" height="2" fill="${WARNA.garis}"/>`)
+
+  // Batas aktif: kotak 3x2
+  isi.push(teks(PAD, 486, 'Batas aktif', { size: 30, w: 800, warna: WARNA.merekTua }))
+  const lk = (l - CELAH * 2) / 3
+  data.batas.forEach(([label, nilai], i) => {
+    const x = PAD + (i % 3) * (lk + CELAH)
+    const y = 512 + Math.floor(i / 3) * (112 + CELAH)
+    isi.push(`<rect x="${x}" y="${y}" width="${lk}" height="112" rx="18" fill="${WARNA.lintasan}"/>`)
+    isi.push(teks(x + 24, y + 40, label, { size: 20, warna: WARNA.redup, maks: lk - 48 }))
+    isi.push(teks(x + 24, y + 86, nilai, { size: 34, w: 800, maks: lk - 48 }))
+  })
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${WARNA.latar}"/>${isi.join('')}</svg>`
+  return sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer()
+}
+
+module.exports = { buatKartuPing, buatKartuInfo }

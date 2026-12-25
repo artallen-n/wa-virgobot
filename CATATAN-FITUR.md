@@ -1317,3 +1317,10 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Teks lain:** menu `ekonomi`, penutup `.toko`, dan petunjuk `.inventory` memuat `.buang`; menu pancing ikut menyebut `.buang`.
 - **Dokumen & versi:** AGENTS.md (kepala versi, baris `kebutuhan/`, `pancing/`, troubleshooting), modul/README.md, README (badge, daftar ekonomi, deskripsi joran), CATATAN-FITUR §9.46. Versi 1.5.97 → **1.5.98 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).
 - **Verifikasi:** `node --check` seluruh proyek lulus. Simulasi `kebutuhan` + `pancing` dengan `api` tiruan: `.buang` tanpa argumen, default 1, jumlah berlebih, 0, ambigu, ikan paling ringan lebih dulu, nama dua kata + jumlah, umpan sebagian/`semua`, tidak punya, joran, kode persis `mas`, belum `.daftar`; `.inventory` setelah buang; joran: lompat ke karbon ditolak, fiber saldo kurang/cukup, fiber/bambu lagi ditolak, karbon saldo kurang/cukup, karbon lagi, toko di puncak. **Belum diuji langsung di WhatsApp.**
+
+## 9.47 `.info` kartu gambar (1.5.99 alpha)
+
+- `.info` membalas **satu** gambar PNG 1200×800 (`buatKartuInfo` di `modul/sistem/kartu.js`) dengan teks `.info` lengkap sebagai caption. Warna, font, dan rasi sama dengan `.ping`, tetapi susunannya sengaja berbeda (header lebar + kotak). Gambar gagal dibuat → balas teks saja, sebabnya di log (`⚠️ .info: kartu gambar gagal`).
+- Isi gambar hanya yang krusial: versi, mode publik/privat, waktu, runtime (lama aktif, Node.js, Baileys, sistem), dan 6 batas utama. Pembuat, asisten AI, pack, dan author cukup di caption.
+- Dikirim lewat `send` (jeda balas tetap berlaku, sama seperti `.info` versi teks).
+- **Versi:** 1.5.98 → **1.5.99 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, kepala AGENTS).

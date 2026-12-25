@@ -5,7 +5,7 @@
 const fs = require('fs')
 const { downloadMediaMessage } = require('@whiskeysockets/baileys')
 const { aliasTeks } = require('../_inti/alias')
-const { buatKartuPing } = require('./kartu')
+const { buatKartuPing, buatKartuInfo } = require('./kartu')
 const { monitorEventLoopDelay } = require('perf_hooks')
 const os = require('os')
 
@@ -20,6 +20,14 @@ module.exports = (api) => {
     if (singkat) return `⚙️ pengaturan.ini: ${n} nilai${ubah ? ` · ${ubah} diubah` : ' (semua bawaan)'}`
     return `📄 pengaturan.ini: ✅ terbaca, ${n} nilai${ubah ? `, ${ubah} diubah dari bawaan` : ' (semua nilai = bawaan)'}${P.dibuat ? ', dibuat otomatis dari pengaturan.contoh.ini' : ''}${P.warnings.length ? ` · ${P.warnings.length} peringatan (lihat terminal)` : ''}`
   }
+
+  // Dipakai kartu gambar .ping dan .info
+  const uptimeRingkas = () => {
+    const detik = Math.floor(process.uptime())
+    const hari = Math.floor(detik / 86400); const jam = Math.floor((detik % 86400) / 3600); const menit = Math.floor((detik % 3600) / 60)
+    return hari ? `${hari} hr ${jam} jam` : jam ? `${jam} jam ${menit} mnt` : `${menit} mnt ${detik % 60} dtk`
+  }
+  const waktuWib = () => `${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' })} WIB`
 
   // .ping — kesehatan & beban bot. Boleh dipakai siapa saja (dibatasi jeda 10 detik per chat).
   async function cmd_ping(mctx) {
@@ -93,9 +101,7 @@ module.exports = (api) => {
   async function dataKartu({ rtt, delivery, loopMon, loopMs, cpu, cpus, botCpu, mem }) {
     const { BAILEYS_VERSION, BOT_CPU_LIMIT_PERCENT, BOT_DISK_LIMIT_BYTES, BOT_NAME, BOT_VERSION, DL_TIMEOUT_MS, FFMPEG_TIMEOUT_MS, JOB_GAP_MS, MAX_PARALLEL, MAX_QUEUE, PENGATURAN, REPLY_DELAY_MAX, REPLY_DELAY_MIN, TASK_TIMEOUT_MS, ROOT_DIR, activeUsers, cacheData, fmtGB, queue, ramLimitData, tmpBytes } = core
     const persen = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0)
-    const detik = Math.floor(process.uptime())
-    const hari = Math.floor(detik / 86400); const jam = Math.floor((detik % 86400) / 3600); const menit = Math.floor((detik % 3600) / 60)
-    const uptime = hari ? `${hari} hr ${jam} jam` : jam ? `${jam} jam ${menit} mnt` : `${menit} mnt ${detik % 60} dtk`
+    const uptime = uptimeRingkas()
     const rata = loopMs(loopMon.mean)
 
     const ram = os.totalmem() - os.freemem()
@@ -154,7 +160,7 @@ module.exports = (api) => {
         nama: BOT_NAME,
         versi: BOT_VERSION,
         latensi: rtt,
-        waktu: `${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' })} WIB`,
+        waktu: waktuWib(),
         beban,
         ringkas: [
           ['Uptime', uptime],
@@ -168,7 +174,7 @@ module.exports = (api) => {
 
   // .info — identitas bot + semua batas aktif (pengaturan.ini) + pengaturan WhatsApp (config.json)
   async function cmd_info(mctx) {
-    const { isGroup, jid, reply } = mctx
+    const { isGroup, jid, msg, reply, send } = mctx
     const { BAILEYS_VERSION, BOT_ASSISTANT, BOT_CREATOR, BOT_NAME, BOT_VERSION, CONF, FPS_DEFAULT, FPS_MAX, FPS_MIN, LIMIT_SA_DEFAULT, LIMIT_SA_MAX, LIMIT_SA_MIN, PENGATURAN, PIXIV_COOKIE, SAUCENAO_API_KEY, THIN, fmtUptime, getWelcome, loadConf } = core
     const c = loadConf()
     const v = (PENGATURAN && PENGATURAN.v) || {}
@@ -194,7 +200,7 @@ module.exports = (api) => {
         `• Fitur iseng (.kiss/.pat/.colek): ${onOff(isengList.includes(jid))}\n` +
         `• Sambutan member: ${getWelcome(c, jid).status}${getWelcome(c, jid).pesanCustom ? ' (pesan custom diisi)' : ''}\n`
       : ''
-    return reply(
+    const info =
       `ℹ️ *INFO ${BOT_NAME.toUpperCase()}*\n${THIN}\n` +
       `🛠️ Versi bot: ${BOT_VERSION}\n` +
       `🏷️ Pack: ${c.pack}\n` +
@@ -245,7 +251,36 @@ module.exports = (api) => {
       `📄 ${confFile}\n` +
       grupIni + `\n` +
       `💡 Bot ini dibuat dengan bantuan Claude, DeepSeek, ChatGPT, Grok, dan Gemini`
-    )
+
+    // Gambar berisi ringkasan; rincian lengkap tetap ikut sebagai caption
+    try {
+      const sistem = { Windows_NT: 'Windows', Darwin: 'macOS' }[os.type()] || os.type()
+      const gambar = await buatKartuInfo({
+        nama: BOT_NAME,
+        versi: BOT_VERSION,
+        waktu: waktuWib(),
+        privat: c.privateBot === true,
+        runtime: [
+          ['Aktif', uptimeRingkas()],
+          ['Node.js', process.version],
+          ['Baileys', BAILEYS_VERSION],
+          ['Sistem', `${sistem} ${os.arch()}`],
+        ],
+        batas: [
+          ['Unduh video', `${v.video_maks_mb} MB`],
+          ['Unduh audio · foto', `${v.audio_maks_mb} · ${v.foto_maks_mb} MB`],
+          ['Lagu .play', `${v.lagu_maks_menit} menit`],
+          ['Resolusi YouTube', `${v.tinggi_maks_youtube}p`],
+          ['Stiker video · suara', `${v.stiker_maks_detik} · ${c.limitSa} dtk`],
+          ['Antrean jalan · tunggu', `${v.proses_bersamaan_maks} · ${v.antrean_maks}`],
+        ],
+      })
+      return await send({ image: gambar, caption: info }, { quoted: msg })
+    } catch (e) {
+      // Gambar gagal (mis. npm install belum dijalankan): tetap balas versi teks
+      api.log(`⚠️ .info: kartu gambar gagal, kirim teks: ${e.message}`)
+      return reply(info)
+    }
   }
 
   // .dlplatformcepat
