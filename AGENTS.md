@@ -3,7 +3,7 @@
 Dokumen ini untuk AI/agen pengembang (Claude Code, Codex, Cursor, dst.) yang membaca atau mengubah kode bot ini. Isinya peta supaya tidak perlu membaca ulang semua file. Info untuk pengguna dan pengunjung GitHub ada di [`README.md`](README.md).
 
 - Nomor baris sengaja tidak dicatat (cepat basi). Cari lewat **nama fungsi**.
-- Keadaan saat dokumen ini diselaraskan dengan kode: **63 modul fitur**, **130 kunci `pengaturan.ini`** (110 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.655 baris, versi menu `1.5.89 alpha`.
+- Keadaan saat dokumen ini diselaraskan dengan kode: **63 modul fitur**, **130 kunci `pengaturan.ini`** (110 angka + 20 teks) + **27 kunci API dari env** (`DEFS_ENV` di `baca-pengaturan.js`, diisi lewat `start.bat`/`start.sh`), `virgobot.js` ±1.655 baris, versi menu `1.5.91 alpha`.
 - Kalau kode dan dokumen ini berbeda, **kode yang benar**. Perbaiki dokumennya (lihat §12).
 
 ---
@@ -214,7 +214,7 @@ Kolom "Perintah" hanya berisi perintah asli; aliasnya ada di `_inti/alias.js` (�
 | `takdir/` | .vasektomi .jualorgan .revive | rahasia | non-direct; mesin `_inti/takdir.js`; `.revive <nomor/@tag> [dana]` = ritual berbayar oleh ORANG LAIN ke pemain `sudahmati` (konfirmasi `gameAsk` tipe `revive`, §9.21); `.jualorgan` bisa ditutup lewat `pengaturan.ini` `[takdir] jualorgan_aktif = tidak` (dibalas pesan barikade polisi); peluang bertahan hidup (`jualorgan_peluang`, bawaan 5%) dan hadiah (`jualorgan_hadiah`, bawaan Rp50.000.000) bisa disetel di `[takdir]`; §9.13 |
 | `level/` | .level .toplevel | akun | non-direct; `onAny` (XP); `expose` level |
 | `inves/` | .inves .cekinves .cekkoin .tarikinves | ekonomi | non-direct; `inves.json`; §9.12 |
-| `fx/` | .fx .cekfx .tarikfx | ekonomi | non-direct; `fx.json`; harga asli opsional di `fx/harga.js`; §9.12 |
+| `fx/` | .fx .cekfx .tarikfx | ekonomi | non-direct; `fx.json`; harga asli opsional di `fx/harga.js`; `.cekfx` membalas gambar candlestick (`fx/kartu.js`; gagal = teks); §9.12, §9.39 |
 | `balap/` | .balap | game | non-direct; hanya grup; `api.wager`; `abortGroup` (hanya fase `open`); §9.11, §9.15 |
 | `gacha/` | .gacha .koleksi .pajang .copot (alias `.gachafumo`) | game | non-direct; `fumo.json`; daftar & tier fumo dari `_inti/datafumo.js`; peluang Biasa 90% / Rare 9% / Legendaris 1%, pity 150; gacha pertama mencatat medali Touhou Fans (`api.medali.catat`); §9.11, §9.17, §9.18 |
 | `aset/` | .aset | ekonomi | non-direct; `aset.json` (`market` harga tiap aset + `players` kepemilikan); `.aset` (pasar), `.aset beli <nama> [jumlah]`, `.aset jual <nama|semua> [jumlah|semua]`, `.aset milik` (portofolio, modal, nilai, untung/rugi); harga awal realistis (tanah 100 m² Rp1,5 miliar, rumah Rp2,5 miliar, emas 1 kg Rp1,8 miliar, mobil Rp250 juta, motor Rp25 juta, laptop Rp15 juta, perabot Rp3 juta, sepeda Rp2 juta), bergerak sendiri secara lazy tiap `aset_langkah_menit` dengan tren & volatilitas per jenis (tanah/rumah/emas cenderung naik, mobil/motor/laptop cenderung turun, perabot/sepeda naik-turun kecil) + lonjakan berita sesekali, dibatasi 20%–600% harga awal; banyak unit per jenis, pajak jual-beli per jenis (tanah/rumah 5% beli & 2,5% jual, emas 1%/1%, aset lain 2%/1%; pajak dibulatkan ke atas, pajak beli masuk modal rata-rata, pajak jual mengurangi hasil bersih, batas `WALLET_MAX` tetap berlaku); wajib `.daftar` untuk **semua** penggunaan termasuk melihat pasar `.aset` (belum terdaftar langsung dibalas `NEED_DAFTAR`, gerbang di awal `cmdAset` sebelum pasar diperbarui), arwah hanya boleh lihat dan jual; nilai aset tidak dihitung di `.topsultan`/`.topbottom`; hook `onUserDelete`/`onUserReset`; §9.34, §9.36 |
@@ -253,7 +253,7 @@ File berikut **bukan** pola `(core) =>`. Semuanya helper murni (`module.exports 
 - `alias.js` — data murni semua alias; dipakai `virgobot.js` dan modul yang menulis alias di menu. Di luar urutan §6.1 karena tidak bergantung pada apa pun.
 - `datafumo.js` — SATU sumber data fumo (31 nama, tier/rarity, stat awal unik, nama serangan); dipakai `modul/rpg/data-fumo.js` dan `modul/gacha/index.js` (§9.17).
 - `kartusambut.js` — gambar sambutan member baru; dipakai `_inti/grup.js`; memakai `kartuteks.js` dan `ikon` dari `akun/kartu.js`.
-- `kartuteks.js` — font + teks jadi path vektor (opentype.js); dipakai `modul/sistem/kartu.js` dan `modul/akun/kartu.js`.
+- `kartuteks.js` — font + teks jadi path vektor (opentype.js); dipakai `modul/sistem/kartu.js`, `modul/akun/kartu.js`, dan `modul/fx/kartu.js`.
 - `apicadangan.js` — klien API cadangan; dipakai modul `hd`, `rembg`, dan `ai`.
 - `cariprogram.js` — pencari program lokal; dipakai modul `hd` dan `rembg`.
 - `limitharian.js` — jatah harian `.ai`/`.hd`/`.rembg`/`.translate`/`.perbaiki`; dipakai modul `hd`, `rembg`, `ai`, `translate`, dan `perbaiki`.
@@ -552,6 +552,7 @@ File ini **tidak dibuat saat start**: `config.json` baru muncul saat pengaturan 
 | `.inves`, `.cekkoin`, `.fx` | `inves/index.js`, `fx/index.js` + `inves.json`, `fx.json` |
 | Harga inves aneh / koin hilang | `inves/index.js`: `stepFactor`, `migrate` (sekali saat dimuat; log `koin dimigrasi ke model v2`), field `v: 2` |
 | Notifikasi SL/TP/likuidasi fx tak terkirim | `fx/index.js` `tick()` (butuh `api.getSock()`, `NOTIFY=true`); posisi `notified` tidak dikirim ulang |
+| Gambar `.cekfx` tidak muncul (hanya teks) / tampilan aneh | `fx/kartu.js` + `gambarPasar`/`candlesOf` (`fx/index.js`); log `⚠️ .cekfx: gambar gagal`; cek `npm install` (`sharp`, `opentype.js`), `aset/font/`; §9.39 |
 | `.fx` bilang pasar tutup | mode gameplay: normal Sabtu–Minggu WIB (`isWeekend`) |
 | `.fx` "harga asli tidak tersedia" | pasar asli tutup, atau API gagal/jatah habis: galat sumber dicatat `⚠️ fx harga …`, jatah habis dicatat `⚠️ fx: jatah harian API (...) habis, lanjut besok`; `fx/harga.js`; §9.12 |
 | `.siapakahaku` jawaban benar tidak diterima / soal aneh | `siapakahaku/index.js` (`onText`, `accepted`); jawaban dan alias di `siapakahaku/soal.js` (restart setelah mengubah); §9.13 |
@@ -626,7 +627,7 @@ Catatan keputusan dan jebakan **per fitur** dipindah ke file sendiri: [`CATATAN-
 
 Jangan "diperbaiki" diam-diam tanpa diminta; laporkan atau tanyakan dulu.
 
-- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.89-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
+- **`package.json` vs peluncur Windows:** `name` = `wa-virgobot`, `main` = `virgobot.js`, dan script `start` = `node virgobot.js`. `npm start` **tidak** memasang batas RAM/CPU Windows (itu hanya lewat `start.bat` → `batas-ram.ps1`); env `BOT_NUMBER`/`OWNER` tetap wajib. `version` (`1.5.91-alpha`) diisi manual supaya sama dengan `BOT_VERSION` dan badge README (§1 butir 14).
 - **Versi menu**: diambil dari `BOT_VERSION` di `virgobot.js` (dipakai `buildMenu`, `buildMenuFull`, dan `.info`), bukan dari `package.json`; angkanya harus disamakan manual di tiga tempat (§1 butir 14).
 - **Menu `.ragnamok`** bertuliskan "Spam nomor orang dengan stiker jomok" padahal perintahnya hanya membalas penolakan bercanda. Sengaja dibiarkan (§1 butir 2).
 - **Ambang "semua spin menang" slot tidak seragam di komentar kode:** `virgobot.js` menulis ≥ ~320,5, `_inti/slot.js` menyebut seri hilang di ~320,51, dan `judi/index.js` memakai konstanta `SLOT_RTP_FULLWIN = 320.6`. Perilaku nyata mengikuti `slot.js` (tabel dijepit); seragamkan komentar bila menyentuh area ini.

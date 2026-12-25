@@ -1232,3 +1232,12 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Aset:** Tabler Icons 3.56.0 (MIT) di `aset/ikon/`.
 - **1.5.85:** tata letak dirapikan (nama di bawah foto, kotak level, efek latar, ruang kosong).
 - **1.5.86:** almarhum = seluruh kartu dipudarkan, bingkai foto gelap, tanpa kilau. Isian yang tidak utuh (termasuk Level/XP/Gender) ditulis di caption lewat `terpotong.info`; bio terpotong diberi petunjuk di kartu. XP tidak lagi dipotong `| 0` (minus di atas 2,1 miliar), di kartu maupun versi teks.
+
+## 9.39 Gambar candlestick `.cekfx` (1.5.90 alpha)
+
+- **Perintah:** `.cekfx` = grid 2 kolom semua pair (24 lilin 1 jam); `.cekfx <pair> [5m|15m|1h]` = chart 48 lilin (bawaan 5m). Teks posisi jadi caption. Render/kirim gagal atau tidak ada harga = teks lama.
+- **1.5.91:** tata letak `.cekfx <pair>` mengikuti desain pemilik (1280x720; header pair, timeframe, harga, % 24 jam; waktu & status di kanan; ruang kosong di kanan candle). Grid tidak berubah.
+- **Warna:** merah naik, biru turun (mengikuti referensi pemilik).
+- **Tanpa 1m:** pasar gameplay hanya punya satu harga per menit, jadi lilin 1 menit tidak punya sumbu.
+- **Harga asli:** `harga.js` kini menyimpan `[indeks, close, open, high, low]`. SL/TP/likuidasi tetap hanya memakai close, jadi sumbu di chart bisa melewati level tanpa memicunya.
+- **Garis posisi:** masuk, SL, TP, likuidasi; hanya posisi terbuka yang mode & sumbernya sama dengan chart. Level yang jauh tidak melebarkan skala, hanya diberi label di tepi.

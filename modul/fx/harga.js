@@ -2,7 +2,8 @@
 // Sumber: 'yahoo' (tanpa key, TIDAK resmi: bisa berubah/diblokir kapan saja) atau 'twelvedata' (resmi, key gratis, 800 request/hari, 8/menit).
 // Hemat jatah: (1) cache per pair, (2) permintaan bersamaan digabung, (3) satu request membawa riwayat lilin per menit, jadi
 // SL/TP tetap terperiksa walau jarang mengambil, (4) batas harian sendiri, (5) jeda otomatis setelah gagal / HTTP 429.
-// Waktu dipakai sebagai "indeks menit" = menit sejak 1970 (UTC). Lilin: [indeks, harga penutupan], urut naik.
+// Waktu dipakai sebagai "indeks menit" = menit sejak 1970 (UTC). Lilin: [indeks, penutupan, pembukaan, tertinggi, terendah], urut naik.
+// SL/TP/likuidasi hanya memakai penutupan; tiga angka lainnya khusus untuk gambar .cekfx.
 
 const SIMBOL = {
   yahoo: { eurusd: 'EURUSD=X', gbpusd: 'GBPUSD=X', usdjpy: 'JPY=X', audusd: 'AUDUSD=X', usdidr: 'IDR=X', xauusd: 'GC=F', btcusd: 'BTC-USD' },
@@ -10,6 +11,7 @@ const SIMBOL = {
 }
 const DAY_MIN = 1440
 const menitKini = () => Math.floor(Date.now() / 60000)
+const lilin = (i, c, o, h, l) => { const x = (v) => (Number(v) > 0 ? Number(v) : c); return [i, c, x(o), x(h), x(l)] }
 const rapikan = (rows) => rows.filter(([i, p]) => Number.isFinite(i) && Number.isFinite(p) && p > 0).sort((a, b) => a[0] - b[0])
 
 async function ambilJson(url, headers) {
@@ -26,9 +28,10 @@ async function yahoo(pair, since) {
     try {
       const j = await ambilJson(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(SIMBOL.yahoo[pair])}?${q}`, { 'User-Agent': 'Mozilla/5.0' })
       const r = j?.chart?.result?.[0]
-      const close = r?.indicators?.quote?.[0]?.close
+      const q0 = r?.indicators?.quote?.[0]
+      const close = q0?.close
       if (!r?.timestamp || !close) throw new Error('data kosong')
-      return rapikan(r.timestamp.map((t, k) => [Math.floor(t / 60), close[k] == null ? NaN : Number(close[k])]))
+      return rapikan(r.timestamp.map((t, k) => lilin(Math.floor(t / 60), close[k] == null ? NaN : Number(close[k]), q0.open?.[k], q0.high?.[k], q0.low?.[k])))
     } catch (e) { gagal = e; if (e.status === 429) break }
   }
   throw gagal
@@ -41,7 +44,7 @@ async function twelvedata(pair, since, key) {
   const j = await ambilJson(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(SIMBOL.twelvedata[pair])}&interval=${step}min&outputsize=${size}&timezone=UTC`,
     { Authorization: `apikey ${key}` }) // key lewat header, supaya tidak pernah ikut tercetak bersama URL
   if (j?.status === 'error' || !Array.isArray(j?.values)) throw Object.assign(new Error(`kode ${j?.code || '?'}`), { status: Number(j?.code) })
-  return rapikan(j.values.map((v) => [Math.floor(Date.parse(`${String(v.datetime).replace(' ', 'T')}Z`) / 60000), Number(v.close)]))
+  return rapikan(j.values.map((v) => lilin(Math.floor(Date.parse(`${String(v.datetime).replace(' ', 'T')}Z`) / 60000), Number(v.close), v.open, v.high, v.low)))
 }
 
 // opt: { key, maksHarian, log, hitung: () => ({ hari, n }) disimpan pemanggil, simpan() }
