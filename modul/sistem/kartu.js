@@ -157,4 +157,4 @@ async function buatKartuInfo(data) {
   return sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer()
 }
 
-module.exports = { buatKartuPing, buatKartuInfo }
+module.exports = { buatKartuPing, buatKartuInfo, WARNA, rasi } // WARNA & rasi juga dipakai skin profil Rasi

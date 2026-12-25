@@ -1,4 +1,4 @@
-// modul/akun/kartu-tema.js — tema skin .profile yang memakai tata letak kartu.js (Kasino & Undead). Bukan modul perintah.
+// modul/akun/kartu-tema.js — tema skin .profile yang memakai tata letak kartu.js (Kasino, Undead, Natal & Torii). Bukan modul perintah.
 // Semua hiasan digambar sendiri sebagai SVG, diletakkan di tepi/pojok supaya tidak menutupi teks.
 
 // ----- bentuk kartu remi & chip -----
@@ -67,4 +67,67 @@ ${lendir()}</g>`,
   hiasFoto: () => kelelawar(442, 222, 0.8) + kelelawar(94, 450, 0.55),
 }
 
-module.exports = { kasino, undead }
+// ----- Natal -----
+const salju = (x, y, r, warna = '#8DB8D8', opacity = 0.8) =>
+  `<g transform="translate(${x} ${y})" stroke="${warna}" stroke-width="${Math.max(1.5, r * 0.14)}" stroke-linecap="round" fill="none" opacity="${opacity}">${[0, 60, 120, 180, 240, 300]
+    .map((d) => `<path transform="rotate(${d})" d="M0 0V${-r}M0 ${-r * 0.55}l${-r * 0.25} ${-r * 0.25}M0 ${-r * 0.55}l${r * 0.25} ${-r * 0.25}"/>`).join('')}</g>`
+const pohon = (x, y, s) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-8" y="40" width="16" height="22" fill="#7A4A25"/><path d="M0-70L30-28H16L42 8H26L52 44H-52L-26 8H-42L-16-28H-30Z" fill="#1F6B43"/><path d="M0-86l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1Z" fill="#F5C542"/>${[[-8, -34, '#D7263D'], [14, -10, '#F5C542'], [-18, 6, '#F5C542'], [6, 24, '#D7263D'], [30, 34, '#FFFFFF'], [-32, 34, '#FFFFFF']]
+    .map(([cx, cy, w]) => `<circle cx="${cx}" cy="${cy}" r="6" fill="${w}"/>`).join('')}</g>`
+const kado = (x, y, s, kotak, pita) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-28" y="-18" width="56" height="44" rx="4" fill="${kotak}"/><rect x="-32" y="-28" width="64" height="14" rx="3" fill="${kotak}"/><path d="M-6-28H6V26H-6Z" fill="${pita}"/><path d="M0-28C-26-52-30-24 0-28C30-24 26-52 0-28Z" fill="none" stroke="${pita}" stroke-width="6"/></g>`
+// Untaian lampu di bingkai atas
+const untaian = () => {
+  const warna = ['#F5C542', '#FF5A6E', '#5EC8F2', '#7BE08A']
+  const tali = Array.from({ length: 19 }, (_, i) => `q40 22 80 0`).join('')
+  const lampion = Array.from({ length: 19 }, (_, i) => `<ellipse cx="${80 + i * 80}" cy="29" rx="7" ry="10" fill="${warna[i % 4]}"/>`).join('')
+  return `<path d="M40 12${tali}" fill="none" stroke="#173D2A" stroke-width="3"/>${lampion}`
+}
+
+const natal = {
+  warna: {
+    latarA: '#7E0F1C', latarB: '#C22A35', kiri: '#E4F1E6', kanan: '#FFFCF6', lembut: '#F1EEE2',
+    garis: '#C9DCC9', utama: '#B3202A', redup: '#4D7259', tinta: '#163B28', bayang: '#A9C4AE',
+  },
+  diAtasUtama: '#FFFFFF',
+  pil: ['#163B28', '#FFFFFF'],
+  efek: () => `<g clip-path="url(#kartu)">
+<path d="M40 560C170 500 300 640 500 550V860H40Z" fill="#CFE5D4" opacity="0.7"/>
+<path d="M500 800C760 740 940 890 1180 820S1470 750 1560 775V860H500Z" fill="#E6F1F7"/>
+<path d="M40 826C200 790 330 862 500 826S900 856 1100 838S1420 812 1560 836V860H40Z" fill="#FFFFFF"/>
+${[[60, 250, 15], [96, 190, 8], [478, 190, 12], [468, 440, 9], [62, 520, 11], [500, 590, 7], [430, 72, 8], [1420, 76, 18], [1478, 128, 10], [1530, 250, 13], [1538, 430, 9], [1532, 610, 12], [720, 72, 9], [960, 66, 6], [1230, 80, 11]]
+    .map(([x, y, r]) => salju(x, y, r)).join('')}
+${pohon(1537, 772, 0.45)}${pohon(56, 792, 0.34)}${kado(1532, 838, 0.55, '#B3202A', '#F5C542')}${kado(486, 838, 0.6, '#1F6B43', '#D7263D')}</g>
+<rect x="40" y="40" width="1520" height="820" rx="40" fill="none" stroke="#F5C542" stroke-width="4"/>${untaian()}`,
+  bingkai: () => '<circle cx="270" cy="340" r="163" fill="none" stroke="#1F6B43" stroke-width="16"/><circle cx="270" cy="340" r="163" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-dasharray="14 29"/>' +
+    Array.from({ length: 12 }, (_, i) => `<circle cx="270" cy="177" r="7" fill="${i % 2 ? '#F5C542' : '#D7263D'}" transform="rotate(${i * 30 + 15} 270 340)"/>`).join(''),
+  // topi Santa miring di atas foto (tidak dipakai untuk almarhum)
+  hiasFoto: () => '<g transform="translate(366 215) rotate(32)"><path d="M-70 8C-52-64-8-100 34-84C62-72 74-44 78-14C60-34 46-38 38-36L58 8Z" fill="#C8202F"/><rect x="-78" y="0" width="144" height="30" rx="15" fill="#FFFFFF" stroke="#C9D8E2" stroke-width="2"/><circle cx="80" cy="-8" r="19" fill="#FFFFFF" stroke="#C9D8E2" stroke-width="2"/></g>',
+}
+
+// ----- Torii: mengikuti kartu .rpg (merah-putih, gerbang torii, sakura, ombak seigaiha) -----
+const kuil = require('../rpg/kartu')
+const K = kuil.WARNA
+
+const torii = {
+  warna: {
+    latarA: K.latarA, latarB: K.latarB, kiri: K.kiri, kanan: K.kertas, lembut: K.lembut,
+    garis: K.garis, utama: K.merah, redup: K.redup, tinta: K.tinta, bayang: '#DDA9A4',
+  },
+  diAtasUtama: '#FFFFFF',
+  pil: [K.merahTua, '#FFFFFF'],
+  // kotak Level | XP merah penuh seperti di .rpg
+  level: { latar: K.merah, label: '#FFE0DB', angka: '#FFFFFF', trek: K.merahTua, isi: '#FFFFFF' },
+  efek: () => `${kuil.ombak(0, 24, 22, 42, 38, '#FFFFFF', 0.14)}<rect x="40" y="40" width="1520" height="820" rx="40" fill="${K.kertas}"/>
+<g clip-path="url(#kartu)"><rect x="40" y="40" width="460" height="820" fill="${K.kiri}"/>
+<circle cx="270" cy="270" r="196" fill="${K.merah}" opacity="0.13"/>
+${kuil.ombak(40, 790, 7, 6, 36, K.merah, 0.2)}
+<g opacity="0.055">${kuil.torii(1030, 170, 900, 690, { tiang: K.merah, atap: K.merah, alas: K.merah })}</g>
+<rect x="500" y="40" width="8" height="820" fill="${K.merah}"/>
+${kuil.sakura(462, 118, 15, '#F6B4BD', 0.9)}${kuil.sakura(1528, 74, 20, '#F08C9B', 0.9, 20)}${kuil.sakura(1494, 110, 11, '#F6B4BD', 0.9, -15)}</g>
+${kuil.torii(270, 166, 448, 330)}<circle cx="270" cy="340" r="166" fill="#FFFFFF"/>`,
+  bingkai: () => `<circle cx="270" cy="340" r="158" fill="none" stroke="${K.emas}" stroke-width="6"/>`,
+  hiasFoto: () => kuil.sakura(405, 456, 30, '#F08C9B', 1, 12) + kuil.sakura(442, 428, 16, '#F6B4BD', 1, -20) + kuil.sakura(104, 218, 20, '#F08C9B', 0.9, 30),
+}
+
+module.exports = { kasino, undead, natal, torii }

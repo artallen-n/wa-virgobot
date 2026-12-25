@@ -1,10 +1,10 @@
 // modul/akun/kartu.js — gambar kartu .profile (PNG 1600x900, 16:9). Bukan modul perintah.
-// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino & undead di ./kartu-tema.js); ktp di ./kartu-ktp.js.
+// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino, undead, natal & torii di ./kartu-tema.js); ktp di ./kartu-ktp.js; passport di ./kartu-passport.js; rasi di ./kartu-rasi.js; trader di ./kartu-trader.js.
 // Ikon & logo rasi Virgo: Tabler Icons (MIT) di aset/ikon/. Teks: ../_inti/kartuteks.js.
 const fs = require('fs')
 const path = require('path')
 const { fonts, bersih, lebar, teks } = require('../_inti/kartuteks')
-const TEMA_LAIN = require('./kartu-tema') // kasino & undead
+const TEMA_LAIN = require('./kartu-tema') // kasino, undead, natal & torii
 
 const W = 1600
 const H = 900
@@ -157,7 +157,7 @@ async function fotoBulat(sharp, foto, abu) {
 /**
  * data = {
  *   bot, nama, foto (Buffer|null), mati,
- *   skin ('default' | 'dark' | 'ktp' | 'kasino' | 'undead'; tidak dikenal = default), nomorKartu (hanya skin ktp),
+ *   skin ('default' | 'dark' | 'ktp' | 'kasino' | 'undead' | 'natal' | 'passport' | 'rasi' | 'trader' | 'torii'; tidak dikenal = default), nomorKartu (skin ktp, passport & trader),
  *   level, xp, xpAwal, xpNaik (null = modul level tidak ada),
  *   info: [{ ikon, label, nilai }] (maks 9, grid 3 kolom),
  *   medali: [string], pajangan: string, bio: string
@@ -166,6 +166,9 @@ async function fotoBulat(sharp, foto, abu) {
  */
 async function buatKartuProfil(data) {
   if (data.skin === 'ktp') return require('./kartu-ktp').buatKartuKtp(data) // lazy: kartu-ktp memakai helper file ini
+  if (data.skin === 'passport') return require('./kartu-passport').buatKartuPassport(data)
+  if (data.skin === 'rasi') return require('./kartu-rasi').buatKartuRasi(data)
+  if (data.skin === 'trader') return require('./kartu-trader').buatKartuTrader(data)
   fonts()
   const sharp = require('sharp')
   const tema = { dark: TEMA.dark, ...TEMA_LAIN }[data.skin] || TEMA.default
@@ -210,22 +213,24 @@ async function buatKartuProfil(data) {
   isi.push(teks(270 - Math.min(390, lebar(nama, ukuranNama, 800)) / 2, 574, nama, { size: ukuranNama, w: 800, warna: warnaTema.tinta, maks: 390 }))
 
   // Kotak level: Level | XP
-  isi.push(`<rect x="72" y="630" width="396" height="190" rx="32" fill="${warnaTema.kanan}" opacity="0.92"/>`)
-  isi.push(`<rect x="212" y="662" width="3" height="126" rx="1.5" fill="${warnaTema.garis}"/>`)
+  // tema boleh mewarnai kotak ini sendiri lewat `level`
+  const lv = tema.level || { latar: warnaTema.kanan, label: warnaTema.redup, angka: warnaTema.utama, teks: warnaTema.tinta, trek: warnaTema.garis, isi: warnaTema.utama }
+  isi.push(`<rect x="72" y="630" width="396" height="190" rx="32" fill="${lv.latar}" opacity="0.92"/>`)
+  isi.push(`<rect x="212" y="662" width="3" height="126" rx="1.5" fill="${lv.trek}"/>`)
   const tengah = (x, y, str, o) => pas(x - Math.min(o.maks, lebar(str, o.size, o.w)) / 2, y, str, o)
-  isi.push(tengah(142, 690, 'Level', { size: 28, min: 28, maks: 120, w: 700, warna: warnaTema.redup }))
-  isi.push(tengah(142, 782, String(data.level), { size: 88, min: 24, maks: 120, w: 800, warna: warnaTema.utama }))
+  isi.push(tengah(142, 690, 'Level', { size: 28, min: 28, maks: 120, w: 700, warna: lv.label }))
+  isi.push(tengah(142, 782, String(data.level), { size: 88, min: 24, maks: 120, w: 800, warna: lv.angka }))
   const angka = (n) => Number(n).toLocaleString('id-ID')
   cek('Level', String(data.level), 120, 24, 800)
   cek('XP', angka(data.xp), 204, 18, 800)
   const adaBatas = data.xpNaik !== null && data.xpNaik !== undefined
-  isi.push(teks(240, 690, 'XP', { size: 28, w: 700, warna: warnaTema.redup }))
-  isi.push(pas(240, 734, angka(data.xp), { size: 40, min: 18, maks: 204, w: 800, warna: warnaTema.tinta }))
+  isi.push(teks(240, 690, 'XP', { size: 28, w: 700, warna: lv.label }))
+  isi.push(pas(240, 734, angka(data.xp), { size: 40, min: 18, maks: 204, w: 800, warna: lv.teks || lv.angka }))
   if (adaBatas) {
     const p = Math.max(0, Math.min(1, (data.xp - data.xpAwal) / Math.max(1, data.xpNaik - data.xpAwal)))
-    isi.push(`<rect x="240" y="750" width="200" height="12" rx="6" fill="${warnaTema.garis}"/>`)
-    if (p > 0) isi.push(`<rect x="240" y="750" width="${Math.max(12, 200 * p)}" height="12" rx="6" fill="${warnaTema.utama}"/>`)
-    isi.push(pas(240, 788, `dari ${angka(data.xpNaik)}`, { size: 22, min: 16, maks: 204, w: 600, warna: warnaTema.redup }))
+    isi.push(`<rect x="240" y="750" width="200" height="12" rx="6" fill="${lv.trek}"/>`)
+    if (p > 0) isi.push(`<rect x="240" y="750" width="${Math.max(12, 200 * p)}" height="12" rx="6" fill="${lv.isi}"/>`)
+    isi.push(pas(240, 788, `dari ${angka(data.xpNaik)}`, { size: 22, min: 16, maks: 204, w: 600, warna: lv.label }))
   }
 
   // Panel kanan: grid info 3 kolom dengan jarak seragam

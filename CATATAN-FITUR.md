@@ -1349,3 +1349,25 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - Toko hanya menampilkan nama medali syarat, bukan cara mendapatkannya (daftar medali tetap rahasia).
 - **Versi:** 1.5.101 → **1.5.102 alpha**. Belum diuji langsung di WhatsApp.
 
+### Natal & Passport (1.5.103 alpha)
+
+- **Natal** (`natal`): tata letak default, tema di `akun/kartu-tema.js`; topi Santa hanya untuk pemain hidup. Limited: field `bulan: 12` di `akun/skin.js`, dicek `musimBuka` (jam lokal mesin bot) saat `.beliskin`; skin yang sudah dimiliki tetap bisa dipakai kapan pun. Harga `skin_harga_natal` bawaan 0. `.resetakun` menghapusnya, jadi baru bisa diambil lagi di Desember.
+- **Passport** (`passport`): berkas sendiri `akun/kartu-passport.js`, syarat medali `traveler`, harga `skin_harga_passport`. Parodi (tanpa lambang/kode negara asli, ada tulisan bukan dokumen resmi). Nomor paspor = nomor KTP game tanpa tanda hubung. Almarhum: pita duka, label, cap DIBATALKAN, saturasi turun.
+- **Versi:** 1.5.102 → **1.5.103 alpha**. Belum diuji langsung di WhatsApp.
+
+### Rasi & Trader (1.5.104 alpha)
+
+- **Rasi** (`rasi`, Rp100.000): `akun/kartu-rasi.js`, memakai `WARNA` & `rasi()` yang diekspor `sistem/kartu.js`, jadi ikut berubah kalau gaya `.ping`/`.info` diubah.
+- **Trader** (`trader`): `akun/kartu-trader.js`, syarat medali `fx_warrior`. Grafik lilin hanya hiasan (hash nomor kartu), bukan data `.fx`/`.inves`. Almarhum: grafik anjlok + cap MARGIN CALL.
+- **Versi:** 1.5.103 → **1.5.104 alpha**. Belum diuji langsung di WhatsApp.
+
+### Torii, urutan toko & `.skinpreview` (1.5.105 alpha)
+
+- **Torii** (`torii`, alias `rpg`): tema di `akun/kartu-tema.js` dengan hiasan dari `rpg/kartu.js`; memakai hook tema `level` di `akun/kartu.js`. Ini skin kartu profil, bukan "skin RPG" di `.tokoskin rpg` (masih coming soon).
+- **Urutan:** `.tokoskin profil` diurutkan menurut harga yang berlaku (ikut `pengaturan.ini`).
+- **`.skinpreview <nama>`:** kartu contoh memakai foto & nama bot, tidak membaca/mengubah data pemain selain status kepemilikan; jeda 10 dtk per pengguna (owner bebas).
+- **Versi:** 1.5.104 → **1.5.105 alpha**. Belum diuji langsung di WhatsApp.
+
+### Tanda tangan KTP (1.5.106 alpha)
+
+- Tanda tangan di skin KTP dinaikkan supaya tidak tertabrak garis pemisah bawah (y=750). Elemen di kolom foto harus berakhir di atas garis itu.

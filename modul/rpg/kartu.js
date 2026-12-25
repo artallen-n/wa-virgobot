@@ -1,7 +1,8 @@
 // modul/rpg/kartu.js — gambar kartu .rpg (PNG 1600x900). Bukan modul perintah (loader hanya memuat index.js).
 // Kerangka mengikuti kartu .profile (panel kiri identitas, panel kanan isi), dengan tema kuil: merah-putih + torii.
 const { fonts, bersih, lebar, teks } = require('../_inti/kartuteks')
-const { ikon } = require('../akun/kartu')
+// dimuat saat dipakai: akun/kartu-tema.js memuat file ini, jadi require di atas akan melingkar
+const ikon = (...a) => require('../akun/kartu').ikon(...a)
 
 const W = 1600
 const H = 900
@@ -213,4 +214,4 @@ async function buatKartuRpg(data) {
   return { png: await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer(), terpotong }
 }
 
-module.exports = { buatKartuRpg }
+module.exports = { buatKartuRpg, WARNA, torii, sakura, ombak } // hiasan juga dipakai skin profil Torii

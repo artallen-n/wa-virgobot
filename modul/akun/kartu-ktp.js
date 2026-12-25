@@ -73,9 +73,9 @@ async function buatKartuKtp(data) {
   }
 
   // Tanda tangan
-  isi.push(tengah(1345, 674, data.mati ? 'BERLAKU: SAMPAI AKHIR HAYAT' : 'BERLAKU: SEUMUR HIDUP', { size: 20, min: 14, maks: 330, w: 700, warna: REDUP }))
-  isi.push(tengah(1345, 718, data.nama || 'Pengguna', { size: 30, min: 18, maks: 300, w: 600, warna: TINTA }))
-  isi.push(`<path d="M1210 750c40-14 55 10 90-2s45-22 70-4 60 8 110-8" fill="none" stroke="${TINTA}" stroke-width="3" stroke-linecap="round"/>`)
+  isi.push(tengah(1345, 662, data.mati ? 'BERLAKU: SAMPAI AKHIR HAYAT' : 'BERLAKU: SEUMUR HIDUP', { size: 20, min: 14, maks: 330, w: 700, warna: REDUP }))
+  isi.push(tengah(1345, 698, data.nama || 'Pengguna', { size: 30, min: 18, maks: 300, w: 600, warna: TINTA }))
+  isi.push(`<path d="M1210 726c40-14 55 10 90-2s45-22 70-4 60 8 110-8" fill="none" stroke="${TINTA}" stroke-width="3" stroke-linecap="round"/>`)
 
   // Bawah: medali & pajangan (kiri), bio (kanan)
   isi.push(`<rect x="80" y="750" width="1440" height="2" fill="${GARIS}"/>`)

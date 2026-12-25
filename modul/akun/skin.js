@@ -8,6 +8,11 @@ const SKIN_PROFIL = [
   { id: 'ktp', nama: 'KTP', ikon: '🪪', kunciHarga: 'skin_harga_ktp', hargaBawaan: 200000000, alias: ['ktpmode', 'kartuidentitas'], ket: 'Profilmu jadi Kartu Tanda Pemain' },
   { id: 'kasino', nama: 'Kasino', ikon: '🎲', kunciHarga: 'skin_harga_kasino', hargaBawaan: 250000000, alias: ['casino'], ket: 'Meja hijau, chip & lampu kasino', medali: { id: 'gambler', nama: 'Gambler' } },
   { id: 'undead', nama: 'Undead', ikon: '🧟', kunciHarga: 'skin_harga_undead', hargaBawaan: 300000000, alias: ['zombie'], ket: 'Kuburan, kelelawar & bekas jahitan', medali: { id: 'the_zombie', nama: 'The Zombie' } },
+  { id: 'natal', nama: 'Natal', ikon: '🎄', kunciHarga: 'skin_harga_natal', hargaBawaan: 0, alias: ['christmas', 'xmas'], ket: 'Limited: salju, pohon Natal & topi Santa', bulan: 12, namaBulan: 'Desember' },
+  { id: 'passport', nama: 'Passport', ikon: '🛂', kunciHarga: 'skin_harga_passport', hargaBawaan: 250000000, alias: ['paspor', 'pasport'], ket: 'Profilmu jadi paspor lengkap dengan cap perjalanan', medali: { id: 'traveler', nama: 'Traveler' } },
+  { id: 'rasi', nama: 'Rasi', ikon: '✨', kunciHarga: 'skin_harga_rasi', hargaBawaan: 100000, alias: ['simpel', 'simple', 'minimalis'], ket: 'Super simpel, bergaya kartu .ping & .info' },
+  { id: 'trader', nama: 'Trader', ikon: '📈', kunciHarga: 'skin_harga_trader', hargaBawaan: 250000000, alias: ['trading', 'forex'], ket: 'Terminal trading dengan grafik lilin', medali: { id: 'fx_warrior', nama: 'FX Warrior' } },
+  { id: 'torii', nama: 'Torii', ikon: '⛩️', kunciHarga: 'skin_harga_torii', hargaBawaan: 50000, alias: ['rpg', 'kuil', 'fumorpg'], ket: 'Tema Fumo RPG: gerbang torii, sakura & ombak' },
 ]
 
 // "Dark Mode", "dark-mode", "darkmode" -> skin dark. Tidak dikenal = null.
@@ -16,11 +21,14 @@ function cariSkin(teks) {
   return SKIN_PROFIL.find((s) => s.id === t || s.alias.includes(t)) || null
 }
 
-// Nomor pada skin KTP: tetap per pemain, turunan hash supaya nomor WhatsApp tidak tampil.
+// Skin musiman hanya bisa didapat di bulan tertentu (jam lokal mesin bot). Yang sudah dimiliki tetap bisa dipakai.
+const musimBuka = (s, now = new Date()) => !s.bulan || now.getMonth() + 1 === s.bulan
+
+// Nomor pada skin KTP & Passport: tetap per pemain, turunan hash supaya nomor WhatsApp tidak tampil.
 function nomorKartu(key) {
   const h = crypto.createHash('sha256').update(String(key || '')).digest('hex')
   const n = String(parseInt(h.slice(0, 12), 16) % 1e12).padStart(12, '0')
   return `VG-${n.match(/\d{4}/g).join('-')}`
 }
 
-module.exports = { SKIN_PROFIL, cariSkin, nomorKartu }
+module.exports = { SKIN_PROFIL, cariSkin, musimBuka, nomorKartu }
