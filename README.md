@@ -807,6 +807,7 @@ Dibangun di atas karya open source berikut:
 - [whatsapp-figurinhas-com-som](https://github.com/coelhobugado/whatsapp-figurinhas-com-som) (Gabriel Fonseca Silva, MIT) — referensi awal (riwayat; kode stiker bersuara kini memakai API resmi Baileys 7.2.4) untuk protokol stiker bersuara, pendekatan patch encode/decode protobuf (field 134), dan validasi hash sidecar. Rincian atribusi di [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
 - [Tabler Icons](https://github.com/tabler/tabler-icons) (MIT) — ikon dan logo rasi Virgo pada kartu gambar `.profile`, `.rpg`, dan sambutan member baru, disalin ke `aset/ikon/`
 - [Anton](https://github.com/googlefonts/AntonFont) (SIL OFL 1.1) — font `meme.ttf` untuk `.smeme` dan cadangan `.brat`
+- [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) (SIL OFL 1.1) — font teks kartu gambar `.ping`, `.info`, `.profile`, `.rpg`, `.cekfx`, dan sambutan member baru, disalin ke `aset/font/`
 - [DejaVu Fonts](https://dejavu-fonts.github.io/) (lisensi Bitstream Vera) — font skin `.profile` Terminal dan Retro OS, disalin ke `aset/font/`
 - [node-webpmux](https://github.com/ApeironTsuka/node-webpmux), [Jimp](https://github.com/jimp-dev/jimp), [jsQR](https://github.com/cozmo/jsQR), [qrcode](https://github.com/soldair/node-qrcode), [pino](https://github.com/pinojs/pino)
 
