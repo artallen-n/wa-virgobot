@@ -32,6 +32,26 @@ const profileText = (rec, dead, isOwnerRole, key) =>
   `${THIN}\n📝 Bio:\n${rec.bio || 'Belum ada bio.'}`
 }
 
+// '6281234567890' -> '+62 812-3456-7890' (nomor negara lain: '+<nomor>')
+function formatHp(n) {
+  const d = String(n || '').replace(/\D/g, '')
+  if (!d) return ''
+  const m = d.match(/^62(\d{3})(\d{4})(\d+)$/)
+  return m ? `+62 ${m[1]}-${m[2]}-${m[3]}` : `+${d}`
+}
+
+// Pemain yang daftar hanya dengan LID belum punya rec.nomor: tanya pemetaan LID -> nomor milik Baileys.
+async function cariNomor(sock, rec) {
+  if (rec.nomor) return rec.nomor
+  for (const id of rec.ids) {
+    try {
+      const pn = await core.withTimeout(sock.signalRepository?.lidMapping?.getPNForLID(`${id}@lid`), 5000, 'Cari nomor')
+      if (pn) return String(pn).split('@')[0].split(':')[0]
+    } catch {}
+  }
+  return ''
+}
+
 // Isi kartu gambar .profile (tata letak di ./kartu.js). Sumber datanya sama dengan profileText.
 function profileCardData(rec, dead, isOwnerRole, key, foto) {
   const { BOT_NAME, bankLoanState, pinjolState, rp } = core
@@ -66,6 +86,7 @@ function profileCardData(rec, dead, isOwnerRole, key, foto) {
     mati: dead,
     skin: rec.skin || 'default',
     nomorKartu: nomorKartu(key),
+    nomorHp: formatHp(rec.nomor), // hanya digambar skin cv
     level,
     xp: Math.floor(Number(rec.xp) || 0), // bukan `| 0`: XP di atas 2,1 miliar akan jadi minus
     xpAwal: api.level?.xpFor(level) ?? null,
@@ -165,6 +186,7 @@ async function cmdProfile(c) {
   log(`👤 .profile ${rec.nama} (${key})${pic ? '' : ' tanpa foto'}`)
   try {
     const data = profileCardData(rec, dead, isOwnerRole, key, pic)
+    if (rec.skin === 'cv') data.nomorHp = formatHp(await cariNomor(sock, rec) || (own ? me.who.phones[0] : ''))
     const { png, terpotong } = await buatKartuProfil(data)
     return await send({ image: png, caption: profileCaption(data, terpotong) + tail }, { quoted: msg })
   } catch (e) {

@@ -1,19 +1,28 @@
 // modul/tokoskin/index.js — .tokoskin, .skinpreview, .beliskin, .setskin. Non-direct (lewat playerCommand).
 // Kepemilikan disimpan di user.json: skins (yang dibeli) & skin (yang dipakai). Daftar skin: ../akun/skin.js.
 const { aliasTeks } = require('../_inti/alias')
-const { SKIN_PROFIL, cariSkin, pisahBahasa, musimBuka, nomorKartu } = require('../akun/skin')
+const { SKIN_PROFIL, cariSkin, pisahBahasa, pisahVarian, musimBuka, nomorKartu } = require('../akun/skin')
 
 module.exports = (api) => {
   const harga = (s) => Math.floor(Number(api.core.PENGATURAN.v[s.kunciHarga]) || s.hargaBawaan)
   const punya = (rec) => (Array.isArray(rec.skins) ? rec.skins : [])
-  // user.json: skin = id skin, atau 'id:en' untuk versi Inggris
+  // user.json: skin = id skin, 'id:en' untuk versi Inggris, atau 'id:v2' untuk varian kedua
   const dipakai = (rec) => SKIN_PROFIL.find((s) => s.id === String(rec.skin).split(':')[0] && punya(rec).includes(s.id))
   const namaDipakai = (rec) => {
     const s = dipakai(rec)
-    return s ? s.nama + (String(rec.skin).endsWith(':en') ? ' (English)' : '') : 'Default'
+    if (!s) return 'Default'
+    return s.nama + (String(rec.skin).endsWith(':en') ? ' (English)' : String(rec.skin).endsWith(':v2') ? ' v2' : '')
   }
   const tanpaInggris = (s) => `❌ Skin *${s.nama}* tidak punya versi Inggris. Versi Inggris ada untuk: ${SKIN_PROFIL.filter((x) => x.inggris).map((x) => `\`${x.id}\``).join(', ')}.`
   const infoInggris = (s) => (s.inggris ? `\n   🌐 Termasuk versi Inggris: *.setskin ${s.id} eng*` : '')
+  const infoVarian = (s) => (s.v2 ? `\n   🎨 Termasuk varian kedua: *.setskin ${s.id} v2*` : '')
+  const infoCatatan = (s) => (s.catatan ? `\n   ⚠️ ${s.catatan}` : '')
+  const tanpaVarian = (s) => `❌ Skin *${s.nama}* tidak punya varian v2.`
+  // "natal v2" / "terminal eng" -> nama skin + varian/bahasa yang diminta
+  const baca = (teks) => {
+    const v = pisahVarian(teks)
+    return { ...pisahBahasa(v.nama), v2: v.v2 }
+  }
 
   // Skin bersyarat medali: syarat dicek hanya saat membeli. Modul medali tidak ada = syarat dianggap belum terpenuhi.
   const bolehBeli = (s, c, me) => !s.medali || !!api.medali?.punya?.(me.key, s.medali.id, c)
@@ -29,7 +38,7 @@ module.exports = (api) => {
     if (pilihan !== 'profil' && pilihan !== 'profile') {
       return c.reply(`🎨 *TOKO SKIN*\n${THIN}\n▸ *.tokoskin profil* — skin kartu profil\n▸ *.tokoskin rpg* — skin Fumo RPG _(coming soon)_\n${THIN}\n🖼️ Skin profil yang dipakai: *${namaDipakai(me.rec)}*`)
     }
-    const daftar = [...SKIN_PROFIL].sort((a, b) => harga(a) - harga(b)).map((s) => `${s.ikon} *${s.nama}* (\`${s.id}\`)\n   ${s.ket}\n   ${punya(me.rec).includes(s.id) ? '✅ Sudah dimiliki' : `💰 ${labelHarga(s)}`}${musim(s, me)}${syarat(s, c, me)}${infoInggris(s)}`).join('\n\n')
+    const daftar = [...SKIN_PROFIL].sort((a, b) => harga(a) - harga(b)).map((s) => `${s.ikon} *${s.nama}* (\`${s.id}\`)\n   ${s.ket}\n   ${punya(me.rec).includes(s.id) ? '✅ Sudah dimiliki' : `💰 ${labelHarga(s)}`}${musim(s, me)}${syarat(s, c, me)}${infoInggris(s)}${infoVarian(s)}${infoCatatan(s)}`).join('\n\n')
     return c.reply(`🎨 *TOKO SKIN PROFIL*\n${THIN}\n${daftar}\n${THIN}\n▸ *.skinpreview <nama>* — lihat contoh tampilannya\n▸ *.beliskin <nama>* — beli (sekali bayar, permanen)\n▸ *.setskin <nama>* — pakai skin\n▸ *.setskin default* — kembali ke tampilan bawaan\n💰 Saldo: ${rp(me.rec.wallet)}`)
   }
 
@@ -48,18 +57,20 @@ module.exports = (api) => {
   // Kartu contoh: foto & nama bot + isian template. Tidak membaca atau mengubah data pemain.
   async function cmdSkinPreview(c, me) {
     const { BOT_NAME, canNotify, log, rp } = api.core
-    const { nama, inggris } = pisahBahasa(c.arg)
+    const { nama, inggris, v2 } = baca(c.arg)
     const skin = cariSkin(nama)
     if (!skin) return c.reply(`👀 Gunakan: *.skinpreview <nama>*\nContoh: *.skinpreview natal*\nPilihan: ${SKIN_PROFIL.map((s) => `\`${s.id}\``).join(', ')}`)
     if (inggris && !skin.inggris) return c.reply(tanpaInggris(skin))
+    if (v2 && !skin.v2) return c.reply(tanpaVarian(skin))
     if (!c.isOwner && !canNotify(`skinpreview:${c.from}`, 10000)) return
     const data = {
       bot: BOT_NAME,
       nama: BOT_NAME,
       foto: await fotoBot(c.sock),
       mati: false,
-      skin: inggris ? `${skin.id}:en` : skin.id,
+      skin: inggris ? `${skin.id}:en` : v2 ? `${skin.id}:v2` : skin.id,
       nomorKartu: nomorKartu('preview'),
+      nomorHp: '+62 812-0000-0000', // contoh, bukan nomor siapa pun
       level: 10,
       xp: (api.level?.xpFor(10) ?? 1000) + 50,
       xpAwal: api.level?.xpFor(10) ?? null,
@@ -77,13 +88,15 @@ module.exports = (api) => {
       bio: inggris ? `This is a sample of the ${skin.nama} skin. Your bio will appear here.` : `Ini contoh tampilan skin ${skin.nama}. Bio kamu akan muncul di sini.`,
     }
     const info = [
-      `👀 *PREVIEW SKIN ${skin.nama.toUpperCase()}${inggris ? ' (ENGLISH)' : ''}*`,
+      `👀 *PREVIEW SKIN ${skin.nama.toUpperCase()}${inggris ? ' (ENGLISH)' : v2 ? ' V2' : ''}*`,
       `${skin.ikon} ${skin.ket}`,
       `💰 Harga: ${labelHarga(skin)}`,
       skin.medali && `🎖️ Syarat: medali *${skin.medali.nama}*`,
       skin.bulan && `📅 Hanya bisa didapat di bulan *${skin.namaBulan}*`,
-      punya(me.rec).includes(skin.id) ? `✅ Sudah dimiliki, pakai dengan *.setskin ${skin.id}${inggris ? ' eng' : ''}*` : `🛒 Beli dengan *.beliskin ${skin.id}*`,
+      punya(me.rec).includes(skin.id) ? `✅ Sudah dimiliki, pakai dengan *.setskin ${skin.id}${inggris ? ' eng' : v2 ? ' v2' : ''}*` : `🛒 Beli dengan *.beliskin ${skin.id}*`,
       skin.inggris && (inggris ? '🌐 Versi Inggris otomatis didapat saat membeli skin ini.' : `🌐 Lihat versi Inggris: *.skinpreview ${skin.id} eng*`),
+      skin.v2 && (v2 ? '🎨 Varian v2 otomatis didapat bersama skin ini.' : `🎨 Lihat varian kedua: *.skinpreview ${skin.id} v2*`),
+      skin.catatan && `⚠️ ${skin.catatan}`,
       '_Data di gambar hanya contoh._',
     ].filter(Boolean).join('\n')
     try {
@@ -97,12 +110,13 @@ module.exports = (api) => {
 
   async function cmdBeliSkin(c, me) {
     const { THIN, judolGet, log, pinjolSettle, pinjolTail, rp, userSave } = api.core
-    const { nama, inggris } = pisahBahasa(c.arg)
+    const { nama, inggris, v2 } = baca(c.arg)
     const skin = cariSkin(nama)
     if (!skin) return c.reply('🎨 Gunakan: *.beliskin <nama>*\nContoh: *.beliskin dark*\nLihat daftar di *.tokoskin profil*')
     if (inggris && !skin.inggris) return c.reply(tanpaInggris(skin))
+    if (v2 && !skin.v2) return c.reply(tanpaVarian(skin))
     if (judolGet(me.key)?.sudahmati) return c.reply('💀 Kamu sudah meninggal dunia. Arwah tidak bisa belanja skin.')
-    if (punya(me.rec).includes(skin.id)) return c.reply(`ℹ️ Kamu sudah punya skin *${skin.nama}*. Pakai dengan *.setskin ${skin.id}*.` + infoInggris(skin))
+    if (punya(me.rec).includes(skin.id)) return c.reply(`ℹ️ Kamu sudah punya skin *${skin.nama}*. Pakai dengan *.setskin ${skin.id}*.` + infoInggris(skin) + infoVarian(skin))
     if (!musimBuka(skin)) return c.reply(`⏳ Skin *${skin.nama}* adalah skin limited, hanya bisa didapat di bulan *${skin.namaBulan}*.`)
     if (!bolehBeli(skin, c, me)) return c.reply(`🔒 Skin *${skin.nama}* hanya bisa dibeli kalau kamu punya medali *${skin.medali.nama}*. Cek medalimu di *.medali*.`)
     const pr = pinjolSettle(me.key)
@@ -113,7 +127,7 @@ module.exports = (api) => {
     me.rec.skins = [...punya(me.rec), skin.id]
     userSave()
     log(`🎨 .beliskin ${me.key} ${skin.id} = ${total}`)
-    return c.reply(`✅ *SKIN TERBELI*\n${THIN}\n${skin.ikon} *${skin.nama}*\n💸 Harga: ${rp(total)}\n💰 Saldo: ${rp(me.rec.wallet)}\n\nPakai dengan *.setskin ${skin.id}*` + infoInggris(skin) + pinjolTail(pr))
+    return c.reply(`✅ *SKIN TERBELI*\n${THIN}\n${skin.ikon} *${skin.nama}*\n💸 Harga: ${rp(total)}\n💰 Saldo: ${rp(me.rec.wallet)}\n\nPakai dengan *.setskin ${skin.id}*` + infoInggris(skin) + infoVarian(skin) + infoCatatan(skin) + pinjolTail(pr))
   }
 
   // Arwah tetap boleh ganti skin (hanya tampilan; tiap skin punya varian almarhum).
@@ -129,15 +143,16 @@ module.exports = (api) => {
       userSave()
       return c.reply('✅ Skin profil kembali ke *Default*.')
     }
-    const { nama, inggris } = pisahBahasa(arg)
+    const { nama, inggris, v2 } = baca(arg)
     const skin = cariSkin(nama)
     if (!skin) return c.reply('❌ Skin tidak dikenal. Lihat daftar di *.tokoskin profil*')
     if (!punya(me.rec).includes(skin.id)) return c.reply(`❌ Kamu belum punya skin *${skin.nama}*. Beli dulu dengan *.beliskin ${skin.id}*.`)
     if (inggris && !skin.inggris) return c.reply(tanpaInggris(skin))
-    me.rec.skin = inggris ? `${skin.id}:en` : skin.id
+    if (v2 && !skin.v2) return c.reply(tanpaVarian(skin))
+    me.rec.skin = inggris ? `${skin.id}:en` : v2 ? `${skin.id}:v2` : skin.id
     userSave()
     log(`🎨 .setskin ${me.key} ${me.rec.skin}`)
-    return c.reply(`✅ Skin profil diganti ke *${namaDipakai(me.rec)}*. Cek di *.profil*.`)
+    return c.reply(`✅ Skin profil diganti ke *${namaDipakai(me.rec)}*. Cek di *.profil*.${infoCatatan(skin)}`)
   }
 
   const HANDLERS = { '.tokoskin': cmdTokoSkin, '.skinpreview': cmdSkinPreview, '.beliskin': cmdBeliSkin, '.setskin': cmdSetSkin }
@@ -146,7 +161,7 @@ module.exports = (api) => {
     name: 'tokoskin',
     menuOrder: 2,
     menus: {
-      akun: () => `▸ *.tokoskin [profil|rpg]* — toko skin (${aliasTeks('.tokoskin')})\n▸ *.skinpreview <nama>* — lihat contoh skin (${aliasTeks('.skinpreview')})\n▸ *.beliskin <nama>* — beli skin profil\n▸ *.setskin <nama|default> [eng]* — ganti skin profil`,
+      akun: () => `▸ *.tokoskin [profil|rpg]* — toko skin (${aliasTeks('.tokoskin')})\n▸ *.skinpreview <nama>* — lihat contoh skin (${aliasTeks('.skinpreview')})\n▸ *.beliskin <nama>* — beli skin profil\n▸ *.setskin <nama|default> [eng|v2]* — ganti skin profil`,
     },
     cmds: Object.keys(HANDLERS),
     run: async (c) => {

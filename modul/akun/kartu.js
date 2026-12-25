@@ -165,6 +165,7 @@ async function fotoBulat(sharp, foto, abu) {
  * Mengembalikan { png, terpotong: { info: [{ label, nilai }], bio, medali, pajangan } } supaya pemanggil bisa melengkapi di caption.
  */
 async function buatKartuProfil(data) {
+  if (data.skin === 'cv') return require('./kartu-cv').buatKartuCv(data)
   if (data.skin === 'ktp') return require('./kartu-ktp').buatKartuKtp(data) // lazy: kartu-ktp memakai helper file ini
   if (data.skin === 'passport') return require('./kartu-passport').buatKartuPassport(data)
   if (data.skin === 'rasi') return require('./kartu-rasi').buatKartuRasi(data)
@@ -199,9 +200,9 @@ async function buatKartuProfil(data) {
 
   // Panel kiri: logo, foto, nama, level
   const namaBot = bersih(data.bot, fonts()[800]) || 'VirgoBot'
-  isi.push(`<rect x="80" y="80" width="72" height="72" rx="22" fill="${warnaTema.utama}"/>`)
+  isi.push(`<rect x="80" y="80" width="72" height="72" rx="22" fill="${tema.kiri?.logo || warnaTema.utama}"/>`)
   isi.push(ikon('zodiac-virgo', 92, 92, 48, tema.diAtasUtama))
-  isi.push(pas(172, 130, namaBot, { size: 40, min: 24, maks: 290, w: 800, warna: warnaTema.tinta }))
+  isi.push(pas(172, 130, namaBot, { size: 40, min: 24, maks: 290, w: 800, warna: tema.kiri?.tinta || warnaTema.tinta }))
 
   isi.push(`<circle cx="270" cy="340" r="166" fill="none" stroke="${warnaTema.utama}" stroke-width="${data.mati ? 8 : 3}" opacity="${data.mati ? 1 : 0.55}"/>`)
   isi.push(`<circle cx="270" cy="340" r="150" fill="${warnaTema.garis}"/>`)
@@ -222,7 +223,7 @@ async function buatKartuProfil(data) {
   const nama = bersih(data.nama, fonts()[800]) || 'Pengguna'
   let ukuranNama = 46
   while (ukuranNama > 28 && lebar(nama, ukuranNama, 800) > 390) ukuranNama--
-  isi.push(teks(270 - Math.min(390, lebar(nama, ukuranNama, 800)) / 2, 574, nama, { size: ukuranNama, w: 800, warna: warnaTema.tinta, maks: 390 }))
+  isi.push(teks(270 - Math.min(390, lebar(nama, ukuranNama, 800)) / 2, 574, nama, { size: ukuranNama, w: 800, warna: tema.kiri?.tinta || warnaTema.tinta, maks: 390 }))
 
   // Kotak level: Level | XP
   // tema boleh mewarnai kotak ini sendiri lewat `level`

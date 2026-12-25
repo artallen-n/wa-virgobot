@@ -171,6 +171,7 @@ const DEFS = [
   ['skin_harga_kasino', 250000000, 1, 1000000000000, true],
   ['skin_harga_undead', 200000000, 1, 1000000000000, true],
   ['skin_harga_natal', 0, 0, 1000000000000, true],
+  ['skin_harga_cv', 0, 0, 1000000000000, true],
   ['skin_harga_passport', 250000000, 1, 1000000000000, true],
   ['skin_harga_rasi', 100000, 1, 1000000000000, true],
   ['skin_harga_trader', 250000000, 1, 1000000000000, true],

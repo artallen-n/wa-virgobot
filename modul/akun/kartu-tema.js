@@ -102,7 +102,7 @@ ${pohon(1537, 772, 0.45)}${pohon(56, 792, 0.34)}${kado(1532, 838, 0.55, '#B3202A
   bingkai: () => '<circle cx="270" cy="340" r="163" fill="none" stroke="#1F6B43" stroke-width="16"/><circle cx="270" cy="340" r="163" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-dasharray="14 29"/>' +
     Array.from({ length: 12 }, (_, i) => `<circle cx="270" cy="177" r="7" fill="${i % 2 ? '#F5C542' : '#D7263D'}" transform="rotate(${i * 30 + 15} 270 340)"/>`).join(''),
   // topi Santa miring di atas foto (tidak dipakai untuk almarhum)
-  hiasFoto: () => '<g transform="translate(366 215) rotate(32)"><path d="M-70 8C-52-64-8-100 34-84C62-72 74-44 78-14C60-34 46-38 38-36L58 8Z" fill="#C8202F"/><rect x="-78" y="0" width="144" height="30" rx="15" fill="#FFFFFF" stroke="#C9D8E2" stroke-width="2"/><circle cx="80" cy="-8" r="19" fill="#FFFFFF" stroke="#C9D8E2" stroke-width="2"/></g>',
+  hiasFoto: () => topiSanta('#C8202F', '#C9D8E2'),
 }
 
 // ----- Torii: mengikuti kartu .rpg (merah-putih, gerbang torii, sakura, ombak seigaiha) -----
@@ -175,4 +175,42 @@ ${mati ? '' : arwah(1532, 250, 0.9, 14) + arwah(470, 120, 0.7, -16) + arwah(72, 
   },
 }
 
-module.exports = { kasino, undead, natal, torii, necromancer }
+// ----- Natal v2: varian kedua skin Natal (ikut kepemilikan v1, dipakai lewat .setskin natal v2) -----
+const butirSalju = (x, y, r, opacity = 0.8) =>
+  `<g transform="translate(${x} ${y})" stroke="#FFFFFF" stroke-width="${Math.max(1.5, r / 6)}" stroke-linecap="round" opacity="${opacity}">${[0, 60, 120].map((d) => `<path transform="rotate(${d})" d="M0 ${-r}V${r}"/>`).join('')}</g>`
+const cemara = (x, y, s) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-10" y="40" width="20" height="28" fill="#6B3F22"/><path d="M0-90L38-40H20L52 0H30L66 46H-66L-30 0H-52L-20-40H-38Z" fill="#1F8A4C"/><path d="M0-108l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2Z" fill="#FFD76A"/><g fill="#FF5A6E"><circle cx="-12" cy="-42" r="6"/><circle cx="24" cy="6" r="6"/><circle cx="-34" cy="30" r="6"/></g><g fill="#FFD76A"><circle cx="16" cy="-34" r="5"/><circle cx="-18" cy="-2" r="5"/><circle cx="26" cy="34" r="5"/></g></g>`
+// Untaian lampu di tepi atas
+const lampuNatal = () => {
+  const warna = ['#FF5A6E', '#FFD76A', '#5BD68A', '#6FB7FF']
+  const busur = 'q76 30 152 0'.repeat(10)
+  return `<path d="M40 44${busur}" fill="none" stroke="#0E3B25" stroke-width="4"/>` +
+    Array.from({ length: 20 }, (_, i) => `<circle cx="${78 + i * 76}" cy="58" r="8" fill="${warna[i % 4]}"/>`).join('')
+}
+// Topi Santa dipakai Natal v1 & v2, hanya untuk pemain hidup (lewat hiasFoto)
+const topiSanta = (merah, garis = '') => {
+  const tepi = garis ? ` stroke="${garis}" stroke-width="2"` : ''
+  return `<g transform="translate(372 214) rotate(28)"><path d="M-62 0C-48-62 0-86 40-66C62-54 76-34 80-6C62-30 46-34 38-30L58 0Z" fill="${merah}"/><rect x="-72" y="-8" width="142" height="30" rx="15" fill="#FFFFFF"${tepi}/><circle cx="82" cy="-2" r="17" fill="#FFFFFF"${tepi}/></g>`
+}
+
+const natalV2 = {
+  warna: {
+    latarA: '#0B2A4A', latarB: '#2C6390', kiri: '#8F1522', kanan: '#FFF9F2', lembut: '#FBE9E6',
+    garis: '#E9C4BF', utama: '#B81D2C', redup: '#8A5A55', tinta: '#2C1210', bayang: '#D9A9A3',
+  },
+  // Panel kiri merah tua: teks di atasnya perlu warna terang
+  kiri: { tinta: '#FFF9F2', logo: '#14532D' },
+  diAtasUtama: '#FFFFFF',
+  pil: ['#14532D', '#FFFFFF'],
+  efek: () => `${[[14, 120, 12], [22, 330, 8], [16, 560, 11], [24, 780, 9], [1580, 90, 10], [1586, 300, 13], [1578, 520, 8], [1584, 760, 11], [220, 882, 10], [620, 878, 8], [1040, 884, 12], [1420, 880, 9], [420, 18, 9], [900, 16, 11], [1330, 20, 8]].map(([x, y, r]) => butirSalju(x, y, r)).join('')}
+<g clip-path="url(#kartu)">
+<path d="M500 800C700 770 880 860 1100 836S1440 790 1560 826V860H500Z" fill="#E7F1FA"/>
+<path d="M40 850C160 800 330 866 500 830V860H40Z" fill="#FFFFFF" opacity="0.9"/>
+${butirSalju(462, 120, 14, 0.5)}${butirSalju(78, 250, 11, 0.5)}${butirSalju(478, 420, 9, 0.5)}${butirSalju(66, 600, 10, 0.5)}
+${cemara(1512, 792, 0.72)}${cemara(1456, 822, 0.45)}
+${lampuNatal()}</g>`,
+  bingkai: () => `<circle cx="270" cy="340" r="164" fill="none" stroke="#1F8A4C" stroke-width="12"/><circle cx="270" cy="340" r="164" fill="none" stroke="#FFD76A" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 50.5"/>`,
+  hiasFoto: () => topiSanta('#D3202F') + butirSalju(96, 214, 20, 1) + butirSalju(452, 452, 16, 1),
+}
+
+module.exports = { kasino, undead, natal, 'natal:v2': natalV2, torii, necromancer }

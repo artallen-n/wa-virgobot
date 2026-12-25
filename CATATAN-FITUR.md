@@ -1442,3 +1442,35 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 ### Alias `.setname` (1.5.111 alpha)
 
 - `.setname` ditambahkan sebagai alias `.setnama` di `PERINTAH` (`_inti/alias.js`); tidak ada perubahan modul. Jumlah alias di log start sekarang 233 (angka di AGENTS §8.3 sebelumnya sudah ketinggalan 230). 1.5.110 → **1.5.111 alpha**.
+
+### Varian Natal v2 (1.5.120 alpha)
+
+- **Kepemilikan:** ikut skin `natal` (tidak ada entri baru di `skins`, pemilik lama otomatis dapat). Pemakaian disimpan `skin: 'natal:v2'`.
+- **Kode:** `v2: true` di `akun/skin.js`, `pisahVarian` membaca "natal v2"/"natalv2"; gambar = tema `'natal:v2'` di `akun/kartu-tema.js`. Tema boleh punya `kiri: { tinta, logo }` untuk panel kiri gelap.
+- **Versi:** 1.5.119 → **1.5.120 alpha**. Belum diuji langsung di WhatsApp.
+
+### Topi Santa Natal (1.5.121 alpha)
+
+- Natal v1 memakai topi yang sama dengan v2 (`topiSantaV2`); almarhum di kedua varian tanpa topi.
+- **Versi:** 1.5.120 → **1.5.121 alpha**. Belum diuji langsung di WhatsApp.
+
+### Warna & garis topi Natal v1 (1.5.122 alpha)
+
+- Bentuk topi tetap sama (`topiSanta(merah, garis)`); v1 memakai merah `#C8202F` + garis tepi `#C9D8E2`, v2 tidak berubah.
+- **Versi:** 1.5.121 → **1.5.122 alpha**. Belum diuji langsung di WhatsApp.
+
+### Skin CV Lamaran Kerja (1.5.123 alpha)
+
+- `cv` (Rp0, `skin_harga_cv`), gambar di `akun/kartu-cv.js`: A4 794x1123 dirender 2x (1588x2246). Varian almarhum: warna pudar, pita duka, label Almarhum.
+- **Nomor HP:** `rec.nomor`, cadangan `lidMapping.getPNForLID`, lalu nomor pengirim bila melihat profil sendiri. Terlihat oleh siapa pun yang membuka profil itu; peringatannya ada di `catatan` skin (`akun/skin.js`). `.skinpreview` memakai nomor contoh. Versi teks `.profile` tidak memuat nomor.
+- **Versi:** 1.5.122 → **1.5.123 alpha**. Belum diuji langsung di WhatsApp.
+
+### CV almarhum: lamaran ditolak (1.5.124 alpha)
+
+- Almarhum: baris Data Lamaran dan tanda tangan dicoret merah + stempel DITOLAK (`lapisanDitolak`, ditempel sesudah saturasi diturunkan).
+- **Versi:** 1.5.123 → **1.5.124 alpha**. Belum diuji langsung di WhatsApp.
+
+### CV: tanda tangan & ketersediaan (1.5.125 alpha)
+
+- Blok tanda tangan rata kanan-tengah (`TTD_X`/`TTD_L`), goresan baru + garis nama. Ketersediaan sama untuk hidup dan almarhum (cukup dicoret).
+- **Versi:** 1.5.124 → **1.5.125 alpha**. Belum diuji langsung di WhatsApp.

@@ -8,7 +8,7 @@ const SKIN_PROFIL = [
   { id: 'ktp', nama: 'KTP', ikon: '🪪', kunciHarga: 'skin_harga_ktp', hargaBawaan: 200000000, alias: ['ktpmode', 'kartuidentitas'], ket: 'Profilmu jadi Kartu Tanda Pemain' },
   { id: 'kasino', nama: 'Kasino', ikon: '🎲', kunciHarga: 'skin_harga_kasino', hargaBawaan: 250000000, alias: ['casino'], ket: 'Meja hijau, chip & lampu kasino', medali: { id: 'gambler', nama: 'Gambler' } },
   { id: 'undead', nama: 'Undead', ikon: '🧟', kunciHarga: 'skin_harga_undead', hargaBawaan: 200000000, alias: ['zombie'], ket: 'Kuburan, kelelawar & bekas jahitan', medali: { id: 'the_zombie', nama: 'The Zombie' } },
-  { id: 'natal', nama: 'Natal', ikon: '🎄', kunciHarga: 'skin_harga_natal', hargaBawaan: 0, alias: ['christmas', 'xmas'], ket: 'Limited: salju, pohon Natal & topi Santa', bulan: 12, namaBulan: 'Desember' },
+  { id: 'natal', nama: 'Natal', ikon: '🎄', kunciHarga: 'skin_harga_natal', hargaBawaan: 0, alias: ['christmas', 'xmas'], ket: 'Limited: salju, pohon Natal & topi Santa', bulan: 12, namaBulan: 'Desember', v2: true },
   { id: 'passport', nama: 'Passport', ikon: '🛂', kunciHarga: 'skin_harga_passport', hargaBawaan: 250000000, alias: ['paspor', 'pasport'], ket: 'Profilmu jadi paspor lengkap dengan cap perjalanan', medali: { id: 'traveler', nama: 'Traveler' } },
   { id: 'rasi', nama: 'Rasi', ikon: '✨', kunciHarga: 'skin_harga_rasi', hargaBawaan: 100000, alias: ['simpel', 'simple', 'minimalis'], ket: 'Super simpel, bergaya kartu .ping & .info' },
   { id: 'trader', nama: 'Trader', ikon: '📈', kunciHarga: 'skin_harga_trader', hargaBawaan: 250000000, alias: ['trading', 'forex'], ket: 'Terminal trading dengan grafik lilin', medali: { id: 'fx_warrior', nama: 'FX Warrior' } },
@@ -20,6 +20,7 @@ const SKIN_PROFIL = [
   { id: 'guild', nama: 'Adventurer Guild', ikon: '🗡️', kunciHarga: 'skin_harga_guild', hargaBawaan: 150000000, alias: ['adventurer', 'adventurerguild', 'petualang', 'guildcard'], ket: 'Kartu anggota guild petualang dengan rank & segel lilin' },
   { id: 'sim', nama: 'SIM', ikon: '🏍️', kunciHarga: 'skin_harga_sim', hargaBawaan: 200000000, alias: ['simmode', 'suratizinmain', 'suratizinmengemudi'], ket: 'Profilmu jadi Surat Izin Main' },
   { id: 'necromancer', nama: 'Necromancer', ikon: '🔮', kunciHarga: 'skin_harga_necromancer', hargaBawaan: 100000000, alias: ['necro', 'nekromanser'], ket: 'Lingkaran pemanggilan, api arwah & lilin ritual', medali: { id: 'necromancer', nama: 'Necromancer' } },
+  { id: 'cv', nama: 'CV Lamaran Kerja', ikon: '📄', kunciHarga: 'skin_harga_cv', hargaBawaan: 0, alias: ['lamaran', 'resume', 'curriculumvitae', 'cvlamaran'], ket: 'Profilmu jadi CV A4 lengkap dengan nomor HP', catatan: 'Skin ini menampilkan nomor HP-mu, termasuk saat orang lain melihat profilmu.' },
 ]
 
 // "Dark Mode", "dark-mode", "darkmode" -> skin dark. Tidak dikenal = null.
@@ -35,6 +36,13 @@ function pisahBahasa(teks) {
   return m ? { nama: m[1], inggris: true } : { nama: t, inggris: false }
 }
 
+// "natal v2" / "natalv2" -> { nama: 'natal', v2: true }. Varian kedua ikut skin dasarnya (skin ber-`v2`), tidak dibeli terpisah.
+function pisahVarian(teks) {
+  const t = String(teks || '').trim()
+  const m = t.match(/^(.+?)[\s:_-]*v([12])$/i)
+  return m ? { nama: m[1], v2: m[2] === '2' } : { nama: t, v2: false }
+}
+
 // Skin musiman hanya bisa didapat di bulan tertentu (jam lokal mesin bot). Yang sudah dimiliki tetap bisa dipakai.
 const musimBuka = (s, now = new Date()) => !s.bulan || now.getMonth() + 1 === s.bulan
 
@@ -45,4 +53,4 @@ function nomorKartu(key) {
   return `VG-${n.match(/\d{4}/g).join('-')}`
 }
 
-module.exports = { SKIN_PROFIL, cariSkin, pisahBahasa, musimBuka, nomorKartu }
+module.exports = { SKIN_PROFIL, cariSkin, pisahBahasa, pisahVarian, musimBuka, nomorKartu }
