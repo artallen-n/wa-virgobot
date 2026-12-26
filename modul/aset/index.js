@@ -125,7 +125,7 @@ module.exports = (api) => {
       const p = harga(a.id)
       const ch = ((p - a.base) / a.base) * 100
       const panah = ch > 0.05 ? '▲' : ch < -0.05 ? '▼' : '▬'
-      return `${i + 1}. *${a.nama}* (\`${a.id}\`) — ${api.rp(p)}/unit · ${panah} ${pctTeks(ch)} dari harga awal · pajak beli ${pajakTeks(a.pajakBeli)} / jual ${pajakTeks(a.pajakJual)} · _${a.ket}_`
+      return `${i + 1}. *${a.nama}* (\`${a.id}\`) — ${api.rp(p)}/unit · ${panah} ${pctTeks(ch)} dari harga awal · pajak beli ${pajakTeks(a.pajakBeli)} / jual ${pajakTeks(a.pajakJual)}`
     }).join('\n')
   }
 
@@ -135,7 +135,7 @@ module.exports = (api) => {
       `▸ *.aset beli <nama> [jumlah]* — beli aset (contoh: .aset beli sepeda 1)\n` +
       `▸ *.aset jual <nama|semua> [jumlah|semua]* — jual aset di harga pasar saat ini\n` +
       `▸ *.aset milik* — portofolio, modal, nilai, untung/rugi\n` +
-      `Harga bergerak sendiri mengikuti tren tiap jenis aset.\n` +
+      `Harga bergerak sendiri.\n` +
       `Pajak: beli 5% & jual 2,5% untuk tanah/rumah (BPHTB & PPh final); aset lain beli 2% & jual 1% (emas 1% & 1%). Pajak masuk ke modal saat membeli.`
   }
 

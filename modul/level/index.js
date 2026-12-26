@@ -48,6 +48,7 @@ module.exports = (api) => {
     if (api.judolGet(key)?.sudahmati) return null
     amount = Math.floor(Number(amount))
     if (!Number.isFinite(amount) || amount <= 0) return null
+    amount *= api.kebutuhan?.pengaliXp?.(key) || 1 // Kertas Giok Dwi-Napas (modul kebutuhan)
     const oldLevel = Number.isFinite(rec.level) && rec.level > 0 ? Math.floor(rec.level) : 0
     const oldXp = Number.isFinite(rec.xp) && rec.xp > 0 ? Math.floor(rec.xp) : 0
     rec.xp = Math.min(XP_CAP, oldXp + amount)

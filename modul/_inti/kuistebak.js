@@ -84,7 +84,7 @@ function buatKuisTebak(api, { name, label, icon, menuOrder, wallet, xp, entries 
     rec.wallet = Math.min(api.WALLET_MAX, before + wallet)
     const r = api.level?.addXp(key, xp)
     api.userSave()
-    return { wallet: rec.wallet - before, xp: r ? xp : 0, levelUp: r?.levelUp || null, rec }
+    return { wallet: rec.wallet - before, xp: r?.gained || 0, levelUp: r?.levelUp || null, rec }
   }
 
   async function run(c) {

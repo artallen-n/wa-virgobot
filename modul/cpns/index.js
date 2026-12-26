@@ -136,7 +136,7 @@ module.exports = (api) => {
     rec.wallet = Math.min(api.WALLET_MAX, before + KAT[kat].wallet)
     const r = api.level?.addXp(key, KAT[kat].xp) // tanpa cooldown XP chat
     api.userSave()
-    return { wallet: rec.wallet - before, xp: r ? KAT[kat].xp : 0, levelUp: r?.levelUp || null, rec }
+    return { wallet: rec.wallet - before, xp: r?.gained || 0, levelUp: r?.levelUp || null, rec }
   }
 
   const USAGE = `🧾 *CPNS — latihan soal*\n${api.THIN}\n▸ *.cpns* — soal campuran (TWK, TIU, TKP)\n▸ *.cpns twk* — Tes Wawasan Kebangsaan\n▸ *.cpns tiu* — Tes Intelegensia Umum\n▸ *.cpns tkp* — Tes Karakteristik Pribadi\n▸ *.cpns nyerah* — akhiri soal yang sedang berjalan\n\nJawab dengan huruf *A–E* langsung di chat. Yang belum .daftar tetap bisa main, tapi tanpa hadiah.`

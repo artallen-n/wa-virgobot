@@ -1629,3 +1629,14 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - `.makan`/`.minum`/`.makan ikan` memberi XP lewat `api.level.addXp` (hadiah level-up ikut berlaku).
 - XP item = harga/1000 × `xp_konsumsi_per_seribu`. Hadiah level maksimal sekitar Rp250 per XP, jadi bawaan 1 tidak bisa dipakai mencetak uang.
 - Muntah dinilai dari bar yang diisi SEBELUM makan/minum (>= `muntah_batas_persen`); lapar dan haus sama-sama turun. XP tetap masuk.
+
+### Item XP di toko jimat (1.5.155 alpha)
+
+- Giok (`jimat.giokSampai` = waktu hangus) menggandakan SEMUA XP level karena dikalikan di `level.addXp`; jeda dihitung sejak hangus; meninggal = hangus.
+- Embun/Inti/Kristal ikut digandakan. Harga/XP sengaja > Rp500 supaya tetap rugi bila dihitung dari hadiah level (maks ~Rp250/XP).
+- Pesan hadiah kuis harus memakai `r.gained` dari `addXp`, bukan konstanta XP.
+
+### Revisi teks (1.5.156 alpha)
+
+- `.aset` sengaja tidak menampilkan kecenderungan harga (`ket` di `ASSETS` hanya catatan pengembang).
+- Keterangan XP dari item/makanan tanpa emoji; judul `.toko jimat` tanpa "(sekali pakai)".

@@ -161,6 +161,16 @@ const DEFS = [
   ['muntah_turun_persen', 25, 0, 100, false],
   ['xp_konsumsi_per_seribu', 1, 0, 100, false],
   ['xp_makan_ikan', 8, 0, 10000, true],
+  // item XP di .toko jimat (modul/kebutuhan): Kertas Giok Dwi-Napas (XP 2x) + item XP langsung
+  ['jimat_harga_giok', 100000, 1, 1000000000, true],
+  ['giok_durasi_menit', 60, 1, 1440, true],
+  ['giok_jeda_jam', 5, 0, 720, false],
+  ['harga_embun_lingqi', 15000, 1, 1000000000, true],
+  ['xp_embun_lingqi', 20, 0, 1000000, true],
+  ['harga_inti_qi', 65000, 1, 1000000000, true],
+  ['xp_inti_qi', 100, 0, 1000000, true],
+  ['harga_kristal_napas', 300000, 1, 1000000000, true],
+  ['xp_kristal_napas', 500, 0, 1000000, true],
   // .kerja (modul/kerja): jendela jam mulai sesi pagi & sore (jam lokal bot), batas selesai sesi sore, durasi maksimum (jam)
   ['kerja_jam_mulai', 4, 0, 23, true],
   ['kerja_jam_selesai', 10, 1, 24, true],

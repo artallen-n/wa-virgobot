@@ -181,7 +181,7 @@ module.exports = (api) => {
     rec.wallet = Math.min(api.WALLET_MAX, before + REWARD_EACH)
     const r = api.level?.addXp(key, REWARD_XP)
     api.userSave()
-    return { wallet: rec.wallet - before, xp: r ? REWARD_XP : 0, levelUp: r?.levelUp || null, rec }
+    return { wallet: rec.wallet - before, xp: r?.gained || 0, levelUp: r?.levelUp || null, rec }
   }
   const say = (jid, text) => {
     const sock = api.getSock()

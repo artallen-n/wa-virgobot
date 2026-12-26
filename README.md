@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.2.4-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.154%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.156%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -217,6 +217,7 @@ Ubah pack stiker Telegram jadi **sticker pack WhatsApp** (`.tg`, satu pack per b
 - Bawaan: peluang berhasil **25%**, yang diambil **10%** dari wallet korban, jeda **5 jam** sesudah setiap aksi (berhasil maupun gagal).
 - Kalimat hasilnya diacak dari 20 variasi untuk berhasil dan 20 untuk gagal.
 - Gagal = tidak ada yang berpindah, tetapi jeda tetap berjalan. Dompet korban yang kosong ditolak tanpa memakai jeda.
+- **Item XP** (di `.toko jimat`, sekali pakai): `.pakai giok` (Kertas Giok Dwi-Napas, Rp100.000) menggandakan XP level selama 1 jam, lalu jeda 5 jam; `.pakai embun` / `inti` / `kristal` memberi XP langsung: Embun Lingqi 20 XP (Rp15.000), Inti Qi Padat 100 XP (Rp65.000), Kristal Napas Langit 500 XP (Rp300.000). Item XP ikut digandakan saat Giok aktif.
 - **Jimat** (beli di `.toko`, sekali pakai): `.pakai jimat` menggagalkan 1 copet ke kamu (bisa dipakai lagi setelah 5 jam); `.pakai jimat penjahat` menambah 8% peluang pada 1 `.copet` kamu.
 - Yang bisa dicopet hanya **wallet**. Uang di tabungan dan deposito `.bank` aman.
 - Jumlah curian dibatasi ruang wallet pencopet (batas saldo), jadi korban tidak rugi lebih dari yang masuk.

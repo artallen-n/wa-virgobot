@@ -526,7 +526,7 @@ module.exports = (api) => {
     rec.wallet = Math.min(api.WALLET_MAX, before + REWARD_WALLET)
     const r = api.level?.addXp(key, REWARD_XP) // tanpa cooldown XP chat
     api.userSave()
-    return { wallet: rec.wallet - before, xp: r ? REWARD_XP : 0, levelUp: r?.levelUp || null, rec }
+    return { wallet: rec.wallet - before, xp: r?.gained || 0, levelUp: r?.levelUp || null, rec }
   }
 
   async function run(c) {
