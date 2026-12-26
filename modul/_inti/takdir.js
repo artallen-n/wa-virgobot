@@ -48,6 +48,7 @@ function organResolve(key) {
     j.sudahmati = true
     core.judolSave()
     core.kerjaBatal?.(key)
+    core.jimatHilang?.(key)
     return { dead: true }
   }
   const hadiah = organHadiah()

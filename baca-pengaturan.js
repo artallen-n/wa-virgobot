@@ -105,7 +105,7 @@ const DEFS = [
   ['copet_peluang', 25, 0, 100, false],
   ['copet_persen', 10, 0.1, 100, false],
   ['copet_cooldown_jam', 5, 0, 720, false],
-  // jimat (.toko / .pakai, modul/kebutuhan): harga, bonus peluang copet, jeda pakai jimat anti copet (jam)
+  // jimat (.toko / .pakai, modul/kebutuhan): harga, bonus peluang copet, jeda jimat anti copet sejak hangus (jam)
   ['jimat_harga_anti_copet', 50000, 1, 1000000000, true],
   ['jimat_harga_penjahat', 75000, 1, 1000000000, true],
   ['jimat_penjahat_bonus', 8, 0, 100, false],
@@ -152,7 +152,7 @@ const DEFS = [
   ['darah_habis_menit', 60, 1, 1440, false],
   ['darah_pulih_menit', 60, 1, 1440, false],
   ['darah_pulih_percepat', 2, 1, 10, false],
-  // .toko (modul/kebutuhan): tukang parkir. Peluang muncul tiap .toko (persen 0-100, desimal boleh; 0 = mati) dan biaya parkir (rupiah)
+  // tukang parkir (modul/kebutuhan). Peluang muncul tiap .toko makanan/jimat & .tokopancing (persen 0-100, desimal boleh; 0 = mati) dan biaya parkir (rupiah)
   ['toko_parkir_peluang', 10, 0, 100, false],
   ['toko_parkir_biaya', 2000, 0, 100000000, true],
   // .kerja (modul/kerja): jendela jam mulai sesi pagi & sore (jam lokal bot), batas selesai sesi sore, durasi maksimum (jam)

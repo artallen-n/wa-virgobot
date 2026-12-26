@@ -543,7 +543,7 @@ module.exports = (api) => {
     const toks = String(c.arg || '').split(/\s+/).filter(Boolean)
     const sub = (toks[0] || '').toLowerCase()
     const p = playerOf(me.key)
-    if (!sub) return c.reply(tokoTeks(p))
+    if (!sub) return c.reply((api.kebutuhan?.tukangParkir?.(me) || '') + tokoTeks(p))
 
     if (sub === 'beli') {
       if (judolGet(me.key)?.sudahmati) return c.reply('💀 Kamu sudah meninggal dunia. Arwah tidak bisa berbelanja.')

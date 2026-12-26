@@ -1583,3 +1583,35 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - Medali dicek setiap pemain mengirim pesan dan sesudah pesan itu selesai diproses (`selesai`).
 - `sync` tanpa konteks chat menyimpan notifikasi di `medali.json: tertunda`, dikirim saat pemain mengirim pesan lagi.
 - Deteksi Traveler & Administrator kini meneruskan konteks chat (sebelumnya medalinya terpasang diam-diam).
+
+
+### Notifikasi medali sekali saja & alias `.inv` (1.5.147 alpha)
+
+- Tiap medali/tingkat hanya diumumkan sekali (`medali.json: diumumkan`), walau sempat hilang lalu didapat lagi. Tingkat yang lebih tinggi tetap diumumkan.
+- Aturan dapat/hilang medali tidak berubah.
+- `.inv` = alias `.inventory`.
+
+
+### Menu `.toko` (1.5.148 alpha)
+
+- `.toko` = daftar semua toko. `.toko makanan` (atau `minuman`) dan `.toko jimat` dipisah.
+- Toko lain tetap: `.tokopancing`, `.tokoskin`, `.rpg store`, `.aset`.
+- Tukang parkir sekarang hanya muncul di `.toko makanan` / `.toko jimat`, tidak di menu.
+
+
+### Tukang parkir di toko pancing (1.5.149 alpha)
+
+- Tukang parkir juga bisa muncul saat membuka `.tokopancing` (tanpa argumen). Peluang & biaya sama dengan `.toko makanan` / `.toko jimat`.
+
+
+### `.kerja keluar` (1.5.150 alpha)
+
+- `.kerja keluar` (juga `berhenti`/`resign`), konfirmasi dengan `.kerja keluar ya`. Upah hangus, slot langsung terbuka.
+- Riwayat sesi tidak dihapus: sesi berikutnya tetap ditutup, sama seperti kerja yang selesai.
+
+
+### Perbaikan jimat (1.5.151 alpha)
+
+- Jeda `jimat_cooldown_jam` (Jimat Anti Copet) dihitung sejak jimat hangus, bukan sejak dipakai.
+- Pemain meninggal (lapar/haus atau jual organ): semua jimat aktif hangus; stok di inventori tetap. Berlaku juga saat `.revive`.
+- Salah ketik petunjuk `.beli` diperbaiki.

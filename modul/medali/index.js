@@ -147,7 +147,7 @@ const store = api.makeJsonStore('./medali.json', 'medali.json')
 let data = null
 let saves = 0
 
-const emptyEntry = () => ({ pakai: true, urutan: [], milik: {}, hitung: { redeem: 0, tobat: 0, revive: 0, daget: 0, finf: 0 }, admin: [], grup: [], tertunda: [] })
+const emptyEntry = () => ({ pakai: true, urutan: [], milik: {}, hitung: { redeem: 0, tobat: 0, revive: 0, daget: 0, finf: 0 }, admin: [], grup: [], tertunda: [], diumumkan: {} })
 const uniqStr = (v) => [...new Set((Array.isArray(v) ? v : []).filter((x) => typeof x === 'string' && x))]
 const normEntry = (raw) => {
   const e = emptyEntry()
@@ -170,6 +170,14 @@ const normEntry = (raw) => {
   e.grup = uniqStr(raw.grup)
   e.urutan = uniqStr(raw.urutan).filter((id) => MEDAL_BY_ID[id]) // id yang tidak dikenal dibuang
   e.tertunda = (Array.isArray(raw.tertunda) ? raw.tertunda : []).filter((t) => isObj(t) && MEDAL_BY_ID[t.id])
+  // diumumkan = tingkat tertinggi tiap medali yang notifikasinya sudah dikirim.
+  // Data lama: medali yang sudah dimiliki (dan tidak menunggu dikirim) dianggap sudah diumumkan.
+  if (isObj(raw.diumumkan)) {
+    for (const [id, lv] of Object.entries(raw.diumumkan)) if (MEDAL_BY_ID[id]) e.diumumkan[id] = Math.max(0, Math.floor(Number(lv) || 0))
+  }
+  for (const [id, m] of Object.entries(e.milik)) {
+    if (!e.tertunda.some((t) => t.id === id)) e.diumumkan[id] = Math.max(e.diumumkan[id] || 0, m.lv)
+  }
   return e
 }
 const load = () => {
@@ -232,8 +240,14 @@ function bukaAksi(key, sekarang = Date.now(), ctx = null) {
     if (!d[key]) d[key] = e
   }
   // Tanpa konteks chat (mis. sync dari .profile) notifikasinya disimpan, dikirim saat pemain terlihat lagi.
+  // Tiap medali/tingkat cuma diumumkan sekali, walau sempat hilang lalu didapat lagi (mis. wallet <-> bank).
   const kabari = (def, lv, naik) => {
-    if (ctx?.jid) return antreNotif(key, def, lv, naik, ctx)
+    if (lv <= (e.diumumkan[def.id] || 0)) return
+    if (ctx?.jid) {
+      e.diumumkan[def.id] = lv
+      tandai()
+      return antreNotif(key, def, lv, naik, ctx)
+    }
     e.tertunda = [...(e.tertunda || []).filter((t) => t.id !== def.id), { id: def.id, lv, naik }]
     tandai()
   }
@@ -327,7 +341,12 @@ function sync(key, ctx = null) {
   const tangkapan = Math.max(0, Math.floor(Number(api.pancing?.jumlahTangkapan?.(key)) || 0))
   a.pasangPersis('raja_pemancing', tierDari(MEDAL_BY_ID.raja_pemancing.tiers, tangkapan))
   if (ctx?.jid && e.tertunda?.length) {
-    for (const t of e.tertunda) if (e.milik[t.id]) antreNotif(key, MEDAL_BY_ID[t.id], e.milik[t.id].lv, t.naik, ctx)
+    for (const t of e.tertunda) {
+      const lv = e.milik[t.id]?.lv || 0
+      if (lv <= (e.diumumkan[t.id] || 0)) continue
+      e.diumumkan[t.id] = lv
+      antreNotif(key, MEDAL_BY_ID[t.id], lv, t.naik, ctx)
+    }
     e.tertunda = []
     a.tandai()
   }

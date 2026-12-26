@@ -294,7 +294,7 @@ module.exports = (api) => {
   }
 
   function statusTeks(key, job) {
-    return `🛠️ *SEDANG BEKERJA*\n${api.THIN}\nPekerjaan: *${job.nama}*\nSesi: *${job.sesi}*\n⏱️ Durasi: ${job.jam} jam\n🕐 Mulai: ${jamTeks(job.mulai)} · Selesai: ${jamTeks(job.selesai)}\n⏳ Sisa: *${fmtSisa(job.selesai - Date.now())}*\n💰 Upah nanti: *${api.rp(job.upah)}* (masuk otomatis saat selesai)\n${api.THIN}\nSelama bekerja: tidak bisa *.copet*, *.pancing*, *.rpg*, dan berjudi/bertaruh. Minigame lain tetap boleh.`
+    return `🛠️ *SEDANG BEKERJA*\n${api.THIN}\nPekerjaan: *${job.nama}*\nSesi: *${job.sesi}*\n⏱️ Durasi: ${job.jam} jam\n🕐 Mulai: ${jamTeks(job.mulai)} · Selesai: ${jamTeks(job.selesai)}\n⏳ Sisa: *${fmtSisa(job.selesai - Date.now())}*\n💰 Upah nanti: *${api.rp(job.upah)}* (masuk otomatis saat selesai)\n${api.THIN}\nSelama bekerja: tidak bisa *.copet*, *.pancing*, *.rpg*, dan berjudi/bertaruh. Minigame lain tetap boleh.\n🚪 *.kerja keluar* — berhenti sekarang (upah hangus)`
   }
 
   // Hanya daftar pekerjaan sesi yang sedang aktif; di luar jendela jam hanya info jadwal.
@@ -320,7 +320,7 @@ module.exports = (api) => {
       : `🌙 *SESI SORE* (${jendelaSore}, selesai maks pukul ${pad2(c.soreBatas)}.00)`
     const list = (pagi ? PEKERJAAN : PEKERJAAN_SORE).map(baris).join('\n')
     const istirahat = pagi ? 'setelah kerja pagi, sesi sore hari ini ditutup.' : 'setelah kerja sore, sesi pagi besok ditutup.'
-    return `${judul}${kepala}\n${list}\n${api.THIN}\n▸ *.kerja <nomor|nama> <jam>* — mulai kerja (1-${maksJam} jam)\n▸ *.kerja* — status & daftar pekerjaan\n💵 Upah = jam × tarif, masuk otomatis saat selesai. Kamu harus benar-benar menunggu.\n👥 Tiap pekerjaan punya slot terbatas di grup ini. Upah tinggi biasanya slotnya sedikit.\n😴 Istirahat 1 sesi: ${istirahat}\n🚫 Selama bekerja tidak bisa *.copet*, *.pancing*, *.rpg*, dan berjudi/bertaruh. Kalau meninggal, pekerjaan batal tanpa upah.`
+    return `${judul}${kepala}\n${list}\n${api.THIN}\n▸ *.kerja <nomor|nama> <jam>* — mulai kerja (1-${maksJam} jam)\n▸ *.kerja* — status & daftar pekerjaan\n▸ *.kerja keluar* — berhenti kerja (upah hangus, tetap dihitung sudah kerja)\n💵 Upah = jam × tarif, masuk otomatis saat selesai. Kamu harus benar-benar menunggu.\n👥 Tiap pekerjaan punya slot terbatas di grup ini. Upah tinggi biasanya slotnya sedikit.\n😴 Istirahat 1 sesi: ${istirahat}\n🚫 Selama bekerja tidak bisa *.copet*, *.pancing*, *.rpg*, dan berjudi/bertaruh. Kalau meninggal, pekerjaan batal tanpa upah.`
   }
 
   async function cmdKerja(c) {
@@ -330,6 +330,20 @@ module.exports = (api) => {
     const toks = String(c.arg || '').split(/\s+/).filter(Boolean)
     const job = jobAktif(me.key)
     if (!job && api.judolGet(me.key)?.sudahmati) return c.reply('💀 Kamu sudah meninggal dunia. Arwah tidak perlu mencari kerja.')
+    // .kerja keluar [ya]: berhenti sebelum waktunya, tanpa upah. Riwayat sesi (kerja_sesi.json) sudah dicatat
+    // saat mulai kerja dan sengaja tidak dihapus, jadi sesi berikutnya tetap ditutup.
+    if (['keluar', 'berhenti', 'resign'].includes((toks[0] || '').toLowerCase())) {
+      if (!job) return c.reply('ℹ️ Kamu sedang tidak bekerja.')
+      if ((toks[1] || '').toLowerCase() !== 'ya') {
+        return c.reply(`⚠️ *KELUAR KERJA?*\n${THIN}\nPekerjaan: *${job.nama}* (sisa ${fmtSisa(job.selesai - Date.now())})\n💸 Upah *${rp(job.upah)}* hangus.\n😴 Kamu tetap dihitung sudah kerja di sesi ${job.sesi}.\n${THIN}\nKetik *.kerja keluar ya* untuk keluar.`)
+      }
+      bersihkanTimer(me.key)
+      delete load()[me.key]
+      persist()
+      log(`🛠️ .kerja ${me.key} keluar: ${job.nama} ${job.jam} jam, upah ${job.upah} hangus`)
+      const aturan = job.sesi === 'sore' ? 'Sesi pagi setelahnya tetap ditutup.' : 'Sesi sore di hari yang sama tetap ditutup.'
+      return c.reply(`🚪 Kamu keluar dari pekerjaan *${job.nama}*. Upah tidak dibayarkan.\n😴 ${aturan}`)
+    }
     if (!toks.length) {
       return c.reply(job ? statusTeks(me.key, job) : daftarTeks(c.jid))
     }
@@ -425,7 +439,7 @@ module.exports = (api) => {
     name: 'kerja',
     menuOrder: 32,
     menus: {
-            ekonomi: `▸ *.kerja* — daftar pekerjaan serabutan sesi pagi & sore (slot terbatas per grup) & status kerja\n   *.kerja <nomor|nama> <jam 1-${cfg().maksJam}>* — mulai kerja (sesi pagi ${jendelaTeks(cfg().jamMulai, cfg().jamSelesai)} · sesi sore ${jendelaTeks(cfg().soreMulai, cfg().soreSelesai)}, selesai maks ${pad2(cfg().soreBatas)}.00), upah = jam × tarif masuk otomatis saat selesai`,
+            ekonomi: `▸ *.kerja* — daftar pekerjaan serabutan sesi pagi & sore (slot terbatas per grup) & status kerja\n   *.kerja <nomor|nama> <jam 1-${cfg().maksJam}>* — mulai kerja (sesi pagi ${jendelaTeks(cfg().jamMulai, cfg().jamSelesai)} · sesi sore ${jendelaTeks(cfg().soreMulai, cfg().soreSelesai)}, selesai maks ${pad2(cfg().soreBatas)}.00), upah = jam × tarif masuk otomatis saat selesai\n   *.kerja keluar* — berhenti sebelum selesai (upah hangus, sesi berikutnya tetap ditutup)`,
     },
     cmds: ['.kerja'],
     run: cmdKerja,
