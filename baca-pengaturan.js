@@ -105,6 +105,11 @@ const DEFS = [
   ['copet_peluang', 25, 0, 100, false],
   ['copet_persen', 10, 0.1, 100, false],
   ['copet_cooldown_jam', 5, 0, 720, false],
+  // jimat (.toko / .pakai, modul/kebutuhan): harga, bonus peluang copet, jeda pakai jimat anti copet (jam)
+  ['jimat_harga_anti_copet', 50000, 1, 1000000000, true],
+  ['jimat_harga_penjahat', 75000, 1, 1000000000, true],
+  ['jimat_penjahat_bonus', 8, 0, 100, false],
+  ['jimat_cooldown_jam', 5, 0, 720, false],
   // .bank (bagian [bank]): batas tabungan dan batas satu deposito (rupiah); minimal = bawaan, jadi hanya bisa dinaikkan
   ['bank_tabungan_maks', 2000000000, 2000000000, 1000000000000, true],
   ['bank_deposito_maks', 1000000000, 1000000000, 1000000000000, true],

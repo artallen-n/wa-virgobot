@@ -6,7 +6,7 @@
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.2.4-25D366?logo=whatsapp&logoColor=white)
-![Status](https://img.shields.io/badge/versi%20menu-1.5.137%20alpha-orange)
+![Status](https://img.shields.io/badge/versi%20menu-1.5.138%20alpha-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20(utama)-0078D6?logo=windows&logoColor=white)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-green)
 
@@ -217,6 +217,7 @@ Ubah pack stiker Telegram jadi **sticker pack WhatsApp** (`.tg`, satu pack per b
 - Bawaan: peluang berhasil **25%**, yang diambil **10%** dari wallet korban, jeda **5 jam** sesudah setiap aksi (berhasil maupun gagal).
 - Kalimat hasilnya diacak dari 20 variasi untuk berhasil dan 20 untuk gagal.
 - Gagal = tidak ada yang berpindah, tetapi jeda tetap berjalan. Dompet korban yang kosong ditolak tanpa memakai jeda.
+- **Jimat** (beli di `.toko`, sekali pakai): `.pakai jimat` menggagalkan 1 copet ke kamu (bisa dipakai lagi setelah 5 jam); `.pakai jimat penjahat` menambah 8% peluang pada 1 `.copet` kamu.
 - Yang bisa dicopet hanya **wallet**. Uang di tabungan dan deposito `.bank` aman.
 - Jumlah curian dibatasi ruang wallet pencopet (batas saldo), jadi korban tidak rugi lebih dari yang masuk.
 - Atur di `pengaturan.ini` bagian `[copet]`: `copet_peluang`, `copet_persen`, `copet_cooldown_jam` (bawaan 25, 10, 5; desimal boleh).
@@ -560,6 +561,10 @@ bansos_cooldown_hari = 7       # jeda klaim .bansos (hari)
 copet_peluang = 25         # peluang .copet berhasil (persen)
 copet_persen = 10          # persen wallet korban yang diambil
 copet_cooldown_jam = 5     # jeda antar .copet per pemain (jam)
+jimat_harga_anti_copet = 50000
+jimat_harga_penjahat = 75000
+jimat_penjahat_bonus = 8   # tambahan peluang .copet (poin persen)
+jimat_cooldown_jam = 5     # jeda pakai Jimat Anti Copet (jam)
 iseng_gif_sumber = api     # api = pihak ketiga dulu, lokal = aset/gif/<aksi>/ dulu
 iseng_cooldown_detik = 5   # jeda .kiss/.pat/.colek per pengirim
 iseng_back_menit = 10      # batas waktu balasan "... back"

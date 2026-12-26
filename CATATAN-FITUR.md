@@ -1528,3 +1528,9 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 
 - Metadata DejaVu Sans Condensed memuat hak cipta Tavmjong Bah (2006); ditambahkan ke `THIRD_PARTY_NOTICES.md`.
 - **Versi:** 1.5.129 → **1.5.130 alpha**.
+
+### Jimat copet (1.5.138 alpha)
+
+- Jimat Anti Copet (`jimat`) dan Jimat Penjahat (`penjahat`) ada di `ITEM` `kebutuhan/`; harus di-`.pakai` dulu, aktif sampai terpakai sekali.
+- Anti copet mengalahkan jimat penjahat. Keduanya hangus hanya bila `.copet` benar-benar diundi (ditolak karena jeda/dompet kosong tidak menghanguskan).
+- Jeda `jimat_cooldown_jam` dihitung sejak `.pakai`, hanya untuk jimat anti copet.

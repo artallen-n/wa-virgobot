@@ -178,7 +178,14 @@ async function cmdCopet(c) {
   if (dst.wallet <= 0) return send({ text: `🕳️ Dompet ${who} kosong melompong, tidak ada yang bisa dicopet.` + pinjolTail(pr), mentions }, { quoted: msg })
   if (ambil < 1) return send({ text: `🪙 Isi dompet ${who} cuma receh, tidak layak dicopet.` + pinjolTail(pr), mentions }, { quoted: msg })
   const amount = Math.min(ambil, ruang) // korban tidak kehilangan lebih dari yang bisa masuk ke wallet pencopet
-  const ok = Math.random() * 100 < v.copet_peluang
+  // Jimat (modul kebutuhan): anti copet milik korban selalu menang; jimat penjahat milik pencopet menambah peluang.
+  const jimat = api.kebutuhan
+  const penjahat = jimat?.jimatAktif?.(me.key, 'penjahat') === true
+  const ditangkal = jimat?.jimatAktif?.(t.key, 'anti') === true
+  const peluang = v.copet_peluang + (penjahat ? v.jimat_penjahat_bonus : 0)
+  const ok = !ditangkal && Math.random() * 100 < peluang
+  if (penjahat) jimat.jimatHabis(me.key, 'penjahat')
+  if (ditangkal) jimat.jimatHabis(t.key, 'anti')
   j.copetTerakhir = now
   if (ok) {
     dst.wallet -= amount
@@ -186,10 +193,12 @@ async function cmdCopet(c) {
     userSave()
   }
   judolSave()
-  log(`🥷 .copet ${me.key} -> ${t.key}: ${ok ? `+${amount}` : 'gagal'}`)
+  log(`🥷 .copet ${me.key} -> ${t.key}: ${ok ? `+${amount}` : ditangkal ? 'gagal (jimat anti copet)' : 'gagal'}${penjahat ? ' [jimat penjahat]' : ''}`)
   const jeda = cdMs > 0 ? `\n⏰ Copet lagi: ${bankDur(cdMs)} lagi.` : ''
-  if (!ok) return send({ text: `🚨 *COPET GAGAL*\n${THIN}\n${acakDari(COPET_GAGAL)(who)}` + jeda + pinjolTail(pr), mentions }, { quoted: msg })
-  return send({ text: `🥷 *COPET BERHASIL*\n${THIN}\n${acakDari(COPET_BERHASIL)(who, rp(amount))}\n💰 Saldo kamu: ${rp(me.rec.wallet)}` + jeda + pinjolTail(pr), mentions }, { quoted: msg })
+  const hangus = penjahat ? '\n🧿 Jimat Penjahat kamu sudah terpakai.' : ''
+  if (ditangkal) return send({ text: `🧿 *COPET GAGAL*\n${THIN}\nTanganmu terpental! ${who} dilindungi *Jimat Anti Copet*. Jimatnya sekarang hangus.` + hangus + jeda + pinjolTail(pr), mentions }, { quoted: msg })
+  if (!ok) return send({ text: `🚨 *COPET GAGAL*\n${THIN}\n${acakDari(COPET_GAGAL)(who)}` + hangus + jeda + pinjolTail(pr), mentions }, { quoted: msg })
+  return send({ text: `🥷 *COPET BERHASIL*\n${THIN}\n${acakDari(COPET_BERHASIL)(who, rp(amount))}\n💰 Saldo kamu: ${rp(me.rec.wallet)}` + hangus + jeda + pinjolTail(pr), mentions }, { quoted: msg })
 }
 
 async function cmdWalletAdmin(c) {
