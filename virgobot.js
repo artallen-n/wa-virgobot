@@ -76,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.144 alpha'
+const BOT_VERSION = '1.5.145 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -528,7 +528,7 @@ const { antilinkGuard, bungkamGuard, antispamGuard, antiTeleponOnCall, setBlackl
 const { LINE, THIN, KONTAK_OWNER_TEXT, wibNow, parsePackArg, PACK_USAGE, addExif, makeVF, toStickerImage, SBS_VF, makeVFSbs, makeVFCrop, SC_VF, isAnimatedWebp, webpToPng, animatedWebpToGif, probeDuration, probeFps, probeVideoInfo, probeAudioBitrate, hasAudioStream, makeOgg, webpMaxBytes, makeAnimatedWebp, makeSbsaWebp, makeSadWebp, makeTgWebp, buildSoundSticker, buildExistingSoundSticker, readSoundSha, MEME_FONT, renderMemeStillWebp, burnMemeVideo, memeFailWhy, splitMemeArg, burnMemeAlpha, findStickerSource, loadSticker, pudinFilter } = require('./modul/_inti/stiker')(intiCore)
 const { isAllowedUrl, findUrl, listUrlMsg, ytdlpWhy, downloadVideo, ensureWhatsAppVideo, downloadAudio, extractAudio, MAX_PHOTO_MB, tryGalleryFallback, PLAY_WAIT_MS, PLAY_MAX_MIN, playPending, ytSearchPending, clearYtSearch, searchVideosYt, trunc, fmtDur, isYoutubeUrl, clearPlay, fetchSongCover, searchSongsYtm, downloadMusic, ytErrorText, mimeExt, unwrapDoc, resolveMedia, PLATFORMS, DL_WAIT_MS, dlPending, dlAsking, isPlatformUrl, hasDlPending, platformErrorText, fmtWait, oneLine, NND_SEARCH_WAIT_MS, nndSearchPending, clearNndSearch, searchNiconico, SAUCE_WAIT_MS, saucePending, sauceAsking, hasSaucePending, sauceCooldownLeft, sauceCooldownMark, scrubSecret, sauceBuildUpload, traceMoeSearch, traceMoeCaption, sauceNaoSearch, sauceNaoCaption, isSpotifyUrl, spotifyResolve, spotifyPick, delRecords, recordResult } = require('./modul/_inti/unduh')(intiCore)
 const { fetchImageBuffer, downloadPinimg, pinRemember, pinterestSearch, pixivSearch, fetchPixivImage, fetchPixivUgoira, isPixivHost, extractPixivId, fetchPixivLinkMetadata, PINTEREST_HOSTS, isPinterestHost, pinterestPinId, resolvePinterestShortLink, fetchPinterestPinPage, downloadPinterestPinImage, normalizePinterestPinUrl, downloadPinterestVideoDirect } = require('./modul/_inti/gambar')(intiCore)
-const { GROUP_ONLY_TEXT, GROUP_CMDS, participantNums, findParticipant, isAdminP, senderIds, botIds, getMeta, rawArg, getWelcome, welcomeMembers } = require('./modul/_inti/grup')(intiCore)
+const { GROUP_ONLY_TEXT, GROUP_CMDS, participantNums, findParticipant, isAdminP, senderIds, botIds, getMeta, lupakanMeta, rawArg, getWelcome, welcomeMembers } = require('./modul/_inti/grup')(intiCore)
 const qrInti = require('./modul/_inti/qr')(intiCore)
 const { QR_MAX_BYTES, QRSCAN_SIZES, QRSCAN_MAX_REPLY } = qrInti
 const afkInti = require('./modul/_inti/afk')(intiCore)
@@ -1094,7 +1094,10 @@ async function playerCommand(c) {
     if (mod) return await mod.run(c)
   } catch (e) {
     log(`❌ ${c.cmd} gagal: ${String(e.message).split('\n')[0]}`)
-    await c.reply('❌ Terjadi kesalahan, coba lagi sebentar lagi.').catch(() => {})
+    const teks = /rate-overlimit/i.test(String(e.message))
+      ? '⚠️ WhatsApp sedang membatasi bot. Perintahmu mungkin sudah diproses, cek dulu sebelum mengulang (saldo: *.wallet*, kartu blackjack: *.bj*).'
+      : '❌ Terjadi kesalahan, coba lagi sebentar lagi.'
+    await c.reply(teks).catch(() => {})
   }
 }
 
@@ -1549,6 +1552,8 @@ async function start() {
     shouldSyncHistoryMessage: ({ syncType } = {}) => syncType !== (proto?.HistorySync?.HistorySyncType?.FULL ?? 2),
     msgRetryCounterCache,
     getMessage: async (key) => (key && key.id ? sentCache.get(key.id) : undefined),
+    // Tanpa ini Baileys mengambil data grup di setiap kirim/edit pesan grup
+    cachedGroupMetadata: (jid) => getMeta(sock, jid).catch(() => undefined),
   })
   currentSock = sock
 
@@ -1559,7 +1564,14 @@ async function start() {
   sock.sendMessage = async (jid, content, opts) => {
     const hasMedia = !!(content && (content.sticker || content.image || content.video || content.audio || content.document || content.stickerPack))
     if (hasMedia) await refreshSessions(sock, jid)
-    const sent = await origSend(jid, content, opts)
+    // rate-overlimit muncul saat query sebelum pesan dikirim, jadi aman dicoba ulang (3 dtk, lalu 8 dtk)
+    let sent
+    for (let i = 0; ; i++) {
+      try { sent = await origSend(jid, content, opts); break } catch (e) {
+        if (i >= 2 || !/rate-overlimit/i.test(String(e?.message))) throw e
+        await sleep(i ? 8000 : 3000)
+      }
+    }
     if (sent && sent.key && sent.key.id && sent.message) cacheSent(sent.key.id, sent.message)
     return sent
   }
@@ -1580,6 +1592,7 @@ async function start() {
     }
     if (connection === 'open') {
       retryCount = 0; connectionOpen = true
+      lupakanMeta() // perubahan grup selama terputus bisa terlewat
       log(`✅ ${BOT_NAME} terhubung.`)
       setTimeout(() => { if (connectionOpen && !shuttingDown) backupAuth('setelah terhubung') }, 2 * 60 * 1000).unref()
       return
@@ -1640,7 +1653,10 @@ async function start() {
   // .antitlp (modul/_inti/keamanan.js): tolak telepon dan video call masuk
   sock.ev.on('call', (calls) => antiTeleponOnCall(sock, calls).catch((e) => log(`⚠️ .antitlp: ${e.message}`)))
 
+  sock.ev.on('groups.update', (list) => { for (const g of list) if (g.id) lupakanMeta(g.id) })
+
   sock.ev.on('group-participants.update', (update) => {
+    if (update?.id) lupakanMeta(update.id)
     welcomeMembers(sock, update).catch((e) => log('❌ Sambutan:', e.message))
   })
 }

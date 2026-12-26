@@ -77,6 +77,11 @@ module.exports = (api) => {
     if (h.timer.unref) h.timer.unref()
   }
   function deal(h) { return h.deck.pop() }
+  // Timer 60 detik dihitung setelah kartu terkirim (atau gagal terkirim), bukan sebelumnya
+  async function kirimKartu(c, h, teks) {
+    clearTimeout(h.timer)
+    try { return await c.reply(teks) } finally { if (hands.get(h.key) === h) arm(h) }
+  }
 
   // Mode privat mengabaikan semua pesan non-owner, sehingga *.bj hit/stand* tidak bisa dikirim dan
   // tangan berjalan akan hangus. Batalkan + kembalikan taruhan (dipanggil virgobot.js).
@@ -178,8 +183,7 @@ module.exports = (api) => {
           api.log(`🃏 bj ${me.key} ${r.judul}`)
           return c.reply(`🃏 *${r.judul}*\n${api.THIN}\n${view({ player: h.player, dealer: h.dealer }, false)}\n${r.pay ? `Diterima ${api.rp(r.got)}` : `-${api.rp(h.bet)}`}\n💰 Saldo: ${api.rp(r.balance)}`)
         }
-        arm(h)
-        return c.reply(`${view(h, true)}\n*.bj hit* atau *.bj stand*`)
+        return kirimKartu(c, h, `${view(h, true)}\n*.bj hit* atau *.bj stand*`)
       }
       const r = finish(h)
       api.log(`🃏 bj ${me.key} ${r.judul} bayar ${r.pay}`)
@@ -211,9 +215,8 @@ module.exports = (api) => {
       api.log(`🃏 bj ${me.key} langsung ${r.judul}`)
       return c.reply(`🃏 *${r.judul}*\n${api.THIN}\n${view({ player: hand.player, dealer: hand.dealer }, false)}\n${r.judul === 'KALAH' ? `-${api.rp(amount)}` : `Diterima ${api.rp(r.got)}`}\n💰 Saldo: ${api.rp(r.balance)}`)
     }
-    arm(hand)
     api.log(`🃏 bj ${me.key} taruhan ${amount}`)
-    return c.reply(`🃏 *BLACKJACK*\n${api.THIN}\n${view(hand, true)}\nTaruhan ${api.rp(amount)} dikunci.\n*.bj hit* / *.bj stand* / *.bj batal* (60 detik, timeout = kalah)`)
+    return kirimKartu(c, hand, `🃏 *BLACKJACK*\n${api.THIN}\n${view(hand, true)}\nTaruhan ${api.rp(amount)} dikunci.\n*.bj hit* / *.bj stand* / *.bj batal* (60 detik, timeout = kalah)`)
   }
 
   return {

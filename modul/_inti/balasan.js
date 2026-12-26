@@ -169,7 +169,9 @@ async function playerReply(c, gKey) {
     }
   } catch (e) {
     core.log(`❌ balasan pilihan gagal: ${String(e.message).split('\n')[0]}`)
-    await reply('❌ Terjadi kesalahan, coba lagi sebentar lagi.').catch(() => {})
+    await reply(/rate-overlimit/i.test(String(e.message))
+      ? '⚠️ WhatsApp sedang membatasi bot. Pilihanmu mungkin sudah diproses, cek dulu (*.wallet*) sebelum mengulang.'
+      : '❌ Terjadi kesalahan, coba lagi sebentar lagi.').catch(() => {})
   }
 }
 async function finishRegister(c, d, gender) {

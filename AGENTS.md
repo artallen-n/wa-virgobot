@@ -139,13 +139,15 @@ Di awal, kata pertama pesan diubah lewat **`CMD_ALIASES`** (tabel di `_inti/alia
 7. **`modApi.unduh.pending(ctx)`**: balasan angka untuk `.dl`, `.sauce`, `.nndsearch`, `.ytsearch`/`.yt <kata kunci>`, `.play`. Lalu **`modApi.stiker.pending(ctx)`**: balasan audio `.smix`/`.smixd`.
 8. **`DIRECT_CMDS`** → modul `direct` dijalankan dengan konteks lengkap (cek `GROUP_CMDS` bila hanya grup). Galat **naik** ke pemanggil.
 9. **`.menu` / `.help`** (di `virgobot.js`).
-10. **`PLAYER_CMDS`** → `playerCommand` → `MOD_CMDS` (modul non-direct). Galat ditangkap dan dibalas `❌ Terjadi kesalahan, coba lagi sebentar lagi.`
+10. **`PLAYER_CMDS`** → `playerCommand` → `MOD_CMDS` (modul non-direct). Galat ditangkap dan dibalas `❌ Terjadi kesalahan, coba lagi sebentar lagi.`; galat `rate-overlimit` dibalas peringatan agar cek hasil dulu sebelum mengulang (tidak menyuruh langsung ulang karena saldo/kartu bisa sudah berubah).
 
 **3.3 Event lain di `start()`**
 
 - `call` → `antiTeleponOnCall`.
-- `group-participants.update` → `welcomeMembers`.
-- `sock.sendMessage` dibungkus untuk `refreshSessions` + `cacheSent` (`hasMedia` mencakup `sticker`, `image`, `video`, `audio`, `document`, `stickerPack`).
+- `groups.update` → buang cache metadata grup (`lupakanMeta`).
+- `group-participants.update` → `lupakanMeta` lalu `welcomeMembers`.
+- `cachedGroupMetadata` diserahkan ke `makeWASocket` memakai `getMeta` (cache 5 menit di `_inti/grup.js`, dibuang juga saat tersambung ulang) supaya Baileys tidak query data grup di tiap kirim/edit pesan grup.
+- `sock.sendMessage` dibungkus untuk `refreshSessions` + `cacheSent` (`hasMedia` mencakup `sticker`, `image`, `video`, `audio`, `document`, `stickerPack`), serta mengulang kirim yang terkena `rate-overlimit` (jeda 3 dtk lalu 8 dtk; muncul saat query sebelum pesan terkirim).
 
 **Catatan konteks:** modul non-direct (lewat `playerCommand`) menerima konteks **tanpa** `react`, `submit`, `cutNotice`. Hanya modul `direct: true` yang mendapat konteks penuh. `send`/`reply`/`react` dan `ctx.sock` (Proxy `sockLive`) selalu memakai soket aktif terkini (`currentSock || sock`), jadi tugas panjang yang berjalan melewati reconnect tidak lagi memakai soket lama; `api.core.tungguTerhubung(ms)` menunggu koneksi terbuka lagi (dipakai `.tg` sebelum/ketika kirim gagal `Connection Closed`).
 
@@ -300,7 +302,7 @@ Kenapa penting:
 | `stiker.js` | mesin stiker & konversi | `addExif`, `toStickerImage`, `makeVF/VFSbs/VFCrop`, `makeAnimatedWebp`, `makeSbsaWebp`, `makeSadWebp`, `makeTgWebp` (tg: WebM VP9 `libvpx-vp9`, `noAnim`), `patchNoBlendWebp` (set bit `0x02` di ANMF frame penuh; dipanggil `compressSticker` untuk semua hasil encoder), `buildSoundSticker`, `buildExistingSoundSticker` (stiker suara: EXIF `sound-sha256` + `{ sticker, sound }` untuk `sendMessage` Baileys 7.2.4), `probeVideoInfo/Duration/Fps`, `makeOgg`, `webpToPng`, `animatedWebpToGif`, `renderMemeStillWebp`, `burnMemeVideo`, `pudinFilter`, `findStickerSource`, `loadSticker`, `parsePackArg`, `LINE`, `THIN` |
 | `unduh.js` | mesin unduhan | `downloadVideo/Audio/Music`, `extractAudio`, `ensureWhatsAppVideo`, `tryGalleryFallback`, `ytdlpWhy`, `isAllowedUrl`, `findUrl`, `PLATFORMS`, `isPlatformUrl`, `dlPending/dlAsking`, `playPending`, `ytSearchPending`/`clearYtSearch`/`searchVideosYt`, `searchSongsYtm`, `searchNiconico`, `nndSearchPending`, `sauceNaoSearch`, `traceMoeSearch`, `saucePending`, `spotifyResolve`, `resolveMedia`, `unwrapDoc`, `delRecords/recordResult` |
 | `gambar.js` | gambar & tautan | `fetchImageBuffer`, `downloadPinimg`, `pinterestSearch`, `pixivSearch` (campuran SFW/R-18 saat NSFW aktif; hasil memuat `illustType`), `tryPixivPage` (filter AI `aiType === 2` kecuali `pixiv_tampilkan_ai`, filter `xRestrict` per mode), `fetchPixivLinkMetadata` (mengembalikan `isAi` + `isUgoira`), `fetchPixivImage`, `fetchPixivUgoiraMeta`, `fetchPixivUgoira` (baca zip frame dengan `zlib` lalu rakit MP4 via `ffmpeg`), `fetchPinterestPinPage`, `resolvePinterestShortLink`, `normalizePinterestPinUrl`, `downloadPinterestVideoDirect`, `isPixivHost/isPinterestHost` |
-| `grup.js` | helper grup & sambutan | `getMeta`, `findParticipant`, `isAdminP`, `senderIds`, `botIds`, `participantNums`, `rawArg`, `GROUP_CMDS`, `GROUP_ONLY_TEXT`, `getWelcome`, `welcomeMembers` |
+| `grup.js` | helper grup & sambutan | `getMeta` (cache 5 menit + permintaan bersamaan memakai satu query), `lupakanMeta` (hapus satu grup / semua), `findParticipant`, `isAdminP`, `senderIds`, `botIds`, `participantNums`, `rawArg`, `GROUP_CMDS`, `GROUP_ONLY_TEXT`, `getWelcome`, `welcomeMembers` |
 | `qr.js` | pustaka QR | `qrLib`*, `jsQrLib`*, `QR_MAX_BYTES`, `QRSCAN_SIZES`, `QRSCAN_MAX_REPLY` |
 | `afk.js` | AFK & nama panggilan | `afkOnMessage`, `afkLoad/Save/Find/Reindex`, `afkHapus` (`.deluser`), `afkReset` (`.resetall`), `afkData`*, `fmtAfkDur`, `pushNames`, `rememberPushName`, `senderNums` |
 | `dasar.js` | konstanta pemain | `USER_FILE`, `JUDOL_FILE`, `WAGER_FILE`, `START_WALLET`, `WALLET_MAX`, `NEED_DAFTAR`, `GAME_WAIT_MS`, `rp` (format Rp) |

@@ -1569,3 +1569,10 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 
 - Balasan `.deluser` dan `.resetall` kini menyebut `kebutuhan.json` (darah, lapar, haus & inventori) sehingga owner tidak mengira data health tersisa setelah pemain dihapus/direset.
 - Sekalian dilengkapi label modul lain yang hook-nya sudah ada: `aset.json`, `kerja.json` (termasuk sesi kerja), dan `pancing.json`.
+
+### Perbaikan `rate-overlimit` (1.5.145 alpha)
+
+- Data grup di-cache 5 menit di `_inti/grup.js` (`getMeta`, dipakai juga sebagai `cachedGroupMetadata` Baileys). Cache dibuang saat `groups.update`, `group-participants.update`, dan tersambung ulang.
+- `sock.sendMessage` mengulang kirim yang kena `rate-overlimit` (jeda 3 dtk, lalu 8 dtk).
+- Pesan galat karena `rate-overlimit` tidak lagi menyuruh langsung mengulang, karena saldo/kartu bisa sudah berubah.
+- `.bj`: timer 60 detik dimulai setelah kartu terkirim atau gagal terkirim.

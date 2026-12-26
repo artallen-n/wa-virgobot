@@ -18,7 +18,19 @@ const findParticipant = (meta, ids) => {
 const isAdminP = (p) => !!(p && (p.admin === 'admin' || p.admin === 'superadmin'))
 const senderIds = (msg) => [msg.key.participant, msg.key.participantAlt]
 const botIds = (sock) => [sock.user?.id, sock.user?.lid]
-const getMeta = (sock, jid) => core.withTimeout(sock.groupMetadata(jid), 10000, 'Ambil data grup')
+// Cache data grup 5 menit supaya tidak kena rate-overlimit. Permintaan yang bersamaan memakai satu query,
+// yang gagal tidak disimpan. Dibuang saat grup/anggota berubah dan saat tersambung ulang (virgobot.js).
+const META_TTL_MS = 5 * 60 * 1000
+const metaCache = new Map()
+const getMeta = (sock, jid) => {
+  const c = metaCache.get(jid)
+  if (c && Date.now() < c.exp) return c.p
+  const p = core.withTimeout(sock.groupMetadata(jid), 10000, 'Ambil data grup')
+  metaCache.set(jid, { p, exp: Date.now() + META_TTL_MS })
+  p.catch(() => { if (metaCache.get(jid)?.p === p) metaCache.delete(jid) })
+  return p
+}
+const lupakanMeta = (jid) => { if (jid) metaCache.delete(jid); else metaCache.clear() }
 const rawArg = (text, first) => text.trim().slice(first.length).trim() // baris baru tetap utuh
 
 // ===== Sambutan member baru =====
@@ -88,5 +100,5 @@ async function welcomeMembers(sock, update) {
   }
 }
 
-return { GROUP_ONLY_TEXT, GROUP_CMDS, participantNums, findParticipant, isAdminP, senderIds, botIds, getMeta, rawArg, getWelcome, welcomeMembers }
+return { GROUP_ONLY_TEXT, GROUP_CMDS, participantNums, findParticipant, isAdminP, senderIds, botIds, getMeta, lupakanMeta, rawArg, getWelcome, welcomeMembers }
 }
