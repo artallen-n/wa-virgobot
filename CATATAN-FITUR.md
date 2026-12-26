@@ -1388,6 +1388,29 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Font:** judul memakai Anton (`meme.ttf`) lewat `w: 'judul'` di `_inti/kartuteks.js`; berkas tidak ada = Plus Jakarta Sans ExtraBold. Tidak ada aset baru.
 - **Versi:** 1.5.113 → **1.5.114 alpha**. Belum diuji langsung di WhatsApp.
 
+### Desain ulang Judol (1.5.132 alpha)
+
+- **`akun/kartu-judol.js`**: tata letak lobi situs slot dengan pop-up iklan; menggantikan hiasan Jawa Barat (mega mendung, tahu, es teh, angklung) dan teks lamanya. Dipertahankan: "MEMBER VVIP ULTRA PRO MAX" dan disclaimer parodi di bawah. Pop-up hanya boleh menimpa area gulungan. Butir Judol lama tentang hiasan/teks sudah usang.
+
+### Dark Mode jadi varian default (1.5.133 alpha)
+
+- **`akun/kartu.js`**: `default` dan `dark` memakai `efekKartu`/`hiasKilau` yang sama; bedanya hanya palet (`WARNA` / `WARNA_GELAP`). Harga bawaan `skin_harga_dark` = 0. `pengaturan.ini` lama yang sudah berisi angka tetap dipakai.
+
+### Dark Mode v2 (1.5.134 alpha)
+
+- **Kepemilikan:** ikut skin `dark` (`v2: true` di `akun/skin.js`), disimpan `skin: 'dark:v2'`.
+- **Kode:** tata letak sendiri `akun/kartu-dark2.js`, palet `WARNA_GELAP` dari `kartu.js`. Tanpa bulan/bintang.
+
+### Undead v2 (1.5.135 alpha)
+
+- **Kepemilikan:** ikut skin `undead` (`v2: true`), disimpan `skin: 'undead:v2'`.
+- **Kode:** tata letak sendiri `akun/kartu-undead2.js` (souls-like, hiasan gambar sendiri). Almarhum: api unggun padam, "JIWA PADAM" di potret.
+
+### Undead v2: asap & versi Inggris (1.5.136 alpha)
+
+- **Versi Inggris khusus v2:** `inggrisV2: true` di `akun/skin.js`, disimpan `skin: 'undead:v2:en'`; `baca()` di `tokoskin/` menerima "undead v2 eng". `.setskin undead eng` (v1) ditolak.
+- **Asap almarhum:** `asap()` di `akun/kartu-undead2.js` memakai `feGaussianBlur`.
+
 ### Teks Judol (1.5.115 alpha)
 
 - Label member jadi "MEMBER VVIP ULTRA PRO MAX" dan teks bawah diganti sesuai permintaan. Versi 1.5.114 → **1.5.115 alpha**.

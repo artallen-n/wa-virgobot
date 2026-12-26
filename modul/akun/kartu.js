@@ -1,5 +1,5 @@
 // modul/akun/kartu.js — gambar kartu .profile (PNG 1600x900, 16:9). Bukan modul perintah.
-// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino, undead, natal, torii & necromancer di ./kartu-tema.js); ktp di ./kartu-ktp.js; passport di ./kartu-passport.js; rasi di ./kartu-rasi.js; trader di ./kartu-trader.js; judol di ./kartu-judol.js; guild di ./kartu-guild.js; sim di ./kartu-sim.js; spreadsheet di ./kartu-spreadsheet.js; terminal di ./kartu-terminal.js; retro di ./kartu-retro.js.
+// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino, undead, natal, torii & necromancer di ./kartu-tema.js); ktp di ./kartu-ktp.js; passport di ./kartu-passport.js; rasi di ./kartu-rasi.js; trader di ./kartu-trader.js; judol di ./kartu-judol.js; guild di ./kartu-guild.js; sim di ./kartu-sim.js; spreadsheet di ./kartu-spreadsheet.js; terminal di ./kartu-terminal.js; retro di ./kartu-retro.js; varian dark:v2 di ./kartu-dark2.js; undead:v2 di ./kartu-undead2.js.
 // Ikon & logo rasi Virgo: Tabler Icons (MIT) di aset/ikon/. Teks: ../_inti/kartuteks.js.
 const fs = require('fs')
 const path = require('path')
@@ -11,6 +11,8 @@ const H = 900
 const WARNA = {
   latarA: '#7C66CF', latarB: '#C8BBF3', kiri: '#E6DFFC', kanan: '#FBFAFF', lembut: '#EEE9FD',
   garis: '#D8CFF6', utama: '#5B43C4', redup: '#6F5DBB', tinta: '#2A1A62', bayang: '#B3A9DA',
+  // warna hiasan latar
+  ombak1: '#D5CAFA', ombak2: '#BFAEF5', cahaya: '#FFFFFF', cahayaOpasitas: 0.35, ombak3: '#EFEAFD', ombak4: '#E3DAFB', lengkung: '#F1EDFD',
 }
 
 const ikonCache = new Map()
@@ -102,46 +104,36 @@ function chip(daftar, x, y, maksLebar, maksBaris, warna = WARNA) {
 }
 
 // Efek latar di dalam kartu: gelombang lembut, garis miring, titik, dan kilau (digambar sendiri, tipis supaya teks tetap jelas)
-const kilau = (x, y, r, opacity = 1) =>
-  `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${WARNA.utama}" opacity="${opacity}"/>`
-const titik = (x, y, kolom, baris) => Array.from({ length: kolom * baris }, (_, i) =>
-  `<circle cx="${x + (i % kolom) * 20}" cy="${y + Math.floor(i / kolom) * 20}" r="3" fill="${WARNA.utama}" opacity="0.16"/>`).join('')
-const efekKartu = () => `<g clip-path="url(#kartu)">
-<path d="M40 540C170 470 300 640 500 530V860H40Z" fill="#D5CAFA" opacity="0.6"/>
-<path d="M40 700C190 610 310 800 500 710V860H40Z" fill="#BFAEF5" opacity="0.5"/>
-<circle cx="500" cy="90" r="130" fill="#FFFFFF" opacity="0.35"/>
-<path d="M500 770C760 700 940 900 1180 800S1470 640 1560 690V860H500Z" fill="#EFEAFD"/>
-<path d="M900 860C1120 760 1300 890 1560 770V860Z" fill="#E3DAFB" opacity="0.8"/>
-<path d="M1560 210C1430 270 1420 450 1560 530Z" fill="#F1EDFD"/>
-<path d="M1390 92l44-52h30l-44 52zM1446 92l44-52h30l-44 52zM1502 92l44-52h30l-44 52z" fill="${WARNA.utama}" opacity="0.28"/>
-${titik(70, 560, 4, 3)}${titik(1420, 800, 6, 2)}</g>`
+const kilau = (x, y, r, opacity = 1, warna = WARNA.utama) =>
+  `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${warna}" opacity="${opacity}"/>`
+const titik = (x, y, kolom, baris, warna) => Array.from({ length: kolom * baris }, (_, i) =>
+  `<circle cx="${x + (i % kolom) * 20}" cy="${y + Math.floor(i / kolom) * 20}" r="3" fill="${warna}" opacity="0.16"/>`).join('')
+const efekKartu = (w) => () => `<g clip-path="url(#kartu)">
+<path d="M40 540C170 470 300 640 500 530V860H40Z" fill="${w.ombak1}" opacity="0.6"/>
+<path d="M40 700C190 610 310 800 500 710V860H40Z" fill="${w.ombak2}" opacity="0.5"/>
+<circle cx="500" cy="90" r="130" fill="${w.cahaya}" opacity="${w.cahayaOpasitas}"/>
+<path d="M500 770C760 700 940 900 1180 800S1470 640 1560 690V860H500Z" fill="${w.ombak3}"/>
+<path d="M900 860C1120 760 1300 890 1560 770V860Z" fill="${w.ombak4}" opacity="0.8"/>
+<path d="M1560 210C1430 270 1420 450 1560 530Z" fill="${w.lengkung}"/>
+<path d="M1390 92l44-52h30l-44 52zM1446 92l44-52h30l-44 52zM1502 92l44-52h30l-44 52z" fill="${w.utama}" opacity="0.28"/>
+${titik(70, 560, 4, 3, w.utama)}${titik(1420, 800, 6, 2, w.utama)}</g>`
+const hiasKilau = (w) => () => kilau(440, 214, 22, 1, w.utama) + kilau(92, 452, 18, 1, w.utama) + kilau(462, 266, 9, 0.6, w.utama)
 
-// ----- skin Dark Mode: langit malam, bulan sabit, bintang -----
+// ----- skin Dark Mode: varian gelap dari default (elemen sama, beda warna) -----
 const WARNA_GELAP = {
   latarA: '#05060D', latarB: '#2A2F63', kiri: '#161B31', kanan: '#0E1120', lembut: '#1B213D',
   garis: '#313A68', utama: '#93A5FF', redup: '#8E98C8', tinta: '#EEF0FF', bayang: '#465080',
+  ombak1: '#1E2547', ombak2: '#283163', cahaya: '#93A5FF', cahayaOpasitas: 0.06, ombak3: '#151A33', ombak4: '#1C2344', lengkung: '#171C36',
 }
-const bintang = (x, y, r, opacity = 1) =>
-  `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="#FFE9A8" opacity="${opacity}"/>`
-const efekGelap = () => `<g clip-path="url(#kartu)">
-<path d="M40 540C170 470 300 640 500 530V860H40Z" fill="#1E2547" opacity="0.7"/>
-<path d="M40 700C190 610 310 800 500 710V860H40Z" fill="#283163" opacity="0.6"/>
-<circle cx="500" cy="90" r="130" fill="#93A5FF" opacity="0.06"/>
-<path d="M500 770C760 700 940 900 1180 800S1470 640 1560 690V860H500Z" fill="#151A33"/>
-<path d="M900 860C1120 760 1300 890 1560 770V860Z" fill="#1C2344" opacity="0.8"/>
-<circle cx="1512" cy="68" r="34" fill="#FFE9A8" opacity="0.09"/>
-<path transform="translate(613 16) scale(0.6)" d="M1500 62A40 40 0 1 0 1530 126A32 32 0 0 1 1500 62Z" fill="#FFE9A8"/>
-${[[1420, 70, 10], [1385, 128, 5], [1538, 190, 7], [700, 72, 6], [980, 62, 4], [1240, 84, 7], [70, 250, 6], [470, 140, 5], [1530, 430, 5], [520, 420, 4], [1420, 804, 7], [1500, 832, 4], [76, 590, 8], [120, 560, 4]]
-    .map(([x, y, r], i) => bintang(x, y, r, i % 3 ? 0.55 : 0.9)).join('')}</g>`
 
 const TEMA = {
   default: {
-    warna: WARNA, efek: efekKartu, diAtasUtama: '#FFFFFF', pil: [WARNA.tinta, '#FFFFFF'],
-    hiasFoto: () => kilau(440, 214, 22) + kilau(92, 452, 18) + kilau(462, 266, 9, 0.6),
+    warna: WARNA, efek: efekKartu(WARNA), diAtasUtama: '#FFFFFF', pil: [WARNA.tinta, '#FFFFFF'],
+    hiasFoto: hiasKilau(WARNA),
   },
   dark: {
-    warna: WARNA_GELAP, efek: efekGelap, diAtasUtama: '#0E1120', pil: ['#3A4272', '#FFFFFF'],
-    hiasFoto: () => bintang(440, 214, 22) + bintang(92, 452, 18) + bintang(462, 266, 9, 0.6),
+    warna: WARNA_GELAP, efek: efekKartu(WARNA_GELAP), diAtasUtama: '#0E1120', pil: ['#3A4272', '#FFFFFF'],
+    hiasFoto: hiasKilau(WARNA_GELAP),
   },
 }
 
@@ -165,6 +157,9 @@ async function fotoBulat(sharp, foto, abu) {
  * Mengembalikan { png, terpotong: { info: [{ label, nilai }], bio, medali, pajangan } } supaya pemanggil bisa melengkapi di caption.
  */
 async function buatKartuProfil(data) {
+  if (data.skin === 'dark:v2') return require('./kartu-dark2').buatKartuDark2(data)
+  if (data.skin === 'undead:v2') return require('./kartu-undead2').buatKartuUndead2(data)
+  if (data.skin === 'undead:v2:en') return require('./kartu-undead2').buatKartuUndead2({ ...require('./kartu-inggris').terjemahkan(data), en: true })
   if (data.skin === 'cv') return require('./kartu-cv').buatKartuCv(data)
   if (data.skin === 'ktp') return require('./kartu-ktp').buatKartuKtp(data) // lazy: kartu-ktp memakai helper file ini
   if (data.skin === 'passport') return require('./kartu-passport').buatKartuPassport(data)
@@ -323,4 +318,4 @@ async function buatKartuProfil(data) {
   return { png: await gambar.png({ compressionLevel: 9 }).toBuffer(), terpotong }
 }
 
-module.exports = { buatKartuProfil, ikon, fotoBulat, pas, bungkus, adaHilang }
+module.exports = { buatKartuProfil, ikon, fotoBulat, pas, bungkus, chip, adaHilang, WARNA_GELAP }

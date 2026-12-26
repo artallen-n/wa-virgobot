@@ -11,17 +11,25 @@ module.exports = (api) => {
   const namaDipakai = (rec) => {
     const s = dipakai(rec)
     if (!s) return 'Default'
-    return s.nama + (String(rec.skin).endsWith(':en') ? ' (English)' : String(rec.skin).endsWith(':v2') ? ' v2' : '')
+    const bagian = String(rec.skin).split(':')
+    return s.nama + (bagian.includes('v2') ? ' v2' : '') + (bagian.includes('en') ? ' (English)' : '')
   }
-  const tanpaInggris = (s) => `❌ Skin *${s.nama}* tidak punya versi Inggris. Versi Inggris ada untuk: ${SKIN_PROFIL.filter((x) => x.inggris).map((x) => `\`${x.id}\``).join(', ')}.`
+  const tanpaInggris = (s) => s.inggrisV2 ? `❌ Versi Inggris skin *${s.nama}* hanya ada di varian v2: *.setskin ${s.id} v2 eng*.` : `❌ Skin *${s.nama}* tidak punya versi Inggris. Versi Inggris ada untuk: ${SKIN_PROFIL.filter((x) => x.inggris).map((x) => `\`${x.id}\``).join(', ')}.`
   const infoInggris = (s) => (s.inggris ? `\n   🌐 Termasuk versi Inggris: *.setskin ${s.id} eng*` : '')
-  const infoVarian = (s) => (s.v2 ? `\n   🎨 Termasuk varian kedua: *.setskin ${s.id} v2*` : '')
+  const infoVarian = (s) => (s.v2 ? `\n   🎨 Termasuk varian kedua: *.setskin ${s.id} v2*` : '') + (s.inggrisV2 ? `\n   🌐 Varian v2 punya versi Inggris: *.setskin ${s.id} v2 eng*` : '')
+  // versi Inggris: seluruh skin (`inggris`) atau hanya varian keduanya (`inggrisV2`)
+  const bisaInggris = (s, v2) => !!(s.inggris || (v2 && s.inggrisV2))
+  const nilaiSkin = (s, inggris, v2) => [s.id, v2 && 'v2', inggris && 'en'].filter(Boolean).join(':')
+  const argSkin = (s, inggris, v2) => [s.id, v2 && 'v2', inggris && 'eng'].filter(Boolean).join(' ')
   const infoCatatan = (s) => (s.catatan ? `\n   ⚠️ ${s.catatan}` : '')
   const tanpaVarian = (s) => `❌ Skin *${s.nama}* tidak punya varian v2.`
   // "natal v2" / "terminal eng" -> nama skin + varian/bahasa yang diminta
   const baca = (teks) => {
     const v = pisahVarian(teks)
-    return { ...pisahBahasa(v.nama), v2: v.v2 }
+    const b = pisahBahasa(v.nama)
+    if (v.v2) return { ...b, v2: true }
+    const w = pisahVarian(b.nama) // urutan "undead v2 eng"
+    return { nama: w.nama, inggris: b.inggris, v2: w.v2 }
   }
 
   // Skin bersyarat medali: syarat dicek hanya saat membeli. Modul medali tidak ada = syarat dianggap belum terpenuhi.
@@ -60,7 +68,7 @@ module.exports = (api) => {
     const { nama, inggris, v2 } = baca(c.arg)
     const skin = cariSkin(nama)
     if (!skin) return c.reply(`👀 Gunakan: *.skinpreview <nama>*\nContoh: *.skinpreview natal*\nPilihan: ${SKIN_PROFIL.map((s) => `\`${s.id}\``).join(', ')}`)
-    if (inggris && !skin.inggris) return c.reply(tanpaInggris(skin))
+    if (inggris && !bisaInggris(skin, v2)) return c.reply(tanpaInggris(skin))
     if (v2 && !skin.v2) return c.reply(tanpaVarian(skin))
     if (!c.isOwner && !canNotify(`skinpreview:${c.from}`, 10000)) return
     const data = {
@@ -68,7 +76,7 @@ module.exports = (api) => {
       nama: BOT_NAME,
       foto: await fotoBot(c.sock),
       mati: false,
-      skin: inggris ? `${skin.id}:en` : v2 ? `${skin.id}:v2` : skin.id,
+      skin: nilaiSkin(skin, inggris, v2),
       nomorKartu: nomorKartu('preview'),
       nomorHp: '+62 812-0000-0000', // contoh, bukan nomor siapa pun
       level: 10,
@@ -88,13 +96,14 @@ module.exports = (api) => {
       bio: inggris ? `This is a sample of the ${skin.nama} skin. Your bio will appear here.` : `Ini contoh tampilan skin ${skin.nama}. Bio kamu akan muncul di sini.`,
     }
     const info = [
-      `👀 *PREVIEW SKIN ${skin.nama.toUpperCase()}${inggris ? ' (ENGLISH)' : v2 ? ' V2' : ''}*`,
+      `👀 *PREVIEW SKIN ${skin.nama.toUpperCase()}${v2 ? ' V2' : ''}${inggris ? ' (ENGLISH)' : ''}*`,
       `${skin.ikon} ${skin.ket}`,
       `💰 Harga: ${labelHarga(skin)}`,
       skin.medali && `🎖️ Syarat: medali *${skin.medali.nama}*`,
       skin.bulan && `📅 Hanya bisa didapat di bulan *${skin.namaBulan}*`,
-      punya(me.rec).includes(skin.id) ? `✅ Sudah dimiliki, pakai dengan *.setskin ${skin.id}${inggris ? ' eng' : v2 ? ' v2' : ''}*` : `🛒 Beli dengan *.beliskin ${skin.id}*`,
+      punya(me.rec).includes(skin.id) ? `✅ Sudah dimiliki, pakai dengan *.setskin ${argSkin(skin, inggris, v2)}*` : `🛒 Beli dengan *.beliskin ${skin.id}*`,
       skin.inggris && (inggris ? '🌐 Versi Inggris otomatis didapat saat membeli skin ini.' : `🌐 Lihat versi Inggris: *.skinpreview ${skin.id} eng*`),
+      skin.inggrisV2 && v2 && (inggris ? '🌐 Versi Inggris otomatis didapat bersama skin ini.' : `🌐 Lihat versi Inggris: *.skinpreview ${skin.id} v2 eng*`),
       skin.v2 && (v2 ? '🎨 Varian v2 otomatis didapat bersama skin ini.' : `🎨 Lihat varian kedua: *.skinpreview ${skin.id} v2*`),
       skin.catatan && `⚠️ ${skin.catatan}`,
       '_Data di gambar hanya contoh._',
@@ -113,7 +122,7 @@ module.exports = (api) => {
     const { nama, inggris, v2 } = baca(c.arg)
     const skin = cariSkin(nama)
     if (!skin) return c.reply('🎨 Gunakan: *.beliskin <nama>*\nContoh: *.beliskin dark*\nLihat daftar di *.tokoskin profil*')
-    if (inggris && !skin.inggris) return c.reply(tanpaInggris(skin))
+    if (inggris && !bisaInggris(skin, v2)) return c.reply(tanpaInggris(skin))
     if (v2 && !skin.v2) return c.reply(tanpaVarian(skin))
     if (judolGet(me.key)?.sudahmati) return c.reply('💀 Kamu sudah meninggal dunia. Arwah tidak bisa belanja skin.')
     if (punya(me.rec).includes(skin.id)) return c.reply(`ℹ️ Kamu sudah punya skin *${skin.nama}*. Pakai dengan *.setskin ${skin.id}*.` + infoInggris(skin) + infoVarian(skin))
@@ -147,9 +156,9 @@ module.exports = (api) => {
     const skin = cariSkin(nama)
     if (!skin) return c.reply('❌ Skin tidak dikenal. Lihat daftar di *.tokoskin profil*')
     if (!punya(me.rec).includes(skin.id)) return c.reply(`❌ Kamu belum punya skin *${skin.nama}*. Beli dulu dengan *.beliskin ${skin.id}*.`)
-    if (inggris && !skin.inggris) return c.reply(tanpaInggris(skin))
+    if (inggris && !bisaInggris(skin, v2)) return c.reply(tanpaInggris(skin))
     if (v2 && !skin.v2) return c.reply(tanpaVarian(skin))
-    me.rec.skin = inggris ? `${skin.id}:en` : v2 ? `${skin.id}:v2` : skin.id
+    me.rec.skin = nilaiSkin(skin, inggris, v2)
     userSave()
     log(`🎨 .setskin ${me.key} ${me.rec.skin}`)
     return c.reply(`✅ Skin profil diganti ke *${namaDipakai(me.rec)}*. Cek di *.profil*.${infoCatatan(skin)}`)
