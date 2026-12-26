@@ -356,6 +356,13 @@ module.exports = (api) => {
     }
     const lelah = lelahTeks(me.key, sesi, now)
     if (lelah) return c.reply(lelah)
+    // Taruhan yang masih jalan butuh perintah lanjutan (.bj hit, .ttt <1-9>, .suit batu) yang diblokir selama bekerja,
+    // jadi tolak dulu supaya taruhan tidak hangus. Balap dikecualikan karena selesai sendiri.
+    const taruhan = api.wager.status(me.key)
+    if (taruhan && taruhan.game !== 'balapkuda') {
+      const nama = { blackjack: 'blackjack', tictactoe: 'tic-tac-toe', suit: 'suit', fc: 'lempar koin' }[taruhan.game] || taruhan.game
+      return c.reply(`❌ Kamu masih punya taruhan *${nama}* yang belum selesai. Selesaikan atau batalkan dulu sebelum mulai kerja.`)
+    }
     const daftar = sesi === 'pagi' ? PEKERJAAN : PEKERJAAN_SORE
     const lawan = sesi === 'pagi' ? PEKERJAAN_SORE : PEKERJAAN
     const p = cariPekerjaan(toks[0], daftar)

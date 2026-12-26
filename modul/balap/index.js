@@ -264,6 +264,9 @@ module.exports = (api) => {
     const me = await api.playerSelf(c)
     if (!me.key) return c.reply(api.NEED_DAFTAR)
     if (api.judolGet(me.key)?.sudahmati) return c.reply(api.DEAD_TEXT.taruhan)
+    // Konfirmasi peringatan bansos memanggil placeBet lagi tanpa lewat guard kerja di virgobot.js.
+    const blkKerja = api.kerja?.pesanUntuk?.(me.key)
+    if (blkKerja) return c.reply(blkKerja)
     const tail = api.pinjolTail(api.pinjolSettle(me.key)) // auto-debet pinjol sebelum saldo dicek; kabar & penagih ikut di balasan
     const reply = (t) => c.reply(t + tail)
     if (r.bets.has(me.key)) return reply(`ℹ️ Kamu sudah memasang ${api.rp(r.bets.get(me.key).amount)} di ${NUM[r.bets.get(me.key).horse]} ${r.horses[r.bets.get(me.key).horse].name}. Satu taruhan per pemain.`)

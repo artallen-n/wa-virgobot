@@ -1616,3 +1616,10 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - Jeda `jimat_cooldown_jam` (Jimat Anti Copet) dihitung sejak jimat hangus, bukan sejak dipakai.
 - Pemain meninggal (lapar/haus atau jual organ): semua jimat aktif hangus; stok di inventori tetap. Berlaku juga saat `.revive`.
 - Salah ketik petunjuk `.beli` diperbaiki.
+
+### Kerja vs permainan berjalan (1.5.153 alpha)
+
+- `.kerja` (mulai) ditolak bila `api.wager.status(key)` terisi, kecuali `balapkuda` yang selesai sendiri. Sebelumnya `.bj hit` / `.ttt <1-9>` terblokir guard kerja sehingga taruhan hangus.
+- `.suit` / `.ttt`: menantang pemain yang sedang bekerja ditolak; `startPlay` membatalkan + refund bila salah satu pemain sedang bekerja.
+- Konfirmasi peringatan bansos memanggil ulang handler tanpa lewat guard `handle()`, jadi `.suit`, `.ttt`, dan `.balap` mengecek status kerja sendiri. Game bertaruhan baru dengan callback `warnJudi` perlu cek yang sama.
+- Permainan gratis `.suit`/`.ttt` tidak tercatat di `wager`, jadi tidak menghalangi `.kerja`.

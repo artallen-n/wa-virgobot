@@ -199,6 +199,12 @@ module.exports = (api) => {
   // Mulai permainan setelah lawan menerima tantangan.
   async function startPlay(s, c, me) {
     if (sessions.get(s.id) !== s || s.phase !== 'wait') return
+    // Yang sedang bekerja tidak bisa mengirim langkah/pilihan, jadi permainan tidak boleh dimulai.
+    const aSibuk = api.kerja?.sedangKerja?.(s.a)
+    if (aSibuk || (me.key && api.kerja?.sedangKerja?.(me.key))) {
+      cancel(s)
+      return c.reply(`🛠️ ${aSibuk ? 'Penantang' : 'Kamu'} sedang bekerja. Tantangan tic-tac-toe dibatalkan${s.bet ? ', taruhan dikembalikan' : ''}.`)
+    }
     if (s.bet) {
       if (!me.key) { cancel(s); return c.reply('❌ Data pemain tidak ditemukan. Tantangan dibatalkan, taruhan dikembalikan.') }
       const pr = api.pinjolSettle(me.key)
@@ -258,6 +264,10 @@ module.exports = (api) => {
     if (!oppKey) return c.reply('❌ Lawan tidak dikenali.')
     if (oppKey === myKey || idsOf(me, c).includes(oppKey)) return c.reply('❌ Tidak bisa melawan diri sendiri.')
     if (targetBusy(t)) return c.reply('❌ Lawanmu masih bermain tic-tac-toe.')
+    // Dicek di sini juga: konfirmasi peringatan bansos memanggil onChallenge lagi tanpa lewat guard di virgobot.js.
+    const blkKerja = me.key ? api.kerja?.pesanUntuk?.(me.key) : ''
+    if (blkKerja) return c.reply(blkKerja)
+    if (t.key && api.kerja?.sedangKerja?.(t.key)) return c.reply('🛠️ Lawanmu sedang bekerja. Tunggu sampai pekerjaannya selesai.')
 
     let holdA = null
     if (bet) {
