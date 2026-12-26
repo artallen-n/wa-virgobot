@@ -1,8 +1,11 @@
 // modul/kebutuhan/index.js — bar lapar & haus, toko makanan/minuman, inventori, peringatan saat chat di grup.
-// Non-direct: lewat playerCommand + hook onAny. Data di kebutuhan.json:
-// { "<key>": { lapar, haus, ts, peringatan, inventori: { "<id>": jumlah } } }.
+// Non-direct: lewat playerCommand + hook onAny + pemantau autowarn berkala. Data di kebutuhan.json:
+// { "<key>": { lapar, haus, darah, ts, peringatan, autowarn, autowarnGrup, autowarnMention, autowarnTahap, inventori: { "<id>": jumlah }, jimat } }.
 // Bar turun linear sesuai waktu nyata: lapar penuh dalam 168 jam, haus penuh dalam 72 jam (bisa diatur di [kebutuhan]).
-// .kondisi hanya menampilkan bar; isi tas (makanan, minuman, joran, umpan, ikan, sampah) ada di .inventory; .buang membuang item.
+// Darah (health) 0-100%: tetap 100% selama lapar & haus > 0; turun saat salah satu bar 0% (100%->0% dalam darah_habis_menit,
+// 2x lebih cepat bila keduanya 0%); mati saat darah 0%. Makan/minum mengisi bar lapar/haus; darah yang turun pulih
+// sendiri saat lapar & haus > 0, dibayar dengan lapar/haus yang turun lebih cepat sampai darah 100%.
+// .kondisi hanya menampilkan kondisi tubuh; isi tas (makanan, minuman, joran, umpan, ikan, sampah) ada di .inventory; .buang membuang item.
 const { aliasTeks } = require('../_inti/alias')
 const ITEM = [
   { id: 'nasi', nama: 'Nasi', jenis: 'makanan', harga: 15000, isi: 35 },
@@ -100,8 +103,13 @@ module.exports = (api) => {
       data[key] = {
         lapar: num(v.lapar, 100),
         haus: num(v.haus, 100),
+        darah: num(v.darah, 100),
         ts: Number.isFinite(Number(v.ts)) && Number(v.ts) > 0 ? Math.min(Number(v.ts), Date.now()) : Date.now(),
         peringatan: Number.isFinite(Number(v.peringatan)) && Number(v.peringatan) > 0 ? Number(v.peringatan) : 0,
+        autowarn: v.autowarn === true,
+        autowarnGrup: typeof v.autowarnGrup === 'string' && v.autowarnGrup.endsWith('@g.us') ? v.autowarnGrup : '',
+        autowarnMention: typeof v.autowarnMention === 'string' ? v.autowarnMention : '',
+        autowarnTahap: Number.isFinite(Number(v.autowarnTahap)) ? clamp(Math.floor(Number(v.autowarnTahap)), 0, 2) : 0,
         inventori: inv,
         jimat: {
           anti: v.jimat?.anti === true,
@@ -117,31 +125,135 @@ module.exports = (api) => {
   const v = () => api.core.PENGATURAN.v
   const durasiLaparMs = () => clamp(Number(v().lapar_durasi_jam) || 168, 0.1, 100000) * 3600000
   const durasiHausMs = () => clamp(Number(v().haus_durasi_jam) || 72, 0.1, 100000) * 3600000
+  const darahHabisMs = () => clamp(Number(v().darah_habis_menit) || 60, 0.1, 100000) * 60000
+  const darahPulihMs = () => clamp(Number(v().darah_pulih_menit) || 60, 0.1, 100000) * 60000
+  const darahPercepat = () => clamp(Number(v().darah_pulih_percepat) || 2, 1, 100)
 
+  const entriBaru = (now) => ({ lapar: 100, haus: 100, darah: 100, ts: now, peringatan: 0, autowarn: false, autowarnGrup: '', autowarnMention: '', autowarnTahap: 0, inventori: {} })
   function entri(key, now = Date.now()) {
     const d = load()
-    if (!d[key]) d[key] = { lapar: 100, haus: 100, ts: now, peringatan: 0, inventori: {} }
+    if (!d[key]) d[key] = entriBaru(now)
     return d[key]
   }
 
-  // Perkiraan waktu salah satu bar menyentuh 0% (0 bila pemain belum punya data).
-  const waktuHabis = (s) => Math.ceil(s.ts + Math.min((s.lapar / 100) * durasiLaparMs(), (s.haus / 100) * durasiHausMs())) + 1
+  // Majukan kondisi pemain sebanyak `dt` ms. `x` = { lapar, haus, darah } diubah langsung.
+  // Aturan: darah tetap 100% selama lapar & haus > 0; darah turun saat salah satu bar 0%
+  // (2x lebih cepat bila keduanya 0%); bila darah < 100% saat lapar & haus > 0, darah pulih dan
+  // lapar/haus turun `darah_pulih_percepat` kali lebih cepat sampai darah 100%.
+  // Mengembalikan waktu (ms) sejak awal saat darah pertama kali 0, atau null bila belum mati.
+  function majukan(x, dt) {
+    const lajuL = 100 / durasiLaparMs()
+    const lajuH = 100 / durasiHausMs()
+    const lajuD = 100 / darahHabisMs()
+    const lajuP = 100 / darahPulihMs()
+    const kali = darahPercepat()
+    const EPS = 1e-9
+    let sisa = Math.max(0, Number(dt) || 0)
+    let jalan = 0
+    let tMati = null
+    for (let i = 0; i < 32 && sisa > EPS; i++) {
+      x.darah = clamp(x.darah, 0, 100)
+      x.lapar = clamp(x.lapar, 0, 100)
+      x.haus = clamp(x.haus, 0, 100)
+      if (x.darah <= EPS) {
+        x.darah = 0
+        x.lapar = clamp(x.lapar - sisa * lajuL, 0, 100)
+        x.haus = clamp(x.haus - sisa * lajuH, 0, 100)
+        break
+      }
+      const lapar0 = x.lapar <= EPS
+      const haus0 = x.haus <= EPS
+      if (lapar0 || haus0) {
+        const lajuDarah = lajuD * (lapar0 && haus0 ? 2 : 1)
+        let langkah = sisa
+        let mati = false
+        const tD = x.darah / lajuDarah
+        if (tD <= langkah) { langkah = tD; mati = true }
+        if (!lapar0) {
+          const tL = x.lapar / lajuL
+          if (tL < langkah) { langkah = tL; mati = false }
+        }
+        if (!haus0) {
+          const tH = x.haus / lajuH
+          if (tH < langkah) { langkah = tH; mati = false }
+        }
+        if (!(langkah > 0)) langkah = sisa
+        x.darah = Math.max(0, x.darah - langkah * lajuDarah)
+        if (!lapar0) x.lapar = Math.max(0, x.lapar - langkah * lajuL)
+        if (!haus0) x.haus = Math.max(0, x.haus - langkah * lajuH)
+        if (mati || x.darah <= EPS) { x.darah = 0; if (tMati === null) tMati = jalan + langkah }
+        sisa -= langkah
+        jalan += langkah
+      } else if (x.darah < 100 - EPS) {
+        const kL = lajuL * kali
+        const kH = lajuH * kali
+        let langkah = sisa
+        let penuh = false
+        const tP = (100 - x.darah) / lajuP
+        if (tP <= langkah) { langkah = tP; penuh = true }
+        const tL = x.lapar / kL
+        if (tL < langkah) { langkah = tL; penuh = false }
+        const tH = x.haus / kH
+        if (tH < langkah) { langkah = tH; penuh = false }
+        if (!(langkah > 0)) langkah = sisa
+        x.darah = Math.min(100, x.darah + langkah * lajuP)
+        if (penuh) x.darah = 100
+        x.lapar = Math.max(0, x.lapar - langkah * kL)
+        x.haus = Math.max(0, x.haus - langkah * kH)
+        sisa -= langkah
+        jalan += langkah
+      } else {
+        x.darah = 100
+        const langkah = Math.max(EPS, Math.min(sisa, x.lapar / lajuL, x.haus / lajuH))
+        x.lapar = Math.max(0, x.lapar - langkah * lajuL)
+        x.haus = Math.max(0, x.haus - langkah * lajuH)
+        sisa -= langkah
+        jalan += langkah
+      }
+    }
+    x.darah = clamp(x.darah, 0, 100)
+    x.lapar = clamp(x.lapar, 0, 100)
+    x.haus = clamp(x.haus, 0, 100)
+    return tMati
+  }
+
+  // Perkiraan sisa waktu (ms) sampai mati bila tidak makan/minum (null bila tak terbatas).
+  function perkiraanMatiMs(s) {
+    if (s.darah <= 0) return 0
+    const x = { lapar: s.lapar, haus: s.haus, darah: s.darah ?? 100 }
+    return majukan(x, 1000 * 3600 * 24 * 366 * 100)
+  }
+
+  function fmtSisa(ms) {
+    const menit = Math.max(1, Math.ceil((Number(ms) || 0) / 60000))
+    const jam = Math.floor(menit / 60)
+    const sisaMenit = menit % 60
+    if (jam > 0) return sisaMenit ? `${jam} jam ${sisaMenit} menit` : `${jam} jam`
+    return `${menit} menit`
+  }
+
+  // Perkiraan waktu meninggal (darah 0) (0 bila pemain belum punya data).
+  const waktuHabis = (s) => {
+    const t = perkiraanMatiMs({ lapar: s.lapar, haus: s.haus, darah: s.darah ?? 100 })
+    return Number.isFinite(t) ? Math.ceil(s.ts + t) + 1 : 0
+  }
   const matiPada = (key) => { const s = load()[key]; return s ? waktuHabis(s) : 0 }
   const periksaMati = (key) => { periksa(key); persist() }
 
-  // Kurangi bar sesuai waktu yang lewat. Mengembalikan entri + apakah baru saja meninggal.
+  // Kurangi bar & darah sesuai waktu yang lewat. Mengembalikan entri + apakah baru saja meninggal.
   function periksa(key, now = Date.now()) {
     const s = entri(key, now)
-    const tHabis = waktuHabis(s)
-    const dt = Math.max(0, now - Math.min(s.ts, now))
+    const t0 = Math.min(s.ts, now)
+    const dt = Math.max(0, now - t0)
+    let waktuMati = null
     if (dt > 0) {
-      s.lapar = clamp(s.lapar - (dt / durasiLaparMs()) * 100, 0, 100)
-      s.haus = clamp(s.haus - (dt / durasiHausMs()) * 100, 0, 100)
+      const tMati = majukan(s, dt)
+      if (tMati !== null) waktuMati = t0 + tMati
       s.ts = now
     }
     let matiBaru = false
     let sebab = ''
-    if (s.lapar <= 0 || s.haus <= 0) {
+    if (s.darah <= 0) {
       const j = api.core.judolGet(key) || api.core.judolEnsure(key)
       if (!j.sudahmati) {
         sebab = s.lapar <= 0 && s.haus <= 0 ? 'kelaparan dan kehausan' : s.lapar <= 0 ? 'kelaparan' : 'kehausan'
@@ -149,7 +261,7 @@ module.exports = (api) => {
         api.core.judolSave()
         api.log(`💀 ${key} meninggal karena ${sebab}`)
         matiBaru = true
-        api.kerja?.batalMati?.(key, Math.min(now, tHabis)) // meninggal saat bekerja = kerja batal
+        api.kerja?.batalMati?.(key, Math.min(now, waktuMati ?? now)) // meninggal saat bekerja = kerja batal
       }
     }
     return { s, matiBaru, sebab }
@@ -229,19 +341,59 @@ module.exports = (api) => {
     return `${Math.max(1, menit)} menit`
   }
 
-  function teksPeringatan(s) {
-    const a = []
-    if (s.lapar <= batasPeringatan()) a.push(`🍽️ Lapar: ${persenBulat(s.lapar)}%`)
-    if (s.haus <= batasPeringatan()) a.push(`💧 Haus: ${persenBulat(s.haus)}%`)
-    return `⚠️ *PERINGATAN KONDISI*\n${api.THIN}\n${a.join('\n')}\nSegera beli di *.toko* lalu *.makan <item>* / *.minum <item>*. Kalau salah satu bar sampai 0%, kamu meninggal.`
-  }
   const batasPeringatan = () => clamp(Number(v().kondisi_peringatan_persen) || 40, 1, 99)
+  // 0 = normal, 1 = lapar/haus rendah atau darah sedang pulih, 2 = salah satu bar 0% (darah turun) / mati.
+  const tahapKondisi = (s) => (s.lapar <= 0 || s.haus <= 0 || s.darah <= 0 ? 2 : (s.lapar <= batasPeringatan() || s.haus <= batasPeringatan() || s.darah < 100 ? 1 : 0))
+
+  function teksPeringatan(s, mentionJid) {
+    const tag = mentionJid ? `@${api.num(mentionJid)}` : ''
+    const a = ['⚠️ *PERINGATAN KONDISI*']
+    if (tag) a.push(tag)
+    a.push(api.THIN)
+    a.push(`❤️ Darah: ${bar(s.darah)}`)
+    a.push(`🍽️ Lapar: ${bar(s.lapar)}`)
+    a.push(`💧 Haus: ${bar(s.haus)}`)
+    if (s.lapar <= 0 || s.haus <= 0) {
+      const sebab = s.lapar <= 0 && s.haus <= 0 ? 'Lapar dan hausmu 0%, darahmu turun 2x lebih cepat.' : s.lapar <= 0 ? 'Laparmu 0%, darahmu sedang turun.' : 'Hausmu 0%, darahmu sedang turun.'
+      a.push(sebab)
+      a.push(`☠️ Kalau tidak makan/minum, kamu mati dalam ${fmtSisa(perkiraanMatiMs(s))}.`)
+      a.push('Makan/minum mengisi bar; setelah lapar & haus di atas 0%, darahmu pulih sendiri.')
+    } else if (s.darah < 100) {
+      a.push('Darahmu sedang pulih ke 100%; lapar dan hausmu turun lebih cepat sampai darah penuh.')
+    } else {
+      a.push('Segera beli di *.toko* lalu *.makan <item>* / *.minum <item>*. Kalau salah satu bar sampai 0%, darahmu mulai turun.')
+    }
+    return a.join('\n')
+  }
 
   function teksKondisi(key, s) {
-    return `🩺 *KONDISI TUBUH*\n${api.THIN}\n🍽️ Lapar: ${bar(s.lapar)}\n   Sisa waktu sebelum 0%: ${s.lapar > 0 ? sisaJam(s.lapar, durasiLaparMs()) : '-'}\n💧 Haus: ${bar(s.haus)}\n   Sisa waktu sebelum 0%: ${s.haus > 0 ? sisaJam(s.haus, durasiHausMs()) : '-'}\n${api.THIN}\n🛒 Beli di *.toko* · makan *.makan <item>* · minum *.minum <item>*\n🎒 Isi tasmu ada di *.inventory*`
+    const a = ['🩺 *KONDISI TUBUH*', api.THIN, `❤️ Darah: ${bar(s.darah)}`]
+    if (s.lapar <= 0 || s.haus <= 0) {
+      a.push(`☠️ Kalau tidak makan/minum, mati dalam ${fmtSisa(perkiraanMatiMs(s))}`)
+      a.push('💊 Makan/minum mengisi bar; darah pulih sendiri setelah lapar & haus di atas 0%')
+    } else if (s.darah < 100) a.push('💊 Darah sedang pulih ke 100% (lapar & haus turun lebih cepat)')
+    a.push(`🍽️ Lapar: ${bar(s.lapar)}`)
+    a.push(`   Sisa waktu sebelum 0%: ${s.lapar > 0 ? sisaJam(s.lapar, durasiLaparMs()) : '-'}`)
+    a.push(`💧 Haus: ${bar(s.haus)}`)
+    a.push(`   Sisa waktu sebelum 0%: ${s.haus > 0 ? sisaJam(s.haus, durasiHausMs()) : '-'}`)
+    a.push(api.THIN)
+    a.push('🛒 Beli di *.toko* · makan *.makan <item>* · minum *.minum <item>*')
+    a.push('🎒 Isi tasmu ada di *.inventory*')
+    a.push(`🔔 Peringatan otomatis: ${s.autowarn && s.autowarnGrup ? 'aktif' : 'nonaktif'} · *.kondisi autowarn on/off*`)
+    return a.join('\n')
   }
 
-  // Hook semua pesan: bar tetap diperbarui dan (di grup saja) peringatan muncul karena pesan pengguna.
+  // Isi makanan/minuman masuk ke bar lapar (makanan) atau haus (minuman).
+  // Darah yang turun pulih sendiri saat lapar & haus > 0, dibayar dengan bar yang turun lebih cepat (lihat majukan).
+  function terapkanIsi(s, jenis, isi) {
+    const nilai = Math.max(0, Number(isi) || 0)
+    const kunci = jenis === 'makanan' ? 'lapar' : 'haus'
+    const sebelum = s[kunci]
+    s[kunci] = clamp(sebelum + nilai, 0, 100)
+    return { keBar: s[kunci] - sebelum }
+  }
+
+  // Hook semua pesan: bar, darah, dan peringatan (di grup saja) diperbarui karena pesan pengguna.
   async function onAny(c) {
     if (!c || c.msg?.key?.fromMe) return
     const key = api.userFind(api.senderNums(c.msg))
@@ -255,15 +407,82 @@ module.exports = (api) => {
     }
     if (api.judolGet(key)?.sudahmati) return // arwah tidak perlu peringatan
     const s = r.s
-    if (s.lapar <= batasPeringatan() || s.haus <= batasPeringatan()) {
+    const tahap = tahapKondisi(s)
+    if (tahap > 0) {
       if (!c.isGroup) return // peringatan hanya di grup, dan hanya saat pengguna sendiri mengirim pesan
       const jeda = clamp(Number(v().kondisi_peringatan_jeda_menit) || 0, 0, 100000) * 60000
       if (jeda > 0 && s.peringatan > 0 && now - s.peringatan < jeda) return
       s.peringatan = now
+      if (s.autowarn) s.autowarnTahap = tahap // tingkat ini sudah diperingatkan; autowarn tidak perlu mengulang
       persist()
       await c.reply(teksPeringatan(s)).catch(() => {})
     }
   }
+
+  // ===== Peringatan otomatis (autowarn): bot men-tag pemain di satu grup pilihan tanpa menunggu chat =====
+  // Diperiksa tiap menit. Tag dikirim hanya saat kondisi memburuk ke tingkat baru (rendah -> kritis), jadi tidak spam.
+  // Saat kondisi membaik, tingkat terakhir diturunkan lagi supaya peringatan berikutnya tetap terkirim.
+  const JEDA_AUTOWARN_MS = 60 * 1000
+  let timerAuto = null
+
+  async function kirimTag(gid, mentionJid, teks) {
+    const sock = api.getSock?.()
+    if (!sock) return false
+    try {
+      await sock.sendMessage(gid, { text: teks, mentions: mentionJid ? [mentionJid] : [] })
+      return true
+    } catch (e) {
+      api.log(`⚠️ kebutuhan: peringatan otomatis ke ${gid} gagal: ${String(e.message || e).split('\n')[0]}`)
+      return false
+    }
+  }
+
+  async function pindaiAutowarn(now = Date.now()) {
+    if (api.isShuttingDown?.() || api.privateMode?.()) return
+    const d = load()
+    const keys = Object.keys(d)
+    if (!keys.length) return
+    const aktifGrup = new Set(api.loadConf?.().groups || [])
+    let berubah = false
+    for (const key of keys) {
+      const s0 = d[key]
+      if (!s0 || s0.autowarn !== true || !s0.autowarnGrup) continue
+      if (api.judolGet(key)?.sudahmati) {
+        if (s0.autowarnTahap !== 0) { s0.autowarnTahap = 0; berubah = true }
+        continue
+      }
+      const r = periksa(key, now)
+      const s = r.s
+      if (r.matiBaru) {
+        if (aktifGrup.has(s.autowarnGrup)) {
+          const tag = s.autowarnMention ? `@${api.num(s.autowarnMention)}` : ''
+          await kirimTag(s.autowarnGrup, s.autowarnMention, ['💀 *KAMU MENINGGAL*', tag, api.THIN, `Kondisi tubuhmu habis: kamu meninggal karena ${r.sebab}.`].filter(Boolean).join('\n'))
+        }
+        s.autowarnTahap = 0
+        berubah = true
+        continue
+      }
+      const tahap = tahapKondisi(s)
+      if (tahap > s.autowarnTahap) {
+        if (!aktifGrup.has(s.autowarnGrup)) continue
+        const ok = await kirimTag(s.autowarnGrup, s.autowarnMention, teksPeringatan(s, s.autowarnMention))
+        if (ok) { s.autowarnTahap = tahap; berubah = true }
+      } else if (tahap < s.autowarnTahap) {
+        s.autowarnTahap = tahap
+        berubah = true
+      }
+    }
+    if (berubah) persist()
+  }
+
+  function mulaiAutowarn() {
+    if (timerAuto) return
+    timerAuto = setInterval(() => {
+      pindaiAutowarn().catch((e) => api.log(`⚠️ kebutuhan autowarn: ${String(e.message || e).split('\n')[0]}`))
+    }, JEDA_AUTOWARN_MS)
+    if (timerAuto.unref) timerAuto.unref()
+  }
+  mulaiAutowarn()
 
   // Tukang parkir: tiap .toko ada peluang `toko_parkir_peluang`% tukang parkir menghampiri.
   // Wallet >= `toko_parkir_biaya` -> dipotong sebesar biaya; wallet lebih kecil -> hanya info, tidak ada yang dipotong.
@@ -293,7 +512,7 @@ module.exports = (api) => {
     if (!me.key) return c.reply(api.NEED_DAFTAR)
     const parkir = tukangParkir(me)
     const fmt = (list) => list.map((x) => `▸ *${x.nama}* (\`${x.id}\`) — ${rp(x.harga)} · +${x.isi}% ${x.jenis === 'makanan' ? 'lapar' : 'haus'}`).join('\n')
-    return c.reply(parkir + `🛒 *TOKO MAKANAN & MINUMAN*\n${THIN}\n🍽️ *Makanan*\n${fmt(ITEM.filter((x) => x.jenis === 'makanan'))}\n\n💧 *Minuman*\n${fmt(ITEM.filter((x) => x.jenis === 'minuman'))}\n\n🧿 *Jimat* (sekali pakai)\n${ITEM.filter((x) => x.jenis === 'jimat').map((x) => `▸ *${x.nama}* (\`${x.id}\`) — ${rp(hargaItem(x))} · ${ketJimat(x)}`).join('\n')}\n${THIN}\n▸ *.beli <nama> [jumlah]* — beli, masuk inventori\n▸ *.makan <item>* — makan dari inventori\n▸ *.minum <item>* — minum dari inventori\n▸ *.pakai jimat* / *.pakai jimat penjahat* — aktifkan jimat\n▸ *.kondisi* — cek bar lapar/haus\n▸ *.inventory* — cek isi tas (makanan, minuman, ikan, item mancing)\n▸ *.buang <item> [jumlah|semua]* — buang item dari inventory`)
+    return c.reply(parkir + `🛒 *TOKO MAKANAN & MINUMAN*\n${THIN}\n🍽️ *Makanan*\n${fmt(ITEM.filter((x) => x.jenis === 'makanan'))}\n\n💧 *Minuman*\n${fmt(ITEM.filter((x) => x.jenis === 'minuman'))}\n\n🧿 *Jimat* (sekali pakai)\n${ITEM.filter((x) => x.jenis === 'jimat').map((x) => `▸ *${x.nama}* (\`${x.id}\`) — ${rp(hargaItem(x))} · ${ketJimat(x)}`).join('\n')}\n${THIN}\n▸ *.beli <nama> [jumlah]* — beli, masuk inventori\n▸ *.makan <item>* — makan dari inventori\n▸ *.minum <item>* — minum dari inventori\n▸ *.pakai jimat* / *.pakai jimat penjahat* — aktifkan jimat\n▸ *.kondisi* — cek darah, lapar & haus · *.kondisi autowarn on/off*\n▸ *.inventory* — cek isi tas (makanan, minuman, ikan, item mancing)\n▸ *.buang <item> [jumlah|semua]* — buang item dari inventory`)
   }
 
   async function cmdBeli(c) {
@@ -344,8 +563,7 @@ module.exports = (api) => {
       if (punya < 1) return c.reply(`❌ Kamu tidak punya *${item.nama}*. Beli dulu di *.toko* dengan *.beli ${item.id} 1*.`)
       r.s.inventori[item.id] = punya - 1
       if (r.s.inventori[item.id] <= 0) delete r.s.inventori[item.id]
-      if (jenis === 'makanan') r.s.lapar = clamp(r.s.lapar + item.isi, 0, 100)
-      else r.s.haus = clamp(r.s.haus + item.isi, 0, 100)
+      terapkanIsi(r.s, jenis, item.isi)
       r.s.ts = now
       persist()
       log(`🍽️ ${cmd} ${me.key} ${item.id}`)
@@ -365,11 +583,42 @@ module.exports = (api) => {
     if (r.matiBaru) { persist(); return c.reply(`💀 Kamu meninggal karena ${r.sebab} sebelum sempat makan.`) }
     const res = pancing.makanIkan(me.key, toks[1])
     if (res.error) return c.reply(res.error)
-    r.s.lapar = clamp(r.s.lapar + res.isi, 0, 100)
+    terapkanIsi(r.s, 'makanan', res.isi)
     r.s.ts = now
     persist()
     log(`🍽️ .makan ikan ${me.key} ${res.nama} ${res.berat}kg`)
     return c.reply(`✅ *MAKAN IKAN*\n${THIN}\nKamu makan *${res.nama}* (${res.beratTeks}) (+${res.isi}% lapar).\n\n${teksKondisi(me.key, r.s)}`)
+  }
+
+  // .kondisi autowarn on/off: atur peringatan otomatis (tag di satu grup tempat opsi dinyalakan).
+  const AKSI_ON = ['on', 'aktif', 'nyala', 'ya']
+  const AKSI_OFF = ['off', 'nonaktif', 'mati', 'tidak']
+  async function cmdAutowarn(c, me, s, toks) {
+    const { THIN, log } = api.core
+    const aksi = toks[0] || ''
+    const usage = `🔔 *PERINGATAN OTOMATIS* (autowarn)\n${THIN}\nBot men-tag kamu di satu grup saat lapar/haus ≤ ${batasPeringatan()}% atau salah satunya 0% (darah mulai turun), tanpa perlu kamu chat dulu.\n▸ *.kondisi autowarn on* — nyalakan di grup ini\n▸ *.kondisi autowarn off* — matikan\n▸ *.kondisi autowarn* — lihat status`
+    if (AKSI_OFF.includes(aksi)) {
+      if (!s.autowarn) return c.reply('🔕 Peringatan otomatis memang sedang nonaktif.')
+      s.autowarn = false; s.autowarnGrup = ''; s.autowarnMention = ''; s.autowarnTahap = 0
+      persist()
+      log(`🔕 autowarn ${me.key} off`)
+      return c.reply('🔕 Peringatan otomatis dimatikan.')
+    }
+    if (!AKSI_ON.includes(aksi)) {
+      const status = s.autowarn && s.autowarnGrup ? `✅ Aktif — bot men-tag kamu di grup ${s.autowarnGrup}.` : '▫️ Nonaktif (bawaan).'
+      return c.reply(`${usage}\n${THIN}\nStatus: ${status}`)
+    }
+    if (!c.isGroup || !String(c.jid || '').endsWith('@g.us')) return c.reply('❌ Peringatan otomatis hanya bisa dinyalakan di grup. Ketik *.kondisi autowarn on* di grup yang kamu mau.')
+    const mention = c.msg?.key?.participant || c.msg?.key?.participantAlt || ''
+    if (!mention) return c.reply('❌ Gagal mengenali akunmu di grup ini. Coba kirim ulang perintahnya.')
+    const pindah = !!(s.autowarn && s.autowarnGrup && s.autowarnGrup !== c.jid)
+    s.autowarn = true
+    s.autowarnGrup = c.jid
+    s.autowarnMention = mention
+    s.autowarnTahap = 0
+    persist()
+    log(`🔔 autowarn ${me.key} on di ${c.jid}`)
+    return c.reply(`🔔 *PERINGATAN OTOMATIS AKTIF*\n${THIN}\nBot akan men-tag kamu di grup ini saat lapar/haus ≤ ${batasPeringatan()}% atau salah satunya 0% (darah mulai turun), tanpa perlu kamu chat dulu.\n${pindah ? 'Grup tag dipindah ke grup ini.\n' : ''}Matikan: *.kondisi autowarn off*`)
   }
 
   async function cmdKondisi(c) {
@@ -380,6 +629,8 @@ module.exports = (api) => {
     if (r.matiBaru) persist()
     // Almarhum: bar lapar & haus tidak ditampilkan lagi.
     if (api.judolGet(me.key)?.sudahmati) return c.reply(`🩺 *KONDISI TUBUH*\n${api.THIN}\n☠️ Status: *Almarhum*`)
+    const toks = String(c.arg || '').toLowerCase().split(/\s+/).filter(Boolean)
+    if (toks[0] === 'autowarn') return cmdAutowarn(c, me, r.s, toks.slice(1))
     return c.reply(teksKondisi(me.key, r.s))
   }
 
@@ -520,11 +771,11 @@ module.exports = (api) => {
     return c.reply(`🗑️ *BUANG*\n${THIN}\nKamu membuang *${qty} ${item.nama}*.${beratTeks}\n📦 Sisa ${item.nama}: ${sisa}\n💡 Barang yang dibuang tidak bisa dikembalikan dan tidak menghasilkan uang.`)
   }
 
-  // Dipanggil setelah .revive berhasil: bar diisi penuh kembali (inventori tetap).
+  // Dipanggil setelah .revive berhasil: bar & darah diisi penuh kembali (inventori & autowarn tetap).
   function reset(key) {
     const d = load()
-    const s = d[key] || (d[key] = { lapar: 100, haus: 100, ts: Date.now(), peringatan: 0, inventori: {} })
-    s.lapar = 100; s.haus = 100; s.ts = Date.now(); s.peringatan = 0
+    const s = d[key] || (d[key] = entriBaru(Date.now()))
+    s.lapar = 100; s.haus = 100; s.darah = 100; s.ts = Date.now(); s.peringatan = 0; s.autowarnTahap = 0
     persist()
   }
 
@@ -558,11 +809,13 @@ module.exports = (api) => {
     name: 'kebutuhan',
     menuOrder: 31,
     menus: {
-      ekonomi: `▸ *.kondisi* (${aliasTeks('.kondisi')}) — cek bar lapar & haus (lapar habis ${Math.round((durasiLaparMs() / 3600000) * 100) / 100} jam, haus ${Math.round((durasiHausMs() / 3600000) * 100) / 100} jam)\n▸ *.inventory [kategori] [urutan]* — isi tasmu: makanan, minuman, joran, umpan, ikan & sampah hasil pancing (contoh: *.inventory ikan berat*)\n▸ *.buang <item> [jumlah|semua]* — buang item dari inventory (makanan, minuman, umpan, ikan, sampah)\n▸ *.toko* — toko makanan & minuman · *.beli <nama> [jumlah]* · *.makan <item>* · *.makan ikan [nama]* (ikan hasil .pancing) · *.minum <item>*\n▸ *.pakai jimat [penjahat]* — aktifkan jimat anti copet / penjahat (beli di .toko, sekali pakai)\n   Bar ≤ ${batasPeringatan()}% memicu peringatan saat kamu chat di grup`,
+      ekonomi: `▸ *.kondisi* (${aliasTeks('.kondisi')}) — cek darah, lapar & haus (lapar habis ${Math.round((durasiLaparMs() / 3600000) * 100) / 100} jam, haus ${Math.round((durasiHausMs() / 3600000) * 100) / 100} jam; darah habis ${Math.round((darahHabisMs() / 60000) * 100) / 100} menit saat lapar/haus 0%, 2x lebih cepat bila keduanya 0%) · *.kondisi autowarn on/off* — peringatan otomatis men-tag kamu di satu grup\n▸ *.inventory [kategori] [urutan]* — isi tasmu: makanan, minuman, joran, umpan, ikan & sampah hasil pancing (contoh: *.inventory ikan berat*)\n▸ *.buang <item> [jumlah|semua]* — buang item dari inventory (makanan, minuman, umpan, ikan, sampah)\n▸ *.toko* — toko makanan & minuman · *.beli <nama> [jumlah]* · *.makan <item>* · *.makan ikan [nama]* (ikan hasil .pancing) · *.minum <item>*\n▸ *.pakai jimat [penjahat]* — aktifkan jimat anti copet / penjahat (beli di .toko, sekali pakai)\n   Peringatan: bar ≤ ${batasPeringatan()}% atau salah satu bar 0% (darah mulai turun) — muncul saat kamu chat di grup, atau otomatis lewat *.kondisi autowarn on*`,
     },
     cmds: Object.keys(HANDLERS),
     run: (c) => HANDLERS[c.cmd](c),
     onAny,
+    flush: () => { if (timerAuto) { clearInterval(timerAuto); timerAuto = null } },
+    _sim: { pindai: pindaiAutowarn },
     expose: { reset, matiPada, periksaMati, jimatAktif, jimatHabis },
   }
 }

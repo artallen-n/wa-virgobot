@@ -148,6 +148,10 @@ const DEFS = [
   ['haus_durasi_jam', 72, 1, 720, false],
   ['kondisi_peringatan_persen', 40, 1, 99, true],
   ['kondisi_peringatan_jeda_menit', 30, 0, 1440, false],
+  // darah (health): habis 100%->0% saat salah satu bar 0% (menit), pulih 0%->100% (menit), pengali turunnya bar saat pulih
+  ['darah_habis_menit', 60, 1, 1440, false],
+  ['darah_pulih_menit', 60, 1, 1440, false],
+  ['darah_pulih_percepat', 2, 1, 10, false],
   // .toko (modul/kebutuhan): tukang parkir. Peluang muncul tiap .toko (persen 0-100, desimal boleh; 0 = mati) dan biaya parkir (rupiah)
   ['toko_parkir_peluang', 10, 0, 100, false],
   ['toko_parkir_biaya', 2000, 0, 100000000, true],
