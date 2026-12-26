@@ -1543,3 +1543,29 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - **Peringatan otomatis (`.kondisi autowarn on/off`)** per pemain, default nonaktif (`autowarn`, `autowarnGrup`, `autowarnMention`, `autowarnTahap` di `kebutuhan.json`). `on` hanya diterima di grup dan menyimpan grup itu + jid peserta sebagai target tag; `on` di grup lain memindahkan target; `off` mematikan. Pemantau `pindaiAutowarn` berjalan tiap menit (timer `unref`, dibersihkan `flush`) dan men-tag pemain di grup target lewat `sock.sendMessage(gid, { text, mentions })` hanya saat tingkat kondisi memburuk (0→1, 1→2, atau 0→2), jadi tidak spam; saat kondisi membaik `autowarnTahap` diturunkan lagi. Pemain yang mati saat dipantau mendapat kabar tag meninggal di grup itu. Grup nonaktif, mode privat, atau bot sedang mati = tidak mengirim.
 - **Pengaturan baru** (`[kebutuhan]`): `darah_habis_menit` (60, 1–1440), `darah_pulih_menit` (60, 1–1440), `darah_pulih_percepat` (2, 1–10, desimal boleh). Total kunci `pengaturan.ini` menjadi 168 (148 angka + 20 teks).
 - **Versi:** 1.5.138 → **1.5.139 alpha** (`BOT_VERSION`, `package.json`, `package-lock.json`, badge README, AGENTS.md). Belum diuji langsung di WhatsApp.
+
+### Skin Medsos (1.5.140 alpha)
+
+- `medsos` (`skin_harga_medsos`, bawaan Rp150.000.000, tanpa syarat medali), gambar di `akun/kartu-medsos.js`: browser fiktif dengan alamat `<namabot>.com/@<namauser>` (huruf kecil tanpa spasi/emoji; kosong = `virgobot` / `pengguna`).
+- **Gambar postingan:** `.setskin medsos` sebagai caption gambar atau reply gambar (video/GIF ditolak). Disimpan `postingan/<hash kunci>.jpg`, dikecilkan ke sisi terpanjang `medsos_foto_sisi_maks`, JPEG 82; file di atas `medsos_foto_maks_mb` ditolak. Ditampilkan utuh dengan latar buram.
+- **Kembali ke bawaan:** `.setskin medsos` tanpa gambar **saat skin medsos sedang dipakai** menghapus gambarnya. Pindah dari skin lain ke medsos tidak menghapus.
+- **Almarhum:** notifikasi 99+, angka suka/komentar/pelayat (hiasan), dan komentar akun anonim `definitelybukanpriabermasker`.
+- `.deluser`/`.resetakun`/`.resetall` menghapus gambar lewat hook di `tokoskin/`. `.skinpreview medsos` memakai postingan bawaan. Belum diuji langsung di WhatsApp.
+- Ikon tambahan diambil tanpa diubah dari `@tabler/icons` 3.56.0 (paket yang sama).
+
+### Skin Medsos: tata letak baru (1.5.141 alpha)
+
+- Tiga kolom: menu situs | profil → postingan → komentar | Tentang + Medali. Susunan ini **sama** untuk hidup/almarhum dan dengan/tanpa gambar; komentar selalu di bawah postingan. Jangan memindahkan bagian antar kondisi.
+- Lebar 1600, tinggi mengikuti isi (bukan 16:9).
+- Postingan bawaan = caption saja (`CAPTION`); postingan custom = gambar saja, tanpa caption.
+- Reaksi menampilkan angka suka, komentar, dan bagikan (semua hiasan).
+
+### Skin Medsos: tata letak kartu (1.5.142 alpha)
+
+- Semua bagian berupa kartu; tiga kolom rata atas (`KIRI`/`TENGAH`/`KANAN`), jarak `JARAK`. Isi postingan & komentar mulai dari garis `GX`, avatar di `AX`. Jaga kesejajaran ini.
+- Hiasan: saran akun, tren, "Lihat selengkapnya", jendela Pesan (kanan bawah), syarat & ketentuan (kiri bawah). Semua akun, pesan, dan angkanya karangan.
+
+### Balasan `.deluser`/`.resetall` (1.5.144 alpha)
+
+- Balasan `.deluser` dan `.resetall` kini menyebut `kebutuhan.json` (darah, lapar, haus & inventori) sehingga owner tidak mengira data health tersisa setelah pemain dihapus/direset.
+- Sekalian dilengkapi label modul lain yang hook-nya sudah ada: `aset.json`, `kerja.json` (termasuk sesi kerja), dan `pancing.json`.

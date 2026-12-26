@@ -20,6 +20,7 @@ const SKIN_PROFIL = [
   { id: 'guild', nama: 'Adventurer Guild', ikon: '🗡️', kunciHarga: 'skin_harga_guild', hargaBawaan: 150000000, alias: ['adventurer', 'adventurerguild', 'petualang', 'guildcard'], ket: 'Kartu anggota guild petualang dengan rank & segel lilin' },
   { id: 'sim', nama: 'SIM', ikon: '🏍️', kunciHarga: 'skin_harga_sim', hargaBawaan: 200000000, alias: ['simmode', 'suratizinmain', 'suratizinmengemudi'], ket: 'Profilmu jadi Surat Izin Main' },
   { id: 'necromancer', nama: 'Necromancer', ikon: '🔮', kunciHarga: 'skin_harga_necromancer', hargaBawaan: 100000000, alias: ['necro', 'nekromanser'], ket: 'Lingkaran pemanggilan, api arwah & lilin ritual', medali: { id: 'necromancer', nama: 'Necromancer' } },
+  { id: 'medsos', nama: 'Medsos', ikon: '🌐', kunciHarga: 'skin_harga_medsos', hargaBawaan: 150000000, alias: ['sosmed', 'mediasosial', 'socmed', 'socialmedia', 'browser'], ket: 'Profil media sosial di browser, gambar postingannya bisa kamu ganti', catatan: 'Ganti gambar postingan: kirim/reply gambar dengan *.setskin medsos*.' },
   { id: 'cv', nama: 'CV Lamaran Kerja', ikon: '📄', kunciHarga: 'skin_harga_cv', hargaBawaan: 0, alias: ['lamaran', 'resume', 'curriculumvitae', 'cvlamaran'], ket: 'Profilmu jadi CV A4 lengkap dengan nomor HP', catatan: 'Skin ini menampilkan nomor HP-mu, termasuk saat orang lain melihat profilmu.' },
 ]
 

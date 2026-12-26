@@ -3,6 +3,7 @@ const { aliasTeks } = require('../_inti/alias')
 const limit = require('../_inti/limitharian')
 const { buatKartuProfil } = require('./kartu')
 const { nomorKartu } = require('./skin')
+const postingan = require('./postingan')
 module.exports = (api) => {
 const core = api.core
 
@@ -95,6 +96,7 @@ function profileCardData(rec, dead, isOwnerRole, key, foto) {
     medali: medali ? medali.split(', ') : [],
     pajangan: nilaiBaris(key && api.gacha?.profileLine(key)).split(' | ').join(', '),
     bio: rec.bio || '',
+    postingan: rec.skin === 'medsos' && key ? postingan.baca(key) : null,
   }
 }
 
@@ -396,6 +398,11 @@ async function cmdDelUser(c) {
     modLine('fumo.json', 'koleksi gacha'),
     modLine('rpg.json', 'data Fumo RPG'),
     modLine('medali.json', 'medali'),
+    modLine('aset.json', 'aset & portofolio'),
+    modLine('kebutuhan.json', 'darah, lapar, haus & inventori'),
+    modLine('kerja.json', 'pekerjaan & sesi kerja'),
+    modLine('pancing.json', 'data pancing'),
+    modLine('postingan/', 'gambar postingan'),
     limitRemoved ? `• limit_harian.json — jatah harian dihapus` : `• limit_harian.json — tidak ada data`,
     afkRemoved ? `• afk.json — status AFK dihapus` : `• afk.json — tidak ada data`,
     gameCount ? `• Permainan aktif — ${gameCount} dibatalkan & taruhan dikembalikan` : `• Permainan aktif — tidak ada`,
@@ -450,6 +457,11 @@ async function cmdResetAll(c) {
     modLine('fumo.json'),
     modLine('rpg.json'),
     modLine('medali.json'),
+    modLine('aset.json'),
+    modLine('kebutuhan.json'),
+    modLine('kerja.json'),
+    modLine('pancing.json'),
+    modLine('postingan/'),
     `• limit_harian.json — ${nLimit} entri dihapus`,
     `• afk.json — ${nAfk} status AFK dihapus`,
     `• taruhan.json — ${holdCount} hold dihapus${gameCount ? `, ${gameCount} permainan dibatalkan` : ''}`,

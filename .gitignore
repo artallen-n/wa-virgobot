@@ -66,6 +66,9 @@ kerja.json
 kerja_sesi.json
 pancing.json
 
+# Gambar postingan skin Medsos (kiriman pemain)
+postingan/
+
 # Sisa penulisan data (makeJsonStore) & file data yang rusak/tercadangkan
 *.json.tmp
 *.json.rusak-*

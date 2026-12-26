@@ -1,5 +1,5 @@
 // modul/akun/kartu.js — gambar kartu .profile (PNG 1600x900, 16:9). Bukan modul perintah.
-// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino, undead, natal, torii & necromancer di ./kartu-tema.js); ktp di ./kartu-ktp.js; passport di ./kartu-passport.js; rasi di ./kartu-rasi.js; trader di ./kartu-trader.js; judol di ./kartu-judol.js; guild di ./kartu-guild.js; sim di ./kartu-sim.js; spreadsheet di ./kartu-spreadsheet.js; terminal di ./kartu-terminal.js; retro di ./kartu-retro.js; varian dark:v2 di ./kartu-dark2.js; undead:v2 di ./kartu-undead2.js.
+// Skin (daftar di ./skin.js): default & dark digambar di sini (tata letak sama, beda TEMA; kasino, undead, natal, torii & necromancer di ./kartu-tema.js); ktp di ./kartu-ktp.js; passport di ./kartu-passport.js; rasi di ./kartu-rasi.js; trader di ./kartu-trader.js; judol di ./kartu-judol.js; guild di ./kartu-guild.js; sim di ./kartu-sim.js; spreadsheet di ./kartu-spreadsheet.js; terminal di ./kartu-terminal.js; retro di ./kartu-retro.js; varian dark:v2 di ./kartu-dark2.js; undead:v2 di ./kartu-undead2.js; medsos di ./kartu-medsos.js.
 // Ikon & logo rasi Virgo: Tabler Icons (MIT) di aset/ikon/. Teks: ../_inti/kartuteks.js.
 const fs = require('fs')
 const path = require('path')
@@ -149,10 +149,11 @@ async function fotoBulat(sharp, foto, abu) {
 /**
  * data = {
  *   bot, nama, foto (Buffer|null), mati,
- *   skin ('default' | 'dark' | 'ktp' | 'kasino' | 'undead' | 'natal' | 'passport' | 'rasi' | 'trader' | 'torii' | 'necromancer' | 'judol' | 'guild' | 'sim' | 'spreadsheet' | 'terminal' | 'retro', dua terakhir boleh berakhiran ':en'; tidak dikenal = default), nomorKartu (skin ktp, passport, trader & retro),
+ *   skin ('default' | 'dark' | 'ktp' | 'kasino' | 'undead' | 'natal' | 'passport' | 'rasi' | 'trader' | 'torii' | 'necromancer' | 'judol' | 'guild' | 'sim' | 'spreadsheet' | 'medsos' | 'terminal' | 'retro', dua terakhir boleh berakhiran ':en'; tidak dikenal = default), nomorKartu (skin ktp, passport, trader & retro),
  *   level, xp, xpAwal, xpNaik (null = modul level tidak ada),
  *   info: [{ ikon, label, nilai }] (maks 9, grid 3 kolom),
- *   medali: [string], pajangan: string, bio: string
+ *   medali: [string], pajangan: string, bio: string,
+ *   postingan (Buffer|null, hanya skin medsos)
  * }
  * Mengembalikan { png, terpotong: { info: [{ label, nilai }], bio, medali, pajangan } } supaya pemanggil bisa melengkapi di caption.
  */
@@ -160,6 +161,7 @@ async function buatKartuProfil(data) {
   if (data.skin === 'dark:v2') return require('./kartu-dark2').buatKartuDark2(data)
   if (data.skin === 'undead:v2') return require('./kartu-undead2').buatKartuUndead2(data)
   if (data.skin === 'undead:v2:en') return require('./kartu-undead2').buatKartuUndead2({ ...require('./kartu-inggris').terjemahkan(data), en: true })
+  if (data.skin === 'medsos') return require('./kartu-medsos').buatKartuMedsos(data)
   if (data.skin === 'cv') return require('./kartu-cv').buatKartuCv(data)
   if (data.skin === 'ktp') return require('./kartu-ktp').buatKartuKtp(data) // lazy: kartu-ktp memakai helper file ini
   if (data.skin === 'passport') return require('./kartu-passport').buatKartuPassport(data)

@@ -1,6 +1,8 @@
 // modul/tokoskin/index.js — .tokoskin, .skinpreview, .beliskin, .setskin. Non-direct (lewat playerCommand).
 // Kepemilikan disimpan di user.json: skins (yang dibeli) & skin (yang dipakai). Daftar skin: ../akun/skin.js.
+const { downloadMediaMessage } = require('@whiskeysockets/baileys')
 const { aliasTeks } = require('../_inti/alias')
+const postingan = require('../akun/postingan')
 const { SKIN_PROFIL, cariSkin, pisahBahasa, pisahVarian, musimBuka, nomorKartu } = require('../akun/skin')
 
 module.exports = (api) => {
@@ -139,6 +141,42 @@ module.exports = (api) => {
     return c.reply(`✅ *SKIN TERBELI*\n${THIN}\n${skin.ikon} *${skin.nama}*\n💸 Harga: ${rp(total)}\n💰 Saldo: ${rp(me.rec.wallet)}\n\nPakai dengan *.setskin ${skin.id}*` + infoInggris(skin) + infoVarian(skin) + infoCatatan(skin) + pinjolTail(pr))
   }
 
+  // Data akun dihapus/direset = gambar postingannya ikut dibuang
+  api.onUserDelete?.((key) => (postingan.hapus(key) ? 'postingan/' : null))
+  api.onUserReset?.(() => ({ label: 'postingan/', count: postingan.hapusSemua() }))
+
+  // .setskin medsos + gambar (caption atau reply): simpan gambar postingan lalu pakai skinnya
+  async function pasangPostingan(c, me, skin, found) {
+    const { PENGATURAN, log, unwrapDoc, userData, userSave, withTimeout } = api.core
+    if (found.isVideo) return c.reply('❌ Postingan hanya bisa berupa gambar, bukan video/GIF.')
+    const maksMb = PENGATURAN.v.medsos_foto_maks_mb
+    const terlaluBesar = `❌ Gambarnya terlalu besar. Maksimal ${maksMb} MB.`
+    const isi = unwrapDoc(found.target.message)
+    if (Number(isi?.imageMessage?.fileLength || isi?.documentMessage?.fileLength || 0) > maksMb * 1048576) return c.reply(terlaluBesar)
+    let jpeg
+    try {
+      const asli = await withTimeout(downloadMediaMessage(found.target, 'buffer', {}, { reuploadRequest: c.sock.updateMediaMessage }), 60000, 'Unduh gambar')
+      if (asli.length > maksMb * 1048576) return c.reply(terlaluBesar)
+      jpeg = await postingan.olah(asli, PENGATURAN.v.medsos_foto_sisi_maks)
+    } catch (e) {
+      log(`⚠️ .setskin medsos: ${String(e.message).split('\n')[0]}`)
+      return c.reply('❌ Gambar gagal diproses. Coba kirim ulang gambarnya.')
+    }
+    // selama mengunduh, akun bisa saja direset atau dihapus
+    const rec = userData[me.key]
+    if (!rec || !punya(rec).includes(skin.id)) return c.reply('❌ Akunmu berubah saat gambar diproses, coba lagi.')
+    try {
+      postingan.simpan(me.key, jpeg)
+    } catch (e) {
+      log(`❌ Gagal menyimpan postingan: ${String(e.message).split('\n')[0]}`)
+      return c.reply('❌ Gambar gagal disimpan, coba lagi sebentar lagi.')
+    }
+    rec.skin = skin.id
+    userSave()
+    log(`🎨 .setskin ${me.key} medsos + gambar (${Math.round(jpeg.length / 1024)} KB)`)
+    return c.reply('✅ Gambar postingan dipasang. Cek di *.profil*.\nKetik *.setskin medsos* (tanpa gambar) untuk kembali ke postingan bawaan.')
+  }
+
   // Arwah tetap boleh ganti skin (hanya tampilan; tiap skin punya varian almarhum).
   async function cmdSetSkin(c, me) {
     const { log, userSave } = api.core
@@ -158,6 +196,16 @@ module.exports = (api) => {
     if (!punya(me.rec).includes(skin.id)) return c.reply(`❌ Kamu belum punya skin *${skin.nama}*. Beli dulu dengan *.beliskin ${skin.id}*.`)
     if (inggris && !bisaInggris(skin, v2)) return c.reply(tanpaInggris(skin))
     if (v2 && !skin.v2) return c.reply(tanpaVarian(skin))
+    if (skin.id === 'medsos') {
+      const found = api.core.resolveMedia(c.msg, c.m)
+      if (found) return pasangPostingan(c, me, skin, found)
+      if (c.m.extendedTextMessage?.contextInfo?.quotedMessage) return c.reply('❌ Pesan yang kamu reply bukan gambar.')
+      // diketik lagi saat skin medsos sedang dipakai = postingan kembali ke bawaan
+      if (me.rec.skin === 'medsos') {
+        const dihapus = postingan.hapus(me.key)
+        return c.reply(dihapus ? '✅ Gambar postingan kembali ke *bawaan*.' : 'ℹ️ Skin Medsos sudah dipakai dengan postingan bawaan. Kirim/reply gambar dengan *.setskin medsos* untuk menggantinya.')
+      }
+    }
     me.rec.skin = nilaiSkin(skin, inggris, v2)
     userSave()
     log(`🎨 .setskin ${me.key} ${me.rec.skin}`)
@@ -170,7 +218,7 @@ module.exports = (api) => {
     name: 'tokoskin',
     menuOrder: 2,
     menus: {
-      akun: () => `▸ *.tokoskin [profil|rpg]* — toko skin (${aliasTeks('.tokoskin')})\n▸ *.skinpreview <nama>* — lihat contoh skin (${aliasTeks('.skinpreview')})\n▸ *.beliskin <nama>* — beli skin profil\n▸ *.setskin <nama|default> [eng|v2]* — ganti skin profil`,
+      akun: () => `▸ *.tokoskin [profil|rpg]* — toko skin (${aliasTeks('.tokoskin')})\n▸ *.skinpreview <nama>* — lihat contoh skin (${aliasTeks('.skinpreview')})\n▸ *.beliskin <nama>* — beli skin profil\n▸ *.setskin <nama|default> [eng|v2]* — ganti skin profil\n▸ *.setskin medsos* + gambar — ganti gambar postingan skin Medsos`,
     },
     cmds: Object.keys(HANDLERS),
     run: async (c) => {
