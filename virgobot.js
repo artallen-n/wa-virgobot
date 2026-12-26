@@ -76,7 +76,7 @@ if (!PHONE || !OWNER) {
 }
 
 // Versi bot: satu-satunya sumber di kode. Setiap update naikkan angka ini, package.json, dan badge README (AGENTS.md §12).
-const BOT_VERSION = '1.5.145 alpha'
+const BOT_VERSION = '1.5.146 alpha'
 // Nama bot diatur di pengaturan.ini [umum] nama_bot; kosong / tidak diisi = VirgoBot (maks 30 karakter).
 const BOT_NAME = String(BATAS.nama_bot || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'VirgoBot'
 const BOT_CREATOR = 'Arta'
@@ -1646,7 +1646,10 @@ async function start() {
       }
 
       rememberIncomingSticker(msg)
-      handle(sock, msg, isOwner).catch((e) => log('❌ Error:', e.message))
+      handle(sock, msg, isOwner)
+        .catch((e) => log('❌ Error:', e.message))
+        .then(() => modApi.medali?.selesai?.(msg))
+        .catch((e) => log('⚠️ medali:', e.message))
     }
   })
 

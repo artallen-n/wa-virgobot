@@ -1576,3 +1576,10 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - `sock.sendMessage` mengulang kirim yang kena `rate-overlimit` (jeda 3 dtk, lalu 8 dtk).
 - Pesan galat karena `rate-overlimit` tidak lagi menyuruh langsung mengulang, karena saldo/kartu bisa sudah berubah.
 - `.bj`: timer 60 detik dimulai setelah kartu terkirim atau gagal terkirim.
+
+
+### Notifikasi medali telat / hilang (1.5.146 alpha)
+
+- Medali dicek setiap pemain mengirim pesan dan sesudah pesan itu selesai diproses (`selesai`).
+- `sync` tanpa konteks chat menyimpan notifikasi di `medali.json: tertunda`, dikirim saat pemain mengirim pesan lagi.
+- Deteksi Traveler & Administrator kini meneruskan konteks chat (sebelumnya medalinya terpasang diam-diam).

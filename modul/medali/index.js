@@ -147,7 +147,7 @@ const store = api.makeJsonStore('./medali.json', 'medali.json')
 let data = null
 let saves = 0
 
-const emptyEntry = () => ({ pakai: true, urutan: [], milik: {}, hitung: { redeem: 0, tobat: 0, revive: 0, daget: 0, finf: 0 }, admin: [], grup: [] })
+const emptyEntry = () => ({ pakai: true, urutan: [], milik: {}, hitung: { redeem: 0, tobat: 0, revive: 0, daget: 0, finf: 0 }, admin: [], grup: [], tertunda: [] })
 const uniqStr = (v) => [...new Set((Array.isArray(v) ? v : []).filter((x) => typeof x === 'string' && x))]
 const normEntry = (raw) => {
   const e = emptyEntry()
@@ -169,6 +169,7 @@ const normEntry = (raw) => {
   e.admin = uniqStr(raw.admin)
   e.grup = uniqStr(raw.grup)
   e.urutan = uniqStr(raw.urutan).filter((id) => MEDAL_BY_ID[id]) // id yang tidak dikenal dibuang
+  e.tertunda = (Array.isArray(raw.tertunda) ? raw.tertunda : []).filter((t) => isObj(t) && MEDAL_BY_ID[t.id])
   return e
 }
 const load = () => {
@@ -230,6 +231,12 @@ function bukaAksi(key, sekarang = Date.now(), ctx = null) {
     berubah = true
     if (!d[key]) d[key] = e
   }
+  // Tanpa konteks chat (mis. sync dari .profile) notifikasinya disimpan, dikirim saat pemain terlihat lagi.
+  const kabari = (def, lv, naik) => {
+    if (ctx?.jid) return antreNotif(key, def, lv, naik, ctx)
+    e.tertunda = [...(e.tertunda || []).filter((t) => t.id !== def.id), { id: def.id, lv, naik }]
+    tandai()
+  }
   const pasang = (id, lv = 1) => {
     const def = MEDAL_BY_ID[id]
     if (!def) return
@@ -242,13 +249,13 @@ function bukaAksi(key, sekarang = Date.now(), ctx = null) {
       cur.waktu = sekarang
       tandai()
       api.log(`🎖️ Medali naik ${key}: ${namaLengkap(def, target)}`)
-      antreNotif(key, def, target, true, ctx)
+      kabari(def, target, true)
       return
     }
     e.milik[id] = { lv: target, waktu: sekarang }
     tandai()
     api.log(`🎖️ Medali baru ${key}: ${namaLengkap(def, target)}`)
-    antreNotif(key, def, target, false, ctx)
+    kabari(def, target, false)
   }
   const cabut = (id) => {
     if (!e.milik[id]) return
@@ -269,7 +276,7 @@ function bukaAksi(key, sekarang = Date.now(), ctx = null) {
     cur.waktu = sekarang
     tandai()
     api.log(`🎖️ Medali berubah ${key}: ${namaLengkap(def, target)}`)
-    if (naik) antreNotif(key, def, target, true, ctx)
+    if (naik) kabari(def, target, true)
   }
   const simpan = () => {
     if (berubah) persist()
@@ -319,6 +326,11 @@ function sync(key, ctx = null) {
   a.pasangPersis('traveler', e.grup.length >= 2 ? 1 : 0)
   const tangkapan = Math.max(0, Math.floor(Number(api.pancing?.jumlahTangkapan?.(key)) || 0))
   a.pasangPersis('raja_pemancing', tierDari(MEDAL_BY_ID.raja_pemancing.tiers, tangkapan))
+  if (ctx?.jid && e.tertunda?.length) {
+    for (const t of e.tertunda) if (e.milik[t.id]) antreNotif(key, MEDAL_BY_ID[t.id], e.milik[t.id].lv, t.naik, ctx)
+    e.tertunda = []
+    a.tandai()
+  }
   a.simpan()
   flushNotif(key)
   return e
@@ -518,6 +530,7 @@ async function identify(c) {
   return me.key
 }
 
+const konteks = new WeakMap() // pesan -> pemain, dipakai selesai()
 async function cekAdmin(c, key) {
   if (!c.isGroup) return
   const meta = await core.getMeta(c.sock, c.jid)
@@ -529,20 +542,22 @@ async function cekAdmin(c, key) {
   const i = a.e.admin.indexOf(c.jid)
   if (adm && i < 0) { a.e.admin.push(c.jid); a.tandai() }
   else if (!adm && i >= 0) { a.e.admin.splice(i, 1); a.tandai() }
-  if (a.simpan()) sync(key)
+  if (a.simpan()) sync(key, c)
 }
 
 async function onAny(c) {
   if (c.msg?.key?.fromMe) return
   const key = await identify(c)
   if (!key || !api.userData[key]) return
+  konteks.set(c.msg, { key, ctx: { jid: c.jid, msg: c.msg } })
+  sync(key, c)
   if (!c.isGroup) return
   // Catat grup aktif untuk Traveler (grup berbeda).
   const d = load()
   if (!d[key] || !d[key].grup.includes(c.jid)) {
     const a = bukaAksi(key)
     if (!a.e.grup.includes(c.jid)) { a.e.grup.push(c.jid); a.tandai() }
-    if (a.simpan()) sync(key)
+    if (a.simpan()) sync(key, c)
   }
   // Cek admin grup (dibatasi tiap 5 menit per pemain+grup; perintah ditunggu supaya .medali akurat).
   const now = Date.now()
@@ -557,6 +572,12 @@ async function onAny(c) {
     })
     if (String(c.cmd || '').startsWith('.') || c.cmd === '.medali') await p
   }
+}
+
+// Dipanggil virgobot.js setelah pesan selesai diproses, supaya medali dari perintah itu langsung dikabari.
+function selesai(msg) {
+  const k = konteks.get(msg)
+  if (k) sync(k.key, k.ctx)
 }
 
 // .medali urutan [nama, nama, ... | reset]: pilih medali yang tampil paling depan di .profile.
@@ -665,7 +686,7 @@ return {
   cmds: ['.medali'],
   run: (c) => cmdMedali(c),
   onAny,
-  expose: { profileLine, catat, sync, punya },
+  expose: { profileLine, catat, sync, punya, selesai },
   _sim: { MEDALI, MEDAL_BY_ID, ROMAN, sync, catat, profileLine, load, get: () => data, cekAdmin, urutkanMilik, cariMedali, uraiUrutan },
 }
 }
