@@ -400,6 +400,28 @@ module.exports = (api) => {
     return { keBar: s[kunci] - sebelum }
   }
 
+  // Muntah: makan/minum saat bar yang diisi sudah penuh bisa membuat lapar DAN haus sama-sama turun.
+  // "Penuh" memakai ambang karena bar turun terus, jadi tepat 100% hanya sesaat.
+  function cekMuntah(s, sebelum) {
+    const batas = clamp(angka(v().muntah_batas_persen, 99), 1, 100)
+    const peluang = clamp(angka(v().muntah_peluang, 50), 0, 100)
+    const turun = clamp(angka(v().muntah_turun_persen, 25), 0, 100)
+    if (turun <= 0 || sebelum < batas || Math.random() * 100 >= peluang) return ''
+    s.lapar = clamp(s.lapar - turun, 0, 100)
+    s.haus = clamp(s.haus - turun, 0, 100)
+    return `🤮 *MUNTAH!* Perutmu sudah penuh. Lapar dan haus masing-masing turun ${String(turun).replace('.', ',')}%.`
+  }
+
+  // XP level pemain dari makan/minum. Muntah tidak membatalkan XP.
+  function beriXp(key, jumlah) {
+    const r = api.level?.addXp(key, jumlah)
+    if (!r) return ''
+    api.core.userSave()
+    const teks = `✨ +${r.gained} XP`
+    return r.levelUp ? `${teks}\n\n${api.level.levelUpText(api.userData[key], r.levelUp)}` : teks
+  }
+  const xpItem = (item) => Math.round((item.harga / 1000) * clamp(angka(v().xp_konsumsi_per_seribu, 1), 0, 100))
+
   // Hook semua pesan: bar, darah, dan peringatan (di grup saja) diperbarui karena pesan pengguna.
   async function onAny(c) {
     if (!c || c.msg?.key?.fromMe) return
@@ -521,7 +543,7 @@ module.exports = (api) => {
     const sub = String(c.arg || '').trim().toLowerCase()
     if (sub === 'makanan' || sub === 'minuman') {
       const parkir = tukangParkir(me)
-      const fmt = (jenis) => ITEM.filter((x) => x.jenis === jenis).map((x) => `▸ *${x.nama}* (\`${x.id}\`) — ${rp(x.harga)} · +${x.isi}% ${jenis === 'makanan' ? 'lapar' : 'haus'}`).join('\n')
+      const fmt = (jenis) => ITEM.filter((x) => x.jenis === jenis).map((x) => `▸ *${x.nama}* (\`${x.id}\`) — ${rp(x.harga)} · +${x.isi}% ${jenis === 'makanan' ? 'lapar' : 'haus'}${xpItem(x) > 0 ? ` · ✨ ${xpItem(x)} XP` : ''}`).join('\n')
       return c.reply(parkir + `🍽️ *TOKO MAKANAN & MINUMAN*\n${THIN}\n🍽️ *Makanan*\n${fmt('makanan')}\n\n💧 *Minuman*\n${fmt('minuman')}\n${THIN}\n▸ *.beli <nama> [jumlah]* — beli, masuk inventori\n▸ *.makan <item>* · *.minum <item>*\n▸ *.kondisi* — cek darah, lapar & haus\n▸ *.inventory* (*.inv*) — cek isi tas\n▸ *.buang <item> [jumlah|semua]* — buang item`)
     }
     if (sub === 'jimat') {
@@ -580,12 +602,15 @@ module.exports = (api) => {
       if (punya < 1) return c.reply(`❌ Kamu tidak punya *${item.nama}*. Beli dulu di *.toko makanan* dengan *.beli ${item.id} 1*.`)
       r.s.inventori[item.id] = punya - 1
       if (r.s.inventori[item.id] <= 0) delete r.s.inventori[item.id]
+      const sebelum = jenis === 'makanan' ? r.s.lapar : r.s.haus
       terapkanIsi(r.s, jenis, item.isi)
+      const muntah = cekMuntah(r.s, sebelum)
       r.s.ts = now
       persist()
-      log(`🍽️ ${cmd} ${me.key} ${item.id}`)
+      const xp = beriXp(me.key, xpItem(item))
+      log(`🍽️ ${cmd} ${me.key} ${item.id}${muntah ? ' (muntah)' : ''}`)
       if (item.id === 'kopi') { try { api.medali?.catat?.(me.key, 'finansial', 'kopi', c) } catch {} } // kopi sudah dipotong dari inventori di atas
-      return c.reply(`✅ *${jenis === 'makanan' ? 'MAKAN' : 'MINUM'}*\n${THIN}\nKamu ${jenis === 'makanan' ? 'makan' : 'minum'} *${item.nama}* (+${item.isi}% ${jenis === 'makanan' ? 'lapar' : 'haus'}).\n\n${teksKondisi(me.key, r.s)}`)
+      return c.reply(`✅ *${jenis === 'makanan' ? 'MAKAN' : 'MINUM'}*\n${THIN}\nKamu ${jenis === 'makanan' ? 'makan' : 'minum'} *${item.nama}* (+${item.isi}% ${jenis === 'makanan' ? 'lapar' : 'haus'}).\n${[muntah, xp].filter(Boolean).join('\n')}\n\n${teksKondisi(me.key, r.s)}`)
     })()
   }
 
@@ -600,11 +625,14 @@ module.exports = (api) => {
     if (r.matiBaru) { persist(); return c.reply(`💀 Kamu meninggal karena ${r.sebab} sebelum sempat makan.`) }
     const res = pancing.makanIkan(me.key, toks[1])
     if (res.error) return c.reply(res.error)
+    const sebelum = r.s.lapar
     terapkanIsi(r.s, 'makanan', res.isi)
+    const muntah = cekMuntah(r.s, sebelum)
     r.s.ts = now
     persist()
-    log(`🍽️ .makan ikan ${me.key} ${res.nama} ${res.berat}kg`)
-    return c.reply(`✅ *MAKAN IKAN*\n${THIN}\nKamu makan *${res.nama}* (${res.beratTeks}) (+${res.isi}% lapar).\n\n${teksKondisi(me.key, r.s)}`)
+    const xp = beriXp(me.key, Math.floor(clamp(angka(v().xp_makan_ikan, 8), 0, 10000)))
+    log(`🍽️ .makan ikan ${me.key} ${res.nama} ${res.berat}kg${muntah ? ' (muntah)' : ''}`)
+    return c.reply(`✅ *MAKAN IKAN*\n${THIN}\nKamu makan *${res.nama}* (${res.beratTeks}) (+${res.isi}% lapar).\n${[muntah, xp].filter(Boolean).join('\n')}\n\n${teksKondisi(me.key, r.s)}`)
   }
 
   // .kondisi autowarn on/off: atur peringatan otomatis (tag di satu grup tempat opsi dinyalakan).
@@ -827,7 +855,7 @@ module.exports = (api) => {
     name: 'kebutuhan',
     menuOrder: 31,
     menus: {
-      ekonomi: `▸ *.kondisi* (${aliasTeks('.kondisi')}) — cek darah, lapar & haus (lapar habis ${Math.round((durasiLaparMs() / 3600000) * 100) / 100} jam, haus ${Math.round((durasiHausMs() / 3600000) * 100) / 100} jam; darah habis ${Math.round((darahHabisMs() / 60000) * 100) / 100} menit saat lapar/haus 0%, 2x lebih cepat bila keduanya 0%) · *.kondisi autowarn on/off* — peringatan otomatis men-tag kamu di satu grup\n▸ *.inventory [kategori] [urutan]* (${aliasTeks('.inventory')}) — isi tasmu: makanan, minuman, joran, umpan, ikan & sampah hasil pancing (contoh: *.inventory ikan berat*)\n▸ *.buang <item> [jumlah|semua]* — buang item dari inventory (makanan, minuman, umpan, ikan, sampah)\n▸ *.toko* — daftar semua toko · *.toko makanan* · *.toko jimat* · *.beli <nama> [jumlah]* · *.makan <item>* · *.makan ikan [nama]* (ikan hasil .pancing) · *.minum <item>*\n▸ *.pakai jimat [penjahat]* — aktifkan jimat anti copet / penjahat (beli di .toko jimat, sekali pakai)\n   Peringatan: bar ≤ ${batasPeringatan()}% atau salah satu bar 0% (darah mulai turun) — muncul saat kamu chat di grup, atau otomatis lewat *.kondisi autowarn on*`,
+      ekonomi: `▸ *.kondisi* (${aliasTeks('.kondisi')}) — cek darah, lapar & haus (lapar habis ${Math.round((durasiLaparMs() / 3600000) * 100) / 100} jam, haus ${Math.round((durasiHausMs() / 3600000) * 100) / 100} jam; darah habis ${Math.round((darahHabisMs() / 60000) * 100) / 100} menit saat lapar/haus 0%, 2x lebih cepat bila keduanya 0%) · *.kondisi autowarn on/off* — peringatan otomatis men-tag kamu di satu grup\n▸ *.inventory [kategori] [urutan]* (${aliasTeks('.inventory')}) — isi tasmu: makanan, minuman, joran, umpan, ikan & sampah hasil pancing (contoh: *.inventory ikan berat*)\n▸ *.buang <item> [jumlah|semua]* — buang item dari inventory (makanan, minuman, umpan, ikan, sampah)\n▸ *.toko* — daftar semua toko · *.toko makanan* · *.toko jimat* · *.beli <nama> [jumlah]* · *.makan <item>* · *.makan ikan [nama]* (ikan hasil .pancing) · *.minum <item>*\n   Makan/minum menambah XP level\n▸ *.pakai jimat [penjahat]* — aktifkan jimat anti copet / penjahat (beli di .toko jimat, sekali pakai)\n   Peringatan: bar ≤ ${batasPeringatan()}% atau salah satu bar 0% (darah mulai turun) — muncul saat kamu chat di grup, atau otomatis lewat *.kondisi autowarn on*`,
     },
     cmds: Object.keys(HANDLERS),
     run: (c) => HANDLERS[c.cmd](c),

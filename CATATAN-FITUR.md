@@ -1623,3 +1623,9 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 - `.suit` / `.ttt`: menantang pemain yang sedang bekerja ditolak; `startPlay` membatalkan + refund bila salah satu pemain sedang bekerja.
 - Konfirmasi peringatan bansos memanggil ulang handler tanpa lewat guard `handle()`, jadi `.suit`, `.ttt`, dan `.balap` mengecek status kerja sendiri. Game bertaruhan baru dengan callback `warnJudi` perlu cek yang sama.
 - Permainan gratis `.suit`/`.ttt` tidak tercatat di `wager`, jadi tidak menghalangi `.kerja`.
+
+### XP & muntah saat makan/minum (1.5.154 alpha)
+
+- `.makan`/`.minum`/`.makan ikan` memberi XP lewat `api.level.addXp` (hadiah level-up ikut berlaku).
+- XP item = harga/1000 × `xp_konsumsi_per_seribu`. Hadiah level maksimal sekitar Rp250 per XP, jadi bawaan 1 tidak bisa dipakai mencetak uang.
+- Muntah dinilai dari bar yang diisi SEBELUM makan/minum (>= `muntah_batas_persen`); lapar dan haus sama-sama turun. XP tetap masuk.

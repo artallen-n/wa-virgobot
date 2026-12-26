@@ -155,6 +155,12 @@ const DEFS = [
   // tukang parkir (modul/kebutuhan). Peluang muncul tiap .toko makanan/jimat & .tokopancing (persen 0-100, desimal boleh; 0 = mati) dan biaya parkir (rupiah)
   ['toko_parkir_peluang', 10, 0, 100, false],
   ['toko_parkir_biaya', 2000, 0, 100000000, true],
+  // muntah & XP makan/minum (modul/kebutuhan): ambang bar penuh, peluang muntah, penurunan lapar & haus (persen), XP per Rp1.000 harga, XP per ikan
+  ['muntah_batas_persen', 99, 1, 100, false],
+  ['muntah_peluang', 50, 0, 100, false],
+  ['muntah_turun_persen', 25, 0, 100, false],
+  ['xp_konsumsi_per_seribu', 1, 0, 100, false],
+  ['xp_makan_ikan', 8, 0, 10000, true],
   // .kerja (modul/kerja): jendela jam mulai sesi pagi & sore (jam lokal bot), batas selesai sesi sore, durasi maksimum (jam)
   ['kerja_jam_mulai', 4, 0, 23, true],
   ['kerja_jam_selesai', 10, 1, 24, true],

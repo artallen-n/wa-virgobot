@@ -1,6 +1,6 @@
 {
   "name": "wa-virgobot",
-  "version": "1.5.153-alpha",
+  "version": "1.5.154-alpha",
   "description": "Bot WhatsApp serba bisa berbahasa Indonesia: stiker, unduh media, alat gambar, ekonomi & game, sampai AI.",
   "main": "virgobot.js",
   "license": "MIT",
