@@ -1236,6 +1236,7 @@ Saat memindahkan bagian ke nomor baru: perbarui daftar isi di atas **dan semua r
 ## 9.39 Gambar candlestick `.cekfx` (1.5.90 alpha)
 
 - **Perintah:** `.cekfx` = grid 2 kolom semua pair (24 lilin 1 jam); `.cekfx <pair> [5m|15m|1h]` = chart 48 lilin (bawaan 5m). Teks posisi jadi caption. Render/kirim gagal atau tidak ada harga = teks lama.
+- **1.5.152:** gambar bawaan **mati**. `.cekfx gambar on|off` (juga `.fx cek gambar ...`) menyimpan pilihan per pemain di `fx.json: gambar`; berlaku di semua chat, ikut terhapus oleh `.deluser`/`.resetall`. Saat mati, gambar tidak dirender sama sekali.
 - **1.5.91:** tata letak `.cekfx <pair>` mengikuti desain pemilik (1280x720; header pair, timeframe, harga, % 24 jam; waktu & status di kanan; ruang kosong di kanan candle). Grid tidak berubah.
 - **Warna:** merah naik, biru turun (mengikuti referensi pemilik).
 - **Tanpa 1m:** pasar gameplay hanya punya satu harga per menit, jadi lilin 1 menit tidak punya sumbu.

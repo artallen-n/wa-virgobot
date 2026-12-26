@@ -6,7 +6,8 @@
 // buka/tutup ditentukan kesegaran harga, bukan isWeekend). Posisinya ditandai mode: 'asli' + src (sumber), dan step0 = menit sejak 1970 (UTC).
 // Mode dan sumber DIKUNCI saat posisi dibuka, jadi mengganti pengaturan tidak bisa dipakai memanfaatkan selisih harga.
 // Hasil SL/TP/likuidasi mode asli disimpan di pos.closed (riwayat API terbatas, jadi tidak boleh dihitung ulang).
-// Data di fx.json: { salt, api: { hari, n }, pos: { "<pemain>": { "<pair>:<1|-1>": { dir, lev, modal, step0, m0, sl, tp, chat, who, notified, spread, mode?, src?, closed? } } } }
+// gambar = pemain yang menyalakan gambar .cekfx (.cekfx gambar on; bawaan mati = teks saja): { "<pemain>": true }
+// Data di fx.json: { salt, api: { hari, n }, gambar, pos: { "<pemain>": { "<pair>:<1|-1>": { dir, lev, modal, step0, m0, sl, tp, chat, who, notified, spread, mode?, src?, closed? } } } }
 // mode/src hanya ada di posisi asli; closed = { reason: 'sl'|'tp'|'liq', step, m } setelah kena SL/TP/likuidasi.
 // step0 = checkpoint terakhir yang SUDAH diperiksa (saat dibuka, atau saat SL/TP terakhir diubah): menit perdagangan (gameplay) atau menit UTC (asli); pengecekan SL/TP/likuidasi mulai dari menit
 // sesudahnya, jadi mengubah SL/TP tidak berlaku mundur ke harga yang sudah lewat. m0 = pengali harga saat masuk; sl/tp = pengali harga pemicu (atau null).
@@ -73,6 +74,13 @@ function parseDir(s) {
   return 0
 }
 const dirLabel = (d) => (d > 0 ? 'BELI' : 'JUAL')
+// Argumen sakelar gambar: ".cekfx gambar [on|off]" (atau ".fx cek gambar ..."). null = bukan sakelar.
+function toggleArgs(cmd, toks) {
+  let t = toks.map((x) => x.toLowerCase())
+  if (cmd === '.fx' && ['cek', 'list', 'posisi'].includes(t[0])) t = t.slice(1)
+  else if (cmd !== '.cekfx') return null
+  return t[0] === 'gambar' ? t.slice(1) : null
+}
 
 // ----- Jam pasar -----
 const wibDay = (ms) => Math.floor((ms + WIB_MS) / DAY_MS)
@@ -308,8 +316,9 @@ function editPos(d, market, key, pk, opt, ti, view) {
 }
 // Buang semua posisi satu pemain (dipakai .deluser)
 function purge(d, key) {
-  const had = !!d.pos[key]
+  const had = !!d.pos[key] || !!d.gambar?.[key]
   delete d.pos[key]
+  delete d.gambar?.[key]
   return had
 }
 
@@ -386,7 +395,7 @@ module.exports = (api) => {
     if (data) return data
     const raw = store.read()
     const salt = Math.floor(Number(raw.salt))
-    data = { salt: Number.isFinite(salt) && salt > 0 ? salt >>> 0 : 0, api: isObj(raw.api) ? raw.api : { hari: '', n: 0 }, pos: isObj(raw.pos) ? raw.pos : {} }
+    data = { salt: Number.isFinite(salt) && salt > 0 ? salt >>> 0 : 0, api: isObj(raw.api) ? raw.api : { hari: '', n: 0 }, pos: isObj(raw.pos) ? raw.pos : {}, gambar: isObj(raw.gambar) ? raw.gambar : {} }
     let fresh = false
     if (!data.salt) { data.salt = crypto32() || 1; fresh = true }
     market = makeMarket(data.salt)
@@ -401,8 +410,9 @@ module.exports = (api) => {
   if (api.onUserReset) api.onUserReset(() => {
     const d = load()
     const n = Object.keys(d.pos).length
-    if (!n) return { label: 'fx.json', count: 0 }
+    if (!n && !Object.keys(d.gambar).length) return { label: 'fx.json', count: 0 }
     d.pos = {}
+    d.gambar = {}
     persist()
     return { label: 'fx.json', count: n }
   })
@@ -582,7 +592,7 @@ module.exports = (api) => {
   }
   const closedText = (now) => `🔒 *PASAR FOREX TUTUP*\n${api.THIN}\nForex tidak bisa dimainkan Sabtu-Minggu (WIB). Buka lagi ${fmtWIB(nextOpenMs(now))}.\n*.cekfx* tetap bisa dipakai untuk melihat posisi dan harga terakhir.`
   const usage = (pr) => `💱 *FOREX (${REAL ? 'HARGA ASLI' : 'FIKTIF'})*\n${api.THIN}\nGunakan: *.fx <beli|jual> <pair> <jumlah|all> [x<leverage>] [sl <nilai>] [tp <nilai>]*\nContoh: .fx beli eurusd 50k\n.fx jual usdjpy 100k x10 sl 2% tp 5%\n• *beli* untung kalau harga naik, *jual* untung kalau harga turun\n• Leverage x1-x${levCap} (BTC maks x${levCapBtc}), bisa ditulis x500 atau 1:500, default x${LEV_DEFAULT}; spread ${String(SPREAD * 100).replace('.', ',')}% dari ukuran posisi: harga bergerak 1% = margin berubah x%. Kalau harga melawan posisimu sekitar ${((1 - RUIN) * 100).toFixed(0)}% / leverage, margin habis (dilikuidasi)\n• *sl* (stop loss) dan *tp* (take profit) opsional. Nilai berakhiran % = persen dari harga masuk (contoh sl 2%), tanpa % = harga (contoh sl 1.0800). SL harus lebih dekat dari titik likuidasi\n• Pair: ${pairList()}\n• Satu posisi per pair per arah. Harga pair sama untuk semua pemain\n• *.fx ubah <pair> [beli|jual] [sl <nilai|masuk|off>] [tp <nilai|masuk|off>]* mengubah SL/TP posisi yang sudah berjalan (contoh: .fx ubah eurusd sl masuk)
-• *.cekfx* posisi + gambar semua pair, *.cekfx <pair> [5m|15m|1h]* chart candlestick, *.tarikfx <pair|all>* tutup posisi (biaya admin ${FEE_TEKS})\n• ${REAL ? 'Harga mengikuti pasar dunia nyata: forex/emas tutup di akhir pekan dan libur, BTC 24 jam' : 'Pasar tutup Sabtu-Minggu (WIB): tidak bisa buka/tutup posisi'}` + api.pinjolTail(pr)
+• *.cekfx [pair]* posisi + harga (teks), *.cekfx gambar on|off* pakai chart candlestick atau tidak, *.tarikfx <pair|all>* tutup posisi (biaya admin ${FEE_TEKS})\n• ${REAL ? 'Harga mengikuti pasar dunia nyata: forex/emas tutup di akhir pekan dan libur, BTC 24 jam' : 'Pasar tutup Sabtu-Minggu (WIB): tidak bisa buka/tutup posisi'}` + api.pinjolTail(pr)
 
   // Notifikasi: posisi yang kena SL/TP/likuidasi dikabari ke chat tempat posisi dibuka (satu kali per posisi).
   const NOTIF_TITLE = { sl: '🛑 *STOP LOSS KENA*', tp: '🎯 *TAKE PROFIT TERCAPAI*', liq: '💥 *POSISI DILIKUIDASI*' }
@@ -649,6 +659,7 @@ module.exports = (api) => {
       const old = need.get(k)
       need.set(k, { src, pair, since: Math.min(since, old ? old.since : since), age: Math.min(age, old ? old.age : age) })
     }
+    if (toggleArgs(c.cmd, toks)) return false
     const named = toks.map(normPair).find(Boolean)
     for (const [pk, pos] of Object.entries(load().pos[key] || {})) {
       const pair = pk.split(':')[0]
@@ -683,6 +694,15 @@ module.exports = (api) => {
     const now = Date.now()
     const ti = tradeIndex(now)
     let toks = c.arg.split(/\s+/).filter(Boolean)
+    const sakelar = toggleArgs(c.cmd, toks)
+    if (sakelar) {
+      const v = sakelar.length === 1 ? sakelar[0] : ''
+      if (v !== 'on' && v !== 'off') return c.reply(`🖼️ Gambar *.cekfx* kamu: *${d.gambar[me.key] ? 'aktif' : 'nonaktif'}*\nGunakan: *.cekfx gambar on* atau *.cekfx gambar off*` + tail)
+      if (v === 'on') d.gambar[me.key] = true
+      else delete d.gambar[me.key]
+      persist()
+      return c.reply((v === 'on' ? '✅ Gambar *.cekfx* aktif. Chart candlestick dikirim bersama teksnya.' : '✅ Gambar *.cekfx* dimatikan. *.cekfx* sekarang hanya teks.') + tail)
+    }
     let mode = 'open'
     if (c.cmd === '.cekfx') mode = 'cek'
     else if (c.cmd === '.tarikfx') mode = 'tarik'
@@ -703,16 +723,20 @@ module.exports = (api) => {
       let body = ''
       if (keys.length) body += `💱 *POSISI FOREX*\n${api.THIN}\n${keys.map((pk) => lineOf(pk, bag[pk], ti)).join('\n')}\n${api.THIN}\n*.tarikfx <pair>* menutup posisi (biaya admin ${FEE_TEKS}).\n\n`
       else body += (want ? `ℹ️ Kamu tidak punya posisi di ${PAIRS[want].label}.\n\n` : 'ℹ️ Kamu belum punya posisi forex. Mulai dengan *.fx beli eurusd 50k*.\n\n')
-      try {
-        const image = await gambarPasar(want, tfArg || TF_DEFAULT, bag, now)
-        if (image) {
-          const hint = want ? `Timeframe: *.cekfx ${want} ${Object.keys(TF).join('|')}*` : 'Detail satu pair: *.cekfx <pair>*'
-          return await c.send({ image, caption: body + hint + tail }, { quoted: c.msg })
+      const pakaiGambar = !!d.gambar[me.key]
+      if (pakaiGambar) {
+        try {
+          const image = await gambarPasar(want, tfArg || TF_DEFAULT, bag, now)
+          if (image) {
+            const hint = want ? `Timeframe: *.cekfx ${want} ${Object.keys(TF).join('|')}*` : 'Detail satu pair: *.cekfx <pair>*'
+            return await c.send({ image, caption: body + hint + tail }, { quoted: c.msg })
+          }
+        } catch (e) {
+          api.log(`⚠️ .cekfx: gambar gagal, kirim teks: ${String(e.message).split('\n')[0]}`)
         }
-      } catch (e) {
-        api.log(`⚠️ .cekfx: gambar gagal, kirim teks: ${String(e.message).split('\n')[0]}`)
       }
-      return c.reply(body + marketText(now, want) + tail)
+      const hint = pakaiGambar ? '' : '\n_Mau pakai chart? Ketik *.cekfx gambar on*_'
+      return c.reply(body + marketText(now, want) + hint + tail)
     }
 
     if (mode === 'ubah') {
@@ -877,7 +901,8 @@ module.exports = (api) => {
       ekonomi: `_${REAL ? 'Forex harga asli, uang virtual_ (perlu .daftar)' : 'Forex fiktif_ (perlu .daftar, tutup Sabtu-Minggu WIB)'}
 ▸ *.fx <beli/jual> <pair> <jumlah/all> [x<lev>] [sl <..>] [tp <..>]* — leverage x1-x${levCap}, BTC x${levCapBtc} (default x${LEV_DEFAULT}), min Rp10.000 (alias ${aliasTeks('.fx', { tebal: true, pemisah: ' / ' })})
 ▸ *.fx ubah <pair> [beli/jual] [sl <..>] [tp <..>]* — ubah SL/TP posisi berjalan
-▸ *.cekfx [pair] [5m/15m/1h]* — posisi + gambar candlestick (alias ${aliasTeks('.cekfx', { tebal: true, pemisah: ' / ' })})
+▸ *.cekfx [pair] [5m/15m/1h]* — posisi + harga; timeframe untuk chart (alias ${aliasTeks('.cekfx', { tebal: true, pemisah: ' / ' })})
+▸ *.cekfx gambar <on/off>* — chart candlestick di .cekfx (default off)
 ▸ *.tarikfx <pair/all>* — tutup posisi (admin ${FEE_TEKS}, alias ${aliasTeks('.tarikfx', { tebal: true, pemisah: ' / ' })})`,
     },
     cmds: ['.fx', '.cekfx', '.tarikfx'],
